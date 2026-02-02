@@ -11,6 +11,12 @@ export interface Author {
   coverImageUrl: string; 
 }
 
+export interface BookImage {
+  id: number;
+  imageUrl: string;
+  isPrimary: boolean;
+}
+
 export interface Book {
   id: number;
   title: string;
@@ -25,7 +31,7 @@ export interface Book {
   authors: OptionItem[]; 
   genres: OptionItem[];
   mainCoverUrl: string;
-  imageUrls: string[];
+  bookImages: BookImage[];
 }
 
 export interface OptionItem {

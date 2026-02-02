@@ -36,7 +36,12 @@ namespace LibraryManagement.API.Controllers
                 CategoryName = b.Category?.Name,
                 PublisherName = b.Publisher?.Name,
                 MainCoverUrl = b.BookImages.FirstOrDefault(img => img.IsPrimary == true)?.ImageUrl ?? b.BookImages.FirstOrDefault()?.ImageUrl,
-                ImageUrls = b.BookImages.Select(img => img.ImageUrl).ToList(),
+                BookImages = b.BookImages.Select(img => new BookImageResponse
+                {
+                    Id = img.Id,
+                    ImageUrl = img.ImageUrl,
+                    IsPrimary = img.IsPrimary ?? false
+                }).ToList(),
                 Authors = b.Authors.Select(a => new SimpleItem { Id = a.Id, Name = a.Authorname }).ToList(),
                 Genres = b.Genres.Select(g => new SimpleItem { Id = g.Id, Name = g.Name }).ToList(),
             }).ToList();
@@ -83,7 +88,7 @@ namespace LibraryManagement.API.Controllers
                 PublisherName = book.Publisher?.Name,
 
                 // Mapping Gambar
-                ImageUrls = book.BookImages.Select(img => img.ImageUrl).ToList(),
+                BookImages = book.BookImages.Select(img => new BookImageResponse { Id = img.Id, ImageUrl = img.ImageUrl, IsPrimary = img.IsPrimary ?? false }).ToList(),
                 MainCoverUrl = book.BookImages.FirstOrDefault(img => img.IsPrimary == true)?.ImageUrl
                                ?? book.BookImages.FirstOrDefault()?.ImageUrl,
 
@@ -179,7 +184,12 @@ namespace LibraryManagement.API.Controllers
                 Edition = createdBook.Edition,
                 CategoryName = createdBook.Category?.Name,
                 PublisherName = createdBook.Publisher?.Name,
-                ImageUrls = createdBook.BookImages.Select(img => img.ImageUrl).ToList(),
+                BookImages = createdBook.BookImages.Select(img => new BookImageResponse
+                {
+                    Id = img.Id,
+                    ImageUrl = img.ImageUrl,
+                    IsPrimary = img.IsPrimary ?? false
+                }).ToList(),
                 MainCoverUrl = createdBook.BookImages.FirstOrDefault(img => img.IsPrimary == true)?.ImageUrl
                                ?? createdBook.BookImages.FirstOrDefault()?.ImageUrl,
                 Authors = createdBook.Authors.Select(a => new SimpleItem
@@ -201,10 +211,11 @@ namespace LibraryManagement.API.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateBook(int id, [FromForm] UpdateBookRequest request)
         {
+            // Pastikan Repo melakukan Include BookImages saat GetBookById
             var book = await _repo.GetBookByIdAsync(id);
             if (book == null) return NotFound($"Book {id} not found");
 
-            // 1. Update Data Text
+            // 1. Update Data Text (Sama seperti sebelumnya)
             book.Title = request.Title ?? book.Title;
             book.Synopsis = request.Synopsis ?? book.Synopsis;
             book.Isbn = request.Isbn ?? book.Isbn;
@@ -214,17 +225,35 @@ namespace LibraryManagement.API.Controllers
             if (request.CategoryId != null && request.CategoryId > 0)
                 book.CategoryId = request.CategoryId.Value;
 
-            if (request.PublisherId != null)
+            if (request.PublisherId != null && request.PublisherId > 0)
                 book.PublisherId = request.PublisherId;
 
-            // 2. Logic Update Gambar (Jika user upload file baru)
-            // Strategi: Hapus gambar lama di DB -> Masukkan yang baru
-            // (Atau bisa append, tergantung kebutuhan. Disini kita REPLACE/TIMPA semua).
+            // --- LOGIC BARU UNTUK GAMBAR ---
+
+            // A. HAPUS GAMBAR (Delete Logic)
+            // Cek apakah ada request untuk menghapus gambar tertentu
+            if (request.DeletedImageIds != null && request.DeletedImageIds.Count > 0)
+            {
+                // Cari gambar di database yang ID-nya ada di list request
+                var imagesToDelete = book.BookImages
+                    .Where(img => request.DeletedImageIds.Contains(img.Id))
+                    .ToList();
+
+                // Hapus dari memory Entity Framework
+                foreach (var img in imagesToDelete)
+                {
+                    book.BookImages.Remove(img);
+
+                    // Opsional: Hapus file fisik di folder wwwroot
+                    var path = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", Path.GetFileName(img.ImageUrl));
+                    if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
+                }
+            }
+
+            // B. TAMBAH GAMBAR BARU (Append Logic)
+            // JANGAN pakai .Clear() karena itu akan menghapus gambar lama yang tidak ingin dihapus user
             if (request.ImageFiles != null && request.ImageFiles.Count > 0)
             {
-                // Bersihkan list gambar lama di memory
-                book.BookImages.Clear();
-
                 var uploadFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads");
                 if (!Directory.Exists(uploadFolder)) Directory.CreateDirectory(uploadFolder);
 
@@ -242,21 +271,44 @@ namespace LibraryManagement.API.Controllers
 
                         var fileUrl = $"{Request.Scheme}://{Request.Host}/uploads/{fileName}";
 
-                        // Masukkan ke collection entity
+                        // Tambahkan ke list yang sudah ada (Append)
                         book.BookImages.Add(new BookImage
                         {
                             BookId = book.Id,
                             ImageUrl = fileUrl,
-                            IsPrimary = book.BookImages.Count == 0 // Pertama jadi primary
+                            IsPrimary = false // Default false dulu, nanti diatur di step C
                         });
                     }
                 }
             }
 
-            // 3. Simpan
+            // C. SET PRIMARY COVER
+            // Jika user memilih cover utama via checkbox
+            if (request.PrimaryImageId != null && request.PrimaryImageId > 0)
+            {
+                // 1. Reset semua jadi false
+                foreach (var img in book.BookImages)
+                {
+                    img.IsPrimary = false;
+                }
+
+                // 2. Set yang dipilih jadi true
+                var targetImage = book.BookImages.FirstOrDefault(i => i.Id == request.PrimaryImageId);
+                if (targetImage != null)
+                {
+                    targetImage.IsPrimary = true;
+                }
+            }
+            // Fallback: Jika tidak ada primary image sama sekali (misal baru dihapus), set yang pertama jadi primary
+            else if (!book.BookImages.Any(x => x.IsPrimary == true) && book.BookImages.Count > 0)
+            {
+                book.BookImages.First().IsPrimary = true;
+            }
+
+            // 3. Simpan Perubahan
             await _repo.UpdateBookAsync(book, request.AuthorIds, request.GenreIds);
 
-            return Ok("Book updated successfully");
+            return Ok(new { message = "Book updated successfully" });
         }
 
         [HttpPatch("{id}")]

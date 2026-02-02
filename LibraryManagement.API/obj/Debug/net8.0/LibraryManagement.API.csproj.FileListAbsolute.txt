@@ -117,3 +117,4 @@ C:\ProjectOnProgres\LibraryManagement\LibraryManagement.API\bin\Debug\net8.0\Lib
 C:\ProjectOnProgres\LibraryManagement\LibraryManagement.API\bin\Debug\net8.0\Library.Core.pdb
 C:\ProjectOnProgres\LibraryManagement\LibraryManagement.API\bin\Debug\net8.0\Library.Infrastructure.pdb
 C:\ProjectOnProgres\LibraryManagement\LibraryManagement.API\bin\Debug\net8.0\LibraryManagement.API.staticwebassets.runtime.json
+C:\ProjectOnProgres\LibraryManagement\LibraryManagement.API\obj\Debug\net8.0\LibraryManagement.API.sourcelink.json

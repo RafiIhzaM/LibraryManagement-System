@@ -3,6 +3,18 @@
   "WorkspaceRootPath": "C:\\ProjectOnProgres\\LibraryManagement\\",
   "Documents": [
     {
+      "AbsoluteMoniker": "D:0:0:{D95149CD-1D12-4D96-8131-BDF73EA6054B}|LibraryManagement.API\\LibraryManagement.API.csproj|c:\\projectonprogres\\librarymanagement\\librarymanagement.api\\controllers\\bookscontrollerapi.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{D95149CD-1D12-4D96-8131-BDF73EA6054B}|LibraryManagement.API\\LibraryManagement.API.csproj|solutionrelative:librarymanagement.api\\controllers\\bookscontrollerapi.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{D95149CD-1D12-4D96-8131-BDF73EA6054B}|LibraryManagement.API\\LibraryManagement.API.csproj|c:\\projectonprogres\\librarymanagement\\librarymanagement.api\\dtos\\bookresponse.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{D95149CD-1D12-4D96-8131-BDF73EA6054B}|LibraryManagement.API\\LibraryManagement.API.csproj|solutionrelative:librarymanagement.api\\dtos\\bookresponse.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{6D9CCAAE-9A57-462C-91EE-B670E8B9AA4C}|Library.Core\\Library.Core.csproj|c:\\projectonprogres\\librarymanagement\\library.core\\helpers\\authorparams.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{6D9CCAAE-9A57-462C-91EE-B670E8B9AA4C}|Library.Core\\Library.Core.csproj|solutionrelative:library.core\\helpers\\authorparams.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
       "AbsoluteMoniker": "D:0:0:{5A0B87A3-7DF0-42D4-A4CB-0392714217A7}|Library.Infrastructure\\Library.Infrastructure.csproj|c:\\projectonprogres\\librarymanagement\\library.infrastructure\\repo\\bookrepo.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{5A0B87A3-7DF0-42D4-A4CB-0392714217A7}|Library.Infrastructure\\Library.Infrastructure.csproj|solutionrelative:library.infrastructure\\repo\\bookrepo.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
@@ -11,16 +23,8 @@
       "RelativeMoniker": "D:0:0:{D95149CD-1D12-4D96-8131-BDF73EA6054B}|LibraryManagement.API\\LibraryManagement.API.csproj|solutionrelative:librarymanagement.api\\controllers\\authorcontrollerapi.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{D95149CD-1D12-4D96-8131-BDF73EA6054B}|LibraryManagement.API\\LibraryManagement.API.csproj|c:\\projectonprogres\\librarymanagement\\librarymanagement.api\\controllers\\bookscontrollerapi.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{D95149CD-1D12-4D96-8131-BDF73EA6054B}|LibraryManagement.API\\LibraryManagement.API.csproj|solutionrelative:librarymanagement.api\\controllers\\bookscontrollerapi.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{5A0B87A3-7DF0-42D4-A4CB-0392714217A7}|Library.Infrastructure\\Library.Infrastructure.csproj|c:\\projectonprogres\\librarymanagement\\library.infrastructure\\repo\\authorrepo.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{5A0B87A3-7DF0-42D4-A4CB-0392714217A7}|Library.Infrastructure\\Library.Infrastructure.csproj|solutionrelative:library.infrastructure\\repo\\authorrepo.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{6D9CCAAE-9A57-462C-91EE-B670E8B9AA4C}|Library.Core\\Library.Core.csproj|c:\\projectonprogres\\librarymanagement\\library.core\\helpers\\authorparams.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{6D9CCAAE-9A57-462C-91EE-B670E8B9AA4C}|Library.Core\\Library.Core.csproj|solutionrelative:library.core\\helpers\\authorparams.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     }
   ],
   "DocumentGroupContainers": [
@@ -30,34 +34,34 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 1,
+          "SelectedChildIndex": 0,
           "Children": [
             {
               "$type": "Document",
-              "DocumentIndex": 2,
+              "DocumentIndex": 0,
               "Title": "BooksControllerAPI.cs",
               "DocumentMoniker": "C:\\ProjectOnProgres\\LibraryManagement\\LibraryManagement.API\\Controllers\\BooksControllerAPI.cs",
               "RelativeDocumentMoniker": "LibraryManagement.API\\Controllers\\BooksControllerAPI.cs",
               "ToolTip": "C:\\ProjectOnProgres\\LibraryManagement\\LibraryManagement.API\\Controllers\\BooksControllerAPI.cs",
               "RelativeToolTip": "LibraryManagement.API\\Controllers\\BooksControllerAPI.cs",
-              "ViewState": "AgIAABgAAAAAAAAAAAAYwDAAAAA0AAAAAAAAAA==",
+              "ViewState": "AgIAAE0AAAAAAAAAAAAgwMEAAABUAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-01-21T06:41:16.995Z",
-              "IsPinned": true
+              "IsPinned": true,
+              "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 0,
+              "DocumentIndex": 3,
               "Title": "BookRepo.cs",
               "DocumentMoniker": "C:\\ProjectOnProgres\\LibraryManagement\\Library.Infrastructure\\Repo\\BookRepo.cs",
               "RelativeDocumentMoniker": "Library.Infrastructure\\Repo\\BookRepo.cs",
-              "ToolTip": "C:\\ProjectOnProgres\\LibraryManagement\\Library.Infrastructure\\Repo\\BookRepo.cs*",
-              "RelativeToolTip": "Library.Infrastructure\\Repo\\BookRepo.cs*",
-              "ViewState": "AgIAADQAAAAAAAAAAAAcwEYAAAA0AAAAAAAAAA==",
+              "ToolTip": "C:\\ProjectOnProgres\\LibraryManagement\\Library.Infrastructure\\Repo\\BookRepo.cs",
+              "RelativeToolTip": "Library.Infrastructure\\Repo\\BookRepo.cs",
+              "ViewState": "AgIAALMAAAAAAAAAAAAswMwAAAANAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-01-21T06:45:21.146Z",
-              "IsPinned": true,
-              "EditorCaption": ""
+              "IsPinned": true
             },
             {
               "$type": "Bookmark",
@@ -77,7 +81,20 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 4,
+              "DocumentIndex": 1,
+              "Title": "BookResponse.cs",
+              "DocumentMoniker": "C:\\ProjectOnProgres\\LibraryManagement\\LibraryManagement.API\\DTOs\\BookResponse.cs",
+              "RelativeDocumentMoniker": "LibraryManagement.API\\DTOs\\BookResponse.cs",
+              "ToolTip": "C:\\ProjectOnProgres\\LibraryManagement\\LibraryManagement.API\\DTOs\\BookResponse.cs",
+              "RelativeToolTip": "LibraryManagement.API\\DTOs\\BookResponse.cs",
+              "ViewState": "AgIAAAIAAAAAAAAAAAAxwA4AAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-02-02T07:05:05.074Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
               "Title": "AuthorParams.cs",
               "DocumentMoniker": "C:\\ProjectOnProgres\\LibraryManagement\\Library.Core\\Helpers\\AuthorParams.cs",
               "RelativeDocumentMoniker": "Library.Core\\Helpers\\AuthorParams.cs",
@@ -89,7 +106,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 3,
+              "DocumentIndex": 5,
               "Title": "AuthorRepo.cs",
               "DocumentMoniker": "C:\\ProjectOnProgres\\LibraryManagement\\Library.Infrastructure\\Repo\\AuthorRepo.cs",
               "RelativeDocumentMoniker": "Library.Infrastructure\\Repo\\AuthorRepo.cs",
@@ -101,7 +118,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 4,
               "Title": "AuthorControllerAPI.cs",
               "DocumentMoniker": "C:\\ProjectOnProgres\\LibraryManagement\\LibraryManagement.API\\Controllers\\AuthorControllerAPI.cs",
               "RelativeDocumentMoniker": "LibraryManagement.API\\Controllers\\AuthorControllerAPI.cs",

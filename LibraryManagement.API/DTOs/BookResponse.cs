@@ -7,9 +7,7 @@
         public string? Synopsis { get; set; }
         public string? Isbn { get; set; }
         public string? Languages { get; set; }
-        public List<string>? ImageUrls { get; set; }
-        public string? MainCoverUrl { get; set; }
-
+        public List<BookImageResponse> BookImages { get; set; } = new(); public string? MainCoverUrl { get; set; }
         public string? Edition { get; set; }
 
         public int CategoryId { get; set; }
@@ -50,6 +48,15 @@
         public int? PublisherId { get; set; }
         public List<int>? AuthorIds { get; set; }
         public List<int>? GenreIds { get; set; }
+        public List<int>? DeletedImageIds { get; set; }
+        public int? PrimaryImageId { get; set; }
+    }
+
+    public class BookImageResponse
+    {
+        public int Id { get; set; }
+        public string ImageUrl { get; set; }
+        public bool IsPrimary { get; set; }
     }
 
     public class SimpleItem

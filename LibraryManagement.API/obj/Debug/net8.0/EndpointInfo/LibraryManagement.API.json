@@ -522,6 +522,17 @@
                       "type": "integer",
                       "format": "int32"
                     }
+                  },
+                  "DeletedImageIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "format": "int32"
+                    }
+                  },
+                  "PrimaryImageId": {
+                    "type": "integer",
+                    "format": "int32"
                   }
                 }
               },
@@ -554,6 +565,12 @@
                   "style": "form"
                 },
                 "GenreIds": {
+                  "style": "form"
+                },
+                "DeletedImageIds": {
+                  "style": "form"
+                },
+                "PrimaryImageId": {
                   "style": "form"
                 }
               }
@@ -1320,6 +1337,19 @@
               "type": "integer",
               "format": "int32"
             },
+            "nullable": true
+          },
+          "deletedImageIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "nullable": true
+          },
+          "primaryImageId": {
+            "type": "integer",
+            "format": "int32",
             "nullable": true
           }
         },
