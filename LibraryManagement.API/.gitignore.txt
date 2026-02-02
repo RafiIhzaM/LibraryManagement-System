@@ -1,0 +1,24 @@
+# --- Build Results (Wajib) ---
+bin/
+obj/
+
+# --- User Specific Files (Wajib) ---
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# --- Visual Studio / VS Code Temp ---
+.vs/
+.vscode/
+
+# --- Secrets & Environment (PENTING) ---
+# Ignore file development yang berisi password DB lokal
+appsettings.Development.json
+
+# Tapi JANGAN ignore file setting utama (agar struktur config tetap ada)
+!appsettings.json
+
+# --- OS Generated Files ---
+.DS_Store
+Thumbs.db

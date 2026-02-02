@@ -1,0 +1,17 @@
+C:\ProjectOnProgres\LibraryManagement\Library.Infrastructure\bin\Debug\net8.0\Library.Infrastructure.deps.json
+C:\ProjectOnProgres\LibraryManagement\Library.Infrastructure\bin\Debug\net8.0\Library.Infrastructure.dll
+C:\ProjectOnProgres\LibraryManagement\Library.Infrastructure\bin\Debug\net8.0\Library.Infrastructure.pdb
+C:\ProjectOnProgres\LibraryManagement\Library.Infrastructure\obj\Debug\net8.0\Library.Infrastructure.GeneratedMSBuildEditorConfig.editorconfig
+C:\ProjectOnProgres\LibraryManagement\Library.Infrastructure\obj\Debug\net8.0\Library.Infrastructure.AssemblyInfoInputs.cache
+C:\ProjectOnProgres\LibraryManagement\Library.Infrastructure\obj\Debug\net8.0\Library.Infrastructure.AssemblyInfo.cs
+C:\ProjectOnProgres\LibraryManagement\Library.Infrastructure\obj\Debug\net8.0\Library.Infrastructure.csproj.CoreCompileInputs.cache
+C:\ProjectOnProgres\LibraryManagement\Library.Infrastructure\obj\Debug\net8.0\Library.Infrastructure.dll
+C:\ProjectOnProgres\LibraryManagement\Library.Infrastructure\obj\Debug\net8.0\refint\Library.Infrastructure.dll
+C:\ProjectOnProgres\LibraryManagement\Library.Infrastructure\obj\Debug\net8.0\Library.Infrastructure.pdb
+C:\ProjectOnProgres\LibraryManagement\Library.Infrastructure\obj\Debug\net8.0\ref\Library.Infrastructure.dll
+C:\ProjectOnProgres\LibraryManagement\Library.Infrastructure\bin\Debug\net8.0\Library.Infrastructure.runtimeconfig.json
+C:\ProjectOnProgres\LibraryManagement\Library.Infrastructure\obj\Debug\net8.0\Library.Infrastructure.csproj.AssemblyReference.cache
+C:\ProjectOnProgres\LibraryManagement\Library.Infrastructure\obj\Debug\net8.0\Library.Infrastructure.genruntimeconfig.cache
+C:\ProjectOnProgres\LibraryManagement\Library.Infrastructure\bin\Debug\net8.0\Library.Core.dll
+C:\ProjectOnProgres\LibraryManagement\Library.Infrastructure\bin\Debug\net8.0\Library.Core.pdb
+C:\ProjectOnProgres\LibraryManagement\Library.Infrastructure\obj\Debug\net8.0\Library..FAF1E3BF.Up2Date

@@ -1,0 +1,74 @@
+﻿<div style="margin-bottom: 20px;">
+    <h3>Tambah Kategori Baru</h3>
+
+    <div>
+        <label for="catName">Category Name:</label><br />
+        <input type="text" id="catName" placeholder="Contoh: Science Fiction" onkeyup="generateSlug()" />
+    </div>
+
+    <br />
+
+    <div>
+        <label for="catSlug">Slug (URL Friendly):</label><br />
+        <input type="text" id="catSlug" placeholder="science-fiction" readonly style="background-color: #f0f0f0;" />
+    </div>
+
+    <br />
+
+    <button onclick="saveCategory()">Simpan Kategori</button>
+</div>
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+
+<script>
+    // Fungsi untuk membuat slug otomatis dari input Name
+    function generateSlug() {
+        let text = $("#catName").val();
+        let slug = text.toLowerCase()
+            .replace(/ /g, '-')         // Ganti spasi dengan -
+            .replace(/[^\w-]+/g, '');   // Hapus karakter aneh (selain huruf/angka/-)
+
+        $("#catSlug").val(slug);
+    }
+
+    // Fungsi mengirim data ke Controller
+    function saveCategory() {
+        // 1. Ambil data dari input box
+        var nameVal = $("#catName").val();
+        var slugVal = $("#catSlug").val();
+
+        // Validasi sederhana
+        if(nameVal === "") {
+            alert("Nama kategori tidak boleh kosong!");
+            return;
+        }
+
+        // 2. Bungkus data jadi Object
+        var categoryData = {
+            name: nameVal,
+            slug: slugVal
+        };
+
+        // 3. Kirim via AJAX
+        $.ajax({
+            url: '/Categories/Create', // Sesuaikan dengan nama Controller Anda
+            type: 'POST',
+            contentType: 'application/json', // Penting: Mengirim format JSON
+            data: JSON.stringify(categoryData),
+            success: function (response) {
+                if (response.success) {
+                    alert("Berhasil: " + response.message);
+                    // Kosongkan form setelah sukses
+                    $("#catName").val('');
+                    $("#catSlug").val('');
+                } else {
+                    alert("Gagal: " + response.message);
+                }
+            },
+            error: function (xhr) {
+                console.error(xhr);
+                alert("Terjadi kesalahan saat mengirim data.");
+            }
+        });
+    }
+</script>

@@ -1,0 +1,11 @@
+C:\ProjectOnProgres\LibraryManagement\Library.Core\bin\Debug\net8.0\Library.Core.deps.json
+C:\ProjectOnProgres\LibraryManagement\Library.Core\bin\Debug\net8.0\Library.Core.dll
+C:\ProjectOnProgres\LibraryManagement\Library.Core\bin\Debug\net8.0\Library.Core.pdb
+C:\ProjectOnProgres\LibraryManagement\Library.Core\obj\Debug\net8.0\Library.Core.GeneratedMSBuildEditorConfig.editorconfig
+C:\ProjectOnProgres\LibraryManagement\Library.Core\obj\Debug\net8.0\Library.Core.AssemblyInfoInputs.cache
+C:\ProjectOnProgres\LibraryManagement\Library.Core\obj\Debug\net8.0\Library.Core.AssemblyInfo.cs
+C:\ProjectOnProgres\LibraryManagement\Library.Core\obj\Debug\net8.0\Library.Core.csproj.CoreCompileInputs.cache
+C:\ProjectOnProgres\LibraryManagement\Library.Core\obj\Debug\net8.0\Library.Core.dll
+C:\ProjectOnProgres\LibraryManagement\Library.Core\obj\Debug\net8.0\refint\Library.Core.dll
+C:\ProjectOnProgres\LibraryManagement\Library.Core\obj\Debug\net8.0\Library.Core.pdb
+C:\ProjectOnProgres\LibraryManagement\Library.Core\obj\Debug\net8.0\ref\Library.Core.dll
