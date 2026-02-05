@@ -27,8 +27,8 @@ public partial class LibraryDbContext : DbContext
 
     public virtual DbSet<Publisher> Publishers { get; set; }
 
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-        => optionsBuilder.UseNpgsql("Host=localhost;Database=LibraryDB;Username=postgres;Password=.");
+    //protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    //    => optionsBuilder.UseNpgsql("Host=localhost;Database=LibraryDB;Username=postgres;Password=.");
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
