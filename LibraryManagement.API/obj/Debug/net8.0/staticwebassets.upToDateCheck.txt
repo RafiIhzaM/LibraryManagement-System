@@ -1,9 +1,0 @@
-wwwroot\authors\244f437c-58df-40d6-ac5f-6a3f9454edff.jpg
-wwwroot\authors\c359b6ce-89d7-4888-9663-869fd160f6d9.jpg
-wwwroot\uploads\0214ad46-4ee3-4cff-8816-84de9f77aabd.jpeg
-wwwroot\uploads\15c7c02c-9faa-421b-a009-504992ed1373.jpeg
-wwwroot\uploads\2bc83870-7935-479d-a7ab-1802ced619d1.jpg
-wwwroot\uploads\5b866688-5140-4366-bf07-3f486e1cd4ee.jpg
-wwwroot\uploads\796400c5-3e00-4f69-8153-607dcfa8dbbe.jpeg
-wwwroot\uploads\83641049-da75-4ffb-b290-4c6bb52cdbcc.jpeg
-wwwroot\uploads\87912a93-34ae-4dbb-a59c-5f175fa15df6.jpeg
