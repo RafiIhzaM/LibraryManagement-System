@@ -1,0 +1,368 @@
+﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Library.Infrastructure.Models;
+using LibraryManagement.API.DTOs;
+using Library.Infrastructure.Repo;
+using Library.Core.Helpers;
+
+namespace LibraryManagement.API.Controllers
+{
+    [Route("api/book")]
+    [ApiController]
+    public class BooksControllerAPI : ControllerBase
+    {
+        private readonly BookRepo _repo;
+
+        public BooksControllerAPI(BookRepo repo)
+        {
+            _repo = repo;
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetBooks([FromQuery] BookParams bookParams)
+        {
+            // Repo mengembalikan PagedResult<Book> (Entity)
+            var pagedEntity = await _repo.GetBooksPagedAsync(bookParams);
+
+            // Kita perlu mapping Entity -> DTO Response
+            var dataDtos = pagedEntity.Items.Select(b => new BookResponse
+            {
+                Id = b.Id,
+                Title = b.Title,
+                Synopsis = b.Synopsis,
+                Isbn = b.Isbn,
+                Languages = b.Languages,
+                Edition = b.Edition,
+                CategoryName = b.Category?.Name,
+                PublisherName = b.Publisher?.Name,
+                MainCoverUrl = b.BookImages.FirstOrDefault(img => img.IsPrimary == true)?.ImageUrl ?? b.BookImages.FirstOrDefault()?.ImageUrl,
+                BookImages = b.BookImages.Select(img => new BookImageResponse
+                {
+                    Id = img.Id,
+                    ImageUrl = img.ImageUrl,
+                    IsPrimary = img.IsPrimary ?? false
+                }).ToList(),
+                Authors = b.Authors.Select(a => new SimpleItem { Id = a.Id, Name = a.Authorname }).ToList(),
+                Genres = b.Genres.Select(g => new SimpleItem { Id = g.Id, Name = g.Name }).ToList(),
+            }).ToList();
+
+            // Return PagedResult berisi DTO
+            // Kita bisa reuse class PagedResult dari Core karena Generic <T>
+            return Ok(new PagedResult<BookResponse>
+            {
+                Items = dataDtos,
+                TotalCount = pagedEntity.TotalCount,
+                PageNumber = pagedEntity.PageNumber,
+                PageSize = pagedEntity.PageSize
+            });
+        }
+
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetBookById(int id)
+        {
+            // 1. Ambil data dari Repo
+            var book = await _repo.GetBookByIdAsync(id);
+
+            // 2. Cek jika null
+            if (book == null)
+            {
+                return NotFound($"Book with ID {id} not found");
+            }
+
+            // 3. Mapping Entity -> DTO (BookResponse)
+            // PENTING: Struktur ini harus sama persis dengan 'interface Book' di Frontend
+            var response = new BookResponse
+            {
+                Id = book.Id,
+                Title = book.Title,
+                Synopsis = book.Synopsis,
+                Isbn = book.Isbn,
+                Edition = book.Edition,
+                Languages = book.Languages,
+
+                CategoryId = book.CategoryId,          
+                PublisherId = book.PublisherId,
+
+                // Mapping Relasi
+                CategoryName = book.Category?.Name,
+                PublisherName = book.Publisher?.Name,
+
+                // Mapping Gambar
+                BookImages = book.BookImages.Select(img => new BookImageResponse { Id = img.Id, ImageUrl = img.ImageUrl, IsPrimary = img.IsPrimary ?? false }).ToList(),
+                MainCoverUrl = book.BookImages.FirstOrDefault(img => img.IsPrimary == true)?.ImageUrl
+                               ?? book.BookImages.FirstOrDefault()?.ImageUrl,
+
+                // Mapping List
+                Authors = book.Authors.Select(a => new SimpleItem
+                {
+                    Id = a.Id,
+                    Name = a.Authorname
+                }).ToList(),
+
+                Genres = book.Genres.Select(g => new SimpleItem
+                {
+                    Id = g.Id,
+                    Name = g.Name
+                }).ToList(),
+            };
+
+            return Ok(response);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> AddBook([FromForm] CreateBookRequest request)
+        {
+            // 1. Validasi
+            if (request.CategoryId == null || request.CategoryId <= 0)
+            {
+                return BadRequest("CategoryId is required.");
+            }
+
+            // 2. PROSES UPLOAD FILE (File -> String URL)
+            var processedImageUrls = new List<string>(); // List string untuk dikirim ke Repo
+
+            if (request.ImageFiles != null && request.ImageFiles.Count > 0)
+            {
+                // Tentukan folder penyimpanan (wwwroot/uploads)
+                var uploadFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads");
+
+                // Buat folder jika belum ada
+                if (!Directory.Exists(uploadFolder)) Directory.CreateDirectory(uploadFolder);
+
+                foreach (var file in request.ImageFiles)
+                {
+                    if (file.Length > 0)
+                    {
+                        // Generate nama unik (biar gambar bernama sama tidak bentrok)
+                        var fileName = Guid.NewGuid().ToString() + Path.GetExtension(file.FileName);
+                        var filePath = Path.Combine(uploadFolder, fileName);
+
+                        // Simpan fisik file ke harddisk server
+                        using (var stream = new FileStream(filePath, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+
+                        // Buat URL String (http://localhost:5082/uploads/unik.jpg)
+                        var fileUrl = $"{Request.Scheme}://{Request.Host}/uploads/{fileName}";
+
+                        // Masukkan string ini ke list
+                        processedImageUrls.Add(fileUrl);
+                    }
+                }
+            }
+
+            // 3. Siapkan Entity Book
+            var newBook = new Book
+            {
+                Title = request.Title ?? "Untitled",
+                Synopsis = request.Synopsis,
+                Isbn = request.Isbn,
+                Languages = request.Languages,
+                Edition = request.Edition,
+                CategoryId = request.CategoryId.Value,
+                PublisherId = request.PublisherId,
+            };
+
+            // 4. PANGGIL REPO
+            // Perhatikan parameter ke-4: Kita kirim 'processedImageUrls' (List String)
+            var createdBook = await _repo.AddBookAsync(
+                newBook,
+                request.AuthorIds ?? new List<int>(),
+                request.GenreIds ?? new List<int>(),
+                processedImageUrls // <-- INI SUDAH STRING
+            );
+
+            // 5. Response Mapping
+            var response = new BookResponse
+            {
+                Id = createdBook.Id,
+                Title = createdBook.Title,
+                Synopsis = createdBook.Synopsis,
+                Isbn = createdBook.Isbn,
+                Languages = createdBook.Languages,
+                Edition = createdBook.Edition,
+                CategoryName = createdBook.Category?.Name,
+                PublisherName = createdBook.Publisher?.Name,
+                BookImages = createdBook.BookImages.Select(img => new BookImageResponse
+                {
+                    Id = img.Id,
+                    ImageUrl = img.ImageUrl,
+                    IsPrimary = img.IsPrimary ?? false
+                }).ToList(),
+                MainCoverUrl = createdBook.BookImages.FirstOrDefault(img => img.IsPrimary == true)?.ImageUrl
+                               ?? createdBook.BookImages.FirstOrDefault()?.ImageUrl,
+                Authors = createdBook.Authors.Select(a => new SimpleItem
+                {
+                    Id = a.Id,
+                    Name = a.Authorname
+                }).ToList(),
+
+                Genres = createdBook.Genres.Select(g => new SimpleItem
+                {
+                    Id = g.Id,
+                    Name = g.Name
+                }).ToList(),
+            };
+
+            return CreatedAtAction(nameof(GetBooks), new { id = createdBook.Id }, response);
+        }
+
+        [HttpPut("{id}")]
+        public async Task<IActionResult> UpdateBook(int id, [FromForm] UpdateBookRequest request)
+        {
+            // Pastikan Repo melakukan Include BookImages saat GetBookById
+            var book = await _repo.GetBookByIdAsync(id);
+            if (book == null) return NotFound($"Book {id} not found");
+
+            // 1. Update Data Text (Sama seperti sebelumnya)
+            book.Title = request.Title ?? book.Title;
+            book.Synopsis = request.Synopsis ?? book.Synopsis;
+            book.Isbn = request.Isbn ?? book.Isbn;
+            book.Edition = request.Edition ?? book.Edition;
+            book.Languages = request.Languages ?? book.Languages;
+
+            if (request.CategoryId != null && request.CategoryId > 0)
+                book.CategoryId = request.CategoryId.Value;
+
+            if (request.PublisherId != null && request.PublisherId > 0)
+                book.PublisherId = request.PublisherId;
+
+            // --- LOGIC BARU UNTUK GAMBAR ---
+
+            // A. HAPUS GAMBAR (Delete Logic)
+            // Cek apakah ada request untuk menghapus gambar tertentu
+            if (request.DeletedImageIds != null && request.DeletedImageIds.Count > 0)
+            {
+                // Cari gambar di database yang ID-nya ada di list request
+                var imagesToDelete = book.BookImages
+                    .Where(img => request.DeletedImageIds.Contains(img.Id))
+                    .ToList();
+
+                // Hapus dari memory Entity Framework
+                foreach (var img in imagesToDelete)
+                {
+                    book.BookImages.Remove(img);
+
+                    // Opsional: Hapus file fisik di folder wwwroot
+                    var path = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", Path.GetFileName(img.ImageUrl));
+                    if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
+                }
+            }
+
+            // B. TAMBAH GAMBAR BARU (Append Logic)
+            // JANGAN pakai .Clear() karena itu akan menghapus gambar lama yang tidak ingin dihapus user
+            if (request.ImageFiles != null && request.ImageFiles.Count > 0)
+            {
+                var uploadFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads");
+                if (!Directory.Exists(uploadFolder)) Directory.CreateDirectory(uploadFolder);
+
+                foreach (var file in request.ImageFiles)
+                {
+                    if (file.Length > 0)
+                    {
+                        var fileName = Guid.NewGuid().ToString() + Path.GetExtension(file.FileName);
+                        var filePath = Path.Combine(uploadFolder, fileName);
+
+                        using (var stream = new FileStream(filePath, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+
+                        var fileUrl = $"{Request.Scheme}://{Request.Host}/uploads/{fileName}";
+
+                        // Tambahkan ke list yang sudah ada (Append)
+                        book.BookImages.Add(new BookImage
+                        {
+                            BookId = book.Id,
+                            ImageUrl = fileUrl,
+                            IsPrimary = false // Default false dulu, nanti diatur di step C
+                        });
+                    }
+                }
+            }
+
+            // C. SET PRIMARY COVER
+            // Jika user memilih cover utama via checkbox
+            if (request.PrimaryImageId != null && request.PrimaryImageId > 0)
+            {
+                // 1. Reset semua jadi false
+                foreach (var img in book.BookImages)
+                {
+                    img.IsPrimary = false;
+                }
+
+                // 2. Set yang dipilih jadi true
+                var targetImage = book.BookImages.FirstOrDefault(i => i.Id == request.PrimaryImageId);
+                if (targetImage != null)
+                {
+                    targetImage.IsPrimary = true;
+                }
+            }
+            // Fallback: Jika tidak ada primary image sama sekali (misal baru dihapus), set yang pertama jadi primary
+            else if (!book.BookImages.Any(x => x.IsPrimary == true) && book.BookImages.Count > 0)
+            {
+                book.BookImages.First().IsPrimary = true;
+            }
+
+            // 3. Simpan Perubahan
+            await _repo.UpdateBookAsync(book, request.AuthorIds, request.GenreIds);
+
+            return Ok(new { message = "Book updated successfully" });
+        }
+
+        [HttpPatch("{id}")]
+        public async Task<IActionResult> PatchBook(int id, [FromBody] UpdateBookRequest request)
+        {
+            var book = await _repo.GetBookByIdAsync(id);
+            if (book == null) return NotFound();
+
+            if (request.Title != null)
+                book.Title = request.Title;
+
+            if (request.Synopsis != null)
+                book.Synopsis = request.Synopsis;
+
+            if (request.Languages != null)
+                book.Languages = request.Languages;
+
+            if (request.Edition != null)
+                book.Edition = request.Edition;
+
+            if (request.Isbn != null)
+                book.Isbn = request.Isbn;
+
+            if (request.CategoryId != null && request.CategoryId > 0)
+                book.CategoryId = request.CategoryId.Value;
+
+            if (request.PublisherId != null)
+                book.PublisherId = request.PublisherId;
+
+            await _repo.UpdateBookAsync(book, request.AuthorIds, request.GenreIds);
+
+            return Ok(new
+            {
+                Message = "Book updated partially successfully",
+                UpdatedBookId = book.Id,
+                CurrentTitle = book.Title 
+            });
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteBook(int id)
+        {
+            // Cari dulu bukunya
+            var book = await _repo.GetBookByIdAsync(id);
+            if (book == null)
+            {
+                return NotFound($"Book with ID {id} not found.");
+            }
+
+            // Hapus
+            await _repo.DeleteBookAsync(book);
+
+            return Ok($"Book with ID {id} has been deleted.");
+        }
+
+    }
+}
