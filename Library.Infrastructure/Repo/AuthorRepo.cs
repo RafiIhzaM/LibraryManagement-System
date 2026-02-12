@@ -1,5 +1,6 @@
 ﻿using Library.Core.Helpers;
 using Library.Infrastructure.Models;
+using Library.Infrastructure.Repo.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -9,7 +10,7 @@ using System.Threading.Tasks;
 
 namespace Library.Infrastructure.Repo
 {
-    public class AuthorRepo
+    public class AuthorRepo : IAuthorRepo
     {
         private readonly LibraryDbContext _context;
 
@@ -81,6 +82,19 @@ namespace Library.Infrastructure.Repo
         {
             _context.Authors.Remove(author);
             await _context.SaveChangesAsync();
+        }
+
+        public async Task<bool> IsAuthorExistsAsync(string name, int? excludeId = null)
+        {
+            var query = _context.Publishers.AsQueryable();
+
+            if (excludeId.HasValue)
+            {
+                query = query.Where(p => p.Id != excludeId.Value);
+            }
+
+            // Cek apakah ada nama yang sama
+            return await query.AnyAsync(p => p.Name.ToLower() == name.ToLower());
         }
     }
 }

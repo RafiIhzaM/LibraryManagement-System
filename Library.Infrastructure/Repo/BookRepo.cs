@@ -6,10 +6,11 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Library.Infrastructure.Repo.Interfaces;
 
 namespace Library.Infrastructure.Repo
 {
-    public class BookRepo
+    public class BookRepo : IBookRepo
     {
         private readonly LibraryDbContext _context;
 
@@ -20,61 +21,64 @@ namespace Library.Infrastructure.Repo
 
         public async Task<Book> AddBookAsync(Book book, List<int> authorIds, List<int> genreIds, List<string> imageUrls)
         {
-            // 1. Handle Authors (Direct Many-to-Many)
-            // We find the existing Authors in DB and attach them to the Book
-            if (authorIds != null && authorIds.Any())
+            using var transaction = await _context.Database.BeginTransactionAsync();
+            try
             {
-                var authors = await _context.Authors
-                                            .Where(a => authorIds.Contains(a.Id))
-                                            .ToListAsync();
-
-                foreach (var author in authors)
+                // 1. Handle Authors (Direct Many-to-Many)
+                // We find the existing Authors in DB and attach them to the Book
+                if (authorIds != null && authorIds.Any())
                 {
-                    // This magic line automatically inserts into 'book_authors' table
-                    book.Authors.Add(author);
-                }
-            }
+                    var authors = await _context.Authors
+                                                .Where(a => authorIds.Contains(a.Id))
+                                                .ToListAsync();
 
-            // 2. Handle Genres (Direct Many-to-Many)
-            if (genreIds != null && genreIds.Any())
-            {
-                var genres = await _context.Genres
-                                           .Where(g => genreIds.Contains(g.Id))
-                                           .ToListAsync();
-
-                foreach (var genre in genres)
-                {
-                    book.Genres.Add(genre);
-                }
-            }
-
-            if(imageUrls != null && imageUrls.Any())
-            {
-                for (int i = 0; i < imageUrls.Count; i++)
-                {
-                    var bookImage = new BookImage
+                    foreach (var author in authors)
                     {
-                        BookId = book.Id,
-                        ImageUrl = imageUrls[i],
-                        IsPrimary = i == 0 // First image is main cover
-                    };
-
-                    book.BookImages.Add(bookImage);
+                        // This magic line automatically inserts into 'book_authors' table
+                        book.Authors.Add(author);
+                    }
                 }
+
+                // 2. Handle Genres (Direct Many-to-Many)
+                if (genreIds != null && genreIds.Any())
+                {
+                    var genres = await _context.Genres
+                                               .Where(g => genreIds.Contains(g.Id))
+                                               .ToListAsync();
+
+                    foreach (var genre in genres)
+                    {
+                        book.Genres.Add(genre);
+                    }
+                }
+
+                if(imageUrls != null && imageUrls.Any())
+                {
+                    for (int i = 0; i < imageUrls.Count; i++)
+                    {
+                        var bookImage = new BookImage
+                        {
+                            BookId = book.Id,
+                            ImageUrl = imageUrls[i],
+                            IsPrimary = i == 0 // First image is main cover
+                        };
+
+                        book.BookImages.Add(bookImage);
+                    }
+                }
+
+                _context.Books.Add(book);
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return book;
             }
-
-            _context.Books.Add(book);
-
-            if (book.PublisherId != null)
+            catch (Exception)
             {
-                await _context.Entry(book)
-                    .Reference(b => b.Publisher)
-                    .LoadAsync();
+                await transaction.RollbackAsync();
+                throw; // Rethrow exception agar bisa ditangani di service/controller
             }
-
-            await _context.SaveChangesAsync();
-
-            return book;
         }
 
         public async Task<List<Book>> GetAllBooksAsync()
@@ -85,6 +89,7 @@ namespace Library.Infrastructure.Repo
                 .Include(b => b.Genres)
                 .Include(b => b.BookImages)
                 .Include(b => b.Publisher)
+                .AsNoTracking()
                 .ToListAsync();
         }
 
@@ -97,6 +102,8 @@ namespace Library.Infrastructure.Repo
                 .Include(b => b.Authors)
                 .Include(b => b.Publisher)
                 .Include(b => b.BookImages)
+                .Include(b => b.Genres)
+                .AsNoTracking()
                 .AsQueryable(); // PENTING: Menandakan ini belum dieksekusi
 
             // 2. FILTERING (Search)
@@ -106,7 +113,7 @@ namespace Library.Infrastructure.Repo
                 query = query.Where(b =>
                     b.Title.ToLower().Contains(searchLower) ||
                     b.Authors.Any(a => a.Authorname.ToLower().Contains(searchLower)) ||
-                    b.Isbn!.Contains(searchLower)
+                    (b.Isbn != null && b.Isbn.Contains(searchLower))
                 );
             }
 
@@ -161,56 +168,84 @@ namespace Library.Infrastructure.Repo
 
         public async Task UpdateBookAsync(Book book, List<int>? newAuthorIds, List<int>? newGenreIds)
         {
-            _context.Books.Update(book);
-
-            if (newAuthorIds != null)
+            using var transaction = await _context.Database.BeginTransactionAsync();
+            try
             {
-                // Load relasi authors yang ada di DB saat ini (wajib diload agar EF tahu apa yang mau dihapus)
-                await _context.Entry(book).Collection(b => b.Authors).LoadAsync();
+                _context.Books.Update(book);
 
-                // Hapus semua relasi author lama
-                book.Authors.Clear();
-
-                // Ambil Author baru berdasarkan ID dari parameter
-                var authorsToAdd = await _context.Authors
-                    .Where(a => newAuthorIds.Contains(a.Id))
-                    .ToListAsync();
-
-                // Masukkan Author baru
-                foreach (var author in authorsToAdd)
+                if (newAuthorIds != null)
                 {
-                    book.Authors.Add(author);
-                }
-            }
+                    // Load relasi authors yang ada di DB saat ini (wajib diload agar EF tahu apa yang mau dihapus)
+                    await _context.Entry(book).Collection(b => b.Authors).LoadAsync();
 
-            // 3. Update Relasi Genres
-            if (newGenreIds != null)
+                    // Hapus semua relasi author lama
+                    book.Authors.Clear();
+
+                    // Ambil Author baru berdasarkan ID dari parameter
+                    var authorsToAdd = await _context.Authors
+                        .Where(a => newAuthorIds.Contains(a.Id))
+                        .ToListAsync();
+
+                    // Masukkan Author baru
+                    foreach (var author in authorsToAdd)
+                    {
+                        book.Authors.Add(author);
+                    }
+                }
+
+                // 3. Update Relasi Genres
+                if (newGenreIds != null)
+                {
+                    // Load relasi genres yang ada di DB
+                    await _context.Entry(book).Collection(b => b.Genres).LoadAsync();
+
+                    // Hapus semua relasi genre lama
+                    book.Genres.Clear();
+
+                    // Ambil Genre baru
+                    var genresToAdd = await _context.Genres
+                        .Where(g => newGenreIds.Contains(g.Id))
+                        .ToListAsync();
+
+                    // Masukkan Genre baru
+                    foreach (var genre in genresToAdd)
+                    {
+                        book.Genres.Add(genre);
+                    }
+                }
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+            catch (Exception)
             {
-                // Load relasi genres yang ada di DB
-                await _context.Entry(book).Collection(b => b.Genres).LoadAsync();
-
-                // Hapus semua relasi genre lama
-                book.Genres.Clear();
-
-                // Ambil Genre baru
-                var genresToAdd = await _context.Genres
-                    .Where(g => newGenreIds.Contains(g.Id))
-                    .ToListAsync();
-
-                // Masukkan Genre baru
-                foreach (var genre in genresToAdd)
-                {
-                    book.Genres.Add(genre);
-                }
+                await transaction.RollbackAsync();
+                throw;
             }
-
-            await _context.SaveChangesAsync();
         }
 
         public async Task DeleteBookAsync(Book book)
         {
             _context.Books.Remove(book);
             await _context.SaveChangesAsync();
+        }
+
+        public async Task<bool> IsBookExistsAsync(string isbn, string title, int? excludeId = null)
+        {
+            var query = _context.Books.AsNoTracking().AsQueryable();
+
+            // Jika sedang Edit (excludeId ada isinya), jangan cek buku itu sendiri
+            if (excludeId.HasValue)
+            {
+                query = query.Where(b => b.Id != excludeId.Value);
+            }
+
+            // Cek logic: Apakah ada buku LAIN dengan ISBN sama ATAU Title sama persis?
+            // Anda bisa sesuaikan, mau cek ISBN saja atau Title saja.
+            return await query.AnyAsync(b =>
+                (!string.IsNullOrEmpty(isbn) && b.Isbn == isbn) ||
+                b.Title.ToLower() == title.ToLower()
+            );
         }
     }
 }

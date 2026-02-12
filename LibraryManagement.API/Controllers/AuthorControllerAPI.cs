@@ -1,6 +1,7 @@
 ﻿using Library.Core.Helpers;
 using Library.Infrastructure.Models;
 using Library.Infrastructure.Repo;
+using Library.Infrastructure.Repo.Interfaces;
 using LibraryManagement.API.DTOs;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -12,12 +13,13 @@ namespace LibraryManagement.API.Controllers
     [ApiController]
     public class AuthorControllerAPI : ControllerBase
     {
-        private readonly AuthorRepo _repo;
+        private readonly IAuthorRepo _repo;
 
-        public AuthorControllerAPI(AuthorRepo repo)
+        public AuthorControllerAPI(IAuthorRepo repo)
         {
             _repo = repo;
         }
+
 
         [HttpGet]
         public async Task<IActionResult> GetAuthors()
@@ -79,6 +81,12 @@ namespace LibraryManagement.API.Controllers
                 return BadRequest("Author name is required.");
             }
 
+            bool isExists = await _repo.IsAuthorExistsAsync(request.authorname);
+            if (isExists)
+            {
+                return Conflict(new { message = $"Author with name '{request.authorname}' already exists." });
+            }
+
             // Mapping DTO ke Entity Model
             var newAuthor = new Library.Infrastructure.Models.Author
             {
@@ -131,6 +139,18 @@ namespace LibraryManagement.API.Controllers
             author.CoverImageUrl = request.CoverImageUrl;
             author.Profile = request.Profile ?? author.Profile;
 
+            if (request.authorname != null && request.authorname != request.authorname)
+            {
+                bool isExists = await _repo.IsAuthorExistsAsync(request.authorname, id);
+                if (isExists)
+                {
+                    return Conflict(new { message = $"Author with name '{request.authorname}' already exists." });
+                }
+
+                author.Authorname = request.authorname;
+            }
+
+
             if (request.ImageFile != null)
             {
                 var uploadFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "authors");
@@ -161,8 +181,16 @@ namespace LibraryManagement.API.Controllers
             var author = await _repo.GetAuthorByIdAsync(id);
             if (author == null) return NotFound();
 
-            if (request.authorname != null)
+            if (request.authorname != null && request.authorname != author.Authorname)
+            {
+                bool isExists = await _repo.IsAuthorExistsAsync(request.authorname, id);
+                if (isExists)
+                {
+                    return Conflict(new { message = $"Author with name '{request.authorname}' already exists." });
+                }
+
                 author.Authorname = request.authorname;
+            }
 
             if (request.nationality != null)
                 author.Nationality = request.nationality;

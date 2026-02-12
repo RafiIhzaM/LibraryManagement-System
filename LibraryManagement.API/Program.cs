@@ -1,5 +1,6 @@
 using Library.Infrastructure.Models;
 using Library.Infrastructure.Repo;
+using Library.Infrastructure.Repo.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -24,10 +25,10 @@ builder.Services.AddDbContext<LibraryDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddScoped<CategoriesRepo>();
-builder.Services.AddScoped<PublisherRepo>();
-builder.Services.AddScoped<BookRepo>();
-builder.Services.AddScoped<AuthorRepo>();
-builder.Services.AddScoped<GenreRepo>();
+builder.Services.AddScoped<IPublisherRepo, PublisherRepo>();
+builder.Services.AddScoped<IBookRepo, BookRepo>();
+builder.Services.AddScoped<IAuthorRepo, AuthorRepo>();
+builder.Services.AddScoped<IGenreRepo, GenreRepo>();
 
 var app = builder.Build();
 

@@ -1,4 +1,5 @@
 ﻿using Library.Infrastructure.Models;
+using Library.Infrastructure.Repo.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -8,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace Library.Infrastructure.Repo
 {
-    public class PublisherRepo
+    public class PublisherRepo : IPublisherRepo
     {
         private readonly LibraryDbContext _context;
 
@@ -45,6 +46,19 @@ namespace Library.Infrastructure.Repo
         {
             _context.Publishers.Remove(publisher);
             await _context.SaveChangesAsync();
+        }
+
+        public async Task<bool> IsPublisherExistsAsync(string name, int? excludeId = null)
+        {
+            var query = _context.Publishers.AsQueryable();
+
+            if (excludeId.HasValue)
+            {
+                query = query.Where(p => p.Id != excludeId.Value);
+            }
+
+            // Cek apakah ada nama yang sama (Case Insensitive: gramedia == Gramedia)
+            return await query.AnyAsync(p => p.Name.ToLower() == name.ToLower());
         }
     }
 }

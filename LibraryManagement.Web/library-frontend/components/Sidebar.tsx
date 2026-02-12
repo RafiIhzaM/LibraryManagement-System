@@ -63,7 +63,7 @@ export default function Sidebar() {
 
       {/* Footer Area (Opsional) */}
       <div className="p-4 border-t text-xs text-gray-400 text-center">
-        &copy; 2024 Library App
+        &copy; 2026 Library App
       </div>
     </aside>
   );

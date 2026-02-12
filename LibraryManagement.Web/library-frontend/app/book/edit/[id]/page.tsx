@@ -9,7 +9,7 @@ import { getCategoriesDropdown } from "@/services/categories";
 import { getGenreDropdown } from "@/services/genre";
 import { OptionItem } from "@/types/index";
 // Import Icons
-import { X, UploadCloud, CheckCircle, Expand, Save, Trash2, ImageIcon, Search } from "lucide-react";
+import { X, UploadCloud, CheckCircle, Expand, Save, Trash2, ImageIcon, ChevronDown, Check, Search } from "lucide-react";
 
 // --- KOMPONEN PEMBANTU: Tag Selector (Chips + Checkboxes) ---
 interface TagSelectorProps {
@@ -17,6 +17,14 @@ interface TagSelectorProps {
   options: OptionItem[];
   selectedIds: number[];
   onChange: (id: number) => void;
+}
+
+interface SearchableDropdownProps {
+  label: string;
+  options: OptionItem[];
+  selectedId: number;
+  onChange: (id: number) => void;
+  placeholder?: string;
 }
 
 const TagSelector = ({ label, options, selectedIds, onChange }: TagSelectorProps) => {
@@ -90,6 +98,92 @@ const TagSelector = ({ label, options, selectedIds, onChange }: TagSelectorProps
             )}
         </div>
       </div>
+    </div>
+  );
+};
+
+const SearchableDropdown = ({ label, options, selectedId, onChange, placeholder = "-- Select --" }: SearchableDropdownProps) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+
+  // 1. Logic Sorting: Urutkan A-Z berdasarkan nama
+  const sortedOptions = [...options].sort((a, b) => a.name.localeCompare(b.name));
+
+  // 2. Logic Filter: Cari berdasarkan search term
+  const filteredOptions = sortedOptions.filter((opt) =>
+    opt.name.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  // Cari nama item yang sedang terpilih untuk ditampilkan di tombol
+  const selectedItem = options.find((opt) => opt.id === selectedId);
+
+  return (
+    <div className="relative">
+      <label className="block text-sm font-medium text-gray-900 mb-1">
+        {label} <span className="text-red-500">*</span>
+      </label>
+
+      {/* TRIGGER BUTTON (Tampilan seperti Input) */}
+      <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        className="w-full border p-2 rounded bg-white text-left flex justify-between items-center focus:ring-2 focus:ring-blue-500 outline-none text-gray-900"
+      >
+        <span className={selectedItem ? "text-gray-900" : "text-gray-500"}>
+          {selectedItem ? selectedItem.name : placeholder}
+        </span>
+        <ChevronDown size={16} className="text-gray-400" />
+      </button>
+
+      {/* DROPDOWN MENU (Muncul saat isOpen = true) */}
+      {isOpen && (
+        <>
+          {/* Overlay transparan untuk menutup dropdown saat klik di luar */}
+          <div className="fixed inset-0 z-10" onClick={() => setIsOpen(false)}></div>
+
+          <div className="absolute z-20 mt-1 w-full bg-white border rounded shadow-xl max-h-60 overflow-hidden flex flex-col animate-fadeIn">
+            
+            {/* Search Box Sticky di Atas */}
+            <div className="p-2 border-b bg-gray-50 sticky top-0">
+              <div className="flex items-center bg-white border rounded px-2">
+                <Search size={14} className="text-gray-400 mr-2" />
+                <input
+                  type="text"
+                  autoFocus
+                  placeholder="Cari..."
+                  className="w-full py-1.5 text-sm outline-none text-gray-700"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+            </div>
+
+            {/* List Items */}
+            <div className="overflow-y-auto flex-1">
+              {filteredOptions.length === 0 ? (
+                <div className="p-3 text-center text-sm text-gray-400">Tidak ditemukan.</div>
+              ) : (
+                filteredOptions.map((option) => (
+                  <div
+                    key={option.id}
+                    onClick={() => {
+                      onChange(option.id);
+                      setIsOpen(false);
+                      setSearchTerm(""); // Reset search setelah memilih
+                    }}
+                    className={`px-3 py-2 text-sm cursor-pointer hover:bg-blue-50 flex items-center justify-between ${
+                      selectedId === option.id ? "bg-blue-50 text-blue-600 font-medium" : "text-gray-700"
+                    }`}
+                  >
+                    {option.name}
+                    {selectedId === option.id && <Check size={14} />}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 };
@@ -432,14 +526,14 @@ export default function EditBookPage({ params }: { params: Promise<{ id: string 
                       {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </select>
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-900 mb-1">Publisher <span className="text-red-500">*</span></label>
-                    <select className="w-full border p-2 rounded text-gray-900 bg-white focus:ring-blue-500 outline-none"
-                      value={formData.publisherId}
-                      onChange={(e) => setFormData({...formData, publisherId: Number(e.target.value)})}>
-                      <option value={0}>-- Select Publisher --</option>
-                      {publishers.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                    </select>
+                 <div>
+                    <SearchableDropdown
+                      label="Publisher"
+                      options={publishers} // Data publisher dari API
+                      selectedId={formData.publisherId} // State ID yang dipilih
+                      onChange={(id) => setFormData({ ...formData, publisherId: id })} // Update state
+                      placeholder="-- Pilih Publisher --"
+                    />
                   </div>
                 </div>
 

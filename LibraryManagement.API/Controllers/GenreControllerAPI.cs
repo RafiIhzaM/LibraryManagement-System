@@ -1,4 +1,5 @@
 ﻿using Library.Infrastructure.Repo;
+using Library.Infrastructure.Repo.Interfaces;
 using LibraryManagement.API.DTOs;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -9,9 +10,9 @@ namespace LibraryManagement.API.Controllers
     [ApiController]
     public class GenreControllerAPI : ControllerBase
     {
-        private readonly GenreRepo _repo;
+        private readonly IGenreRepo _repo;
 
-        public GenreControllerAPI(GenreRepo repo)
+        public GenreControllerAPI(IGenreRepo repo)
         {
             _repo = repo;
         }

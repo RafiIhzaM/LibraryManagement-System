@@ -1,4 +1,5 @@
 ﻿using Library.Infrastructure.Models;
+using Library.Infrastructure.Repo.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -8,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace Library.Infrastructure.Repo
 {
-    public class GenreRepo
+    public class GenreRepo : IGenreRepo
     {
         private readonly LibraryDbContext _context;
 

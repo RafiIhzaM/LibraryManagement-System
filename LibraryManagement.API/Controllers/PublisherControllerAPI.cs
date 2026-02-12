@@ -1,4 +1,5 @@
 ﻿using Library.Infrastructure.Repo;
+using Library.Infrastructure.Repo.Interfaces;
 using LibraryManagement.API.DTOs;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -9,9 +10,9 @@ namespace LibraryManagement.API.Controllers
     [ApiController]
     public class PublisherControllerAPI : ControllerBase
     {
-        private readonly PublisherRepo _repo;
+        private readonly IPublisherRepo _repo;
 
-        public PublisherControllerAPI(PublisherRepo repo)
+        public PublisherControllerAPI(IPublisherRepo repo)
         {
             _repo = repo;
         }
@@ -52,6 +53,12 @@ namespace LibraryManagement.API.Controllers
                 return BadRequest("Publisher name is required.");
             }
 
+            bool isExists = await _repo.IsPublisherExistsAsync(publisher.Name);
+            if (isExists)
+            {
+                return Conflict(new { message = $"Publisher with name '{publisher.Name}' already exists." });
+            }
+
             var newAuthor = await _repo.AddPublisherAsync(publisher);
             return Ok(newAuthor);
         }
@@ -62,7 +69,16 @@ namespace LibraryManagement.API.Controllers
             var publisher = await _repo.GetPublisherByIdAsync(id);
             if (publisher == null) return NotFound();
 
-            publisher.Name = request.publishername ?? publisher.Name;
+            if (request.publishername != null && request.publishername != publisher.Name)
+            {
+                bool isExists = await _repo.IsPublisherExistsAsync(request.publishername, id);
+                if (isExists)
+                {
+                    return Conflict(new { message = $"Publisher with name '{request.publishername}' already exists." });
+                }
+
+                publisher.Name = request.publishername;
+            }
 
             await _repo.UpdatePublisherAsync(publisher);
             return Ok("Publisher updated fully.");
@@ -74,8 +90,16 @@ namespace LibraryManagement.API.Controllers
             var publisher = await _repo.GetPublisherByIdAsync(id);
             if (publisher == null) return NotFound();
 
-            if (request.publishername != null)
+            if (request.publishername != null && request.publishername != publisher.Name)
+            {
+                bool isExists = await _repo.IsPublisherExistsAsync(request.publishername, id);
+                if (isExists)
+                {
+                    return Conflict(new { message = $"Publisher with name '{request.publishername}' already exists." });
+                }
+
                 publisher.Name = request.publishername;
+            }
 
             await _repo.UpdatePublisherAsync(publisher);
 
