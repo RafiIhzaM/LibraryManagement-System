@@ -3,6 +3,7 @@ using Library.Infrastructure.Repo.Interfaces;
 using LibraryManagement.API.DTOs;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 
 namespace LibraryManagement.API.Controllers
 {
@@ -11,10 +12,12 @@ namespace LibraryManagement.API.Controllers
     public class PublisherControllerAPI : ControllerBase
     {
         private readonly IPublisherRepo _repo;
+        private readonly ILogger<PublisherControllerAPI> _logger;
 
-        public PublisherControllerAPI(IPublisherRepo repo)
+        public PublisherControllerAPI(IPublisherRepo repo, ILogger<PublisherControllerAPI> logger)
         {
             _repo = repo;
+            _logger = logger;
         }
 
         [HttpGet]
@@ -27,103 +30,163 @@ namespace LibraryManagement.API.Controllers
         [HttpGet("dropdown")]
         public async Task<IActionResult> GetAllPublisherForBook()
         {
-            var data = await _repo.GetAllPublisherAsync();
+            try
+            {
+                _logger.LogInformation("Fetching all publishers for dropdown.");
 
-            var dropdownData = data.Select(x => new {
-                Id = x.Id,
-                Name = x.Name
-            }).ToList();
+                var data = await _repo.GetAllPublisherAsync();
 
-            return Ok(dropdownData);
+                var dropdownData = data.Select(x => new {
+                    Id = x.Id,
+                    Name = x.Name
+                }).ToList();
+
+                return Ok(dropdownData);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "An error occurred while logging information.");
+                return StatusCode(500, "Internal server error");
+            }
         }
 
         [HttpGet("{id}")]
         public async Task<IActionResult> GetPublisherById(int id)
         {
-            var publisher = await _repo.GetPublisherByIdAsync(id);
-            if (publisher == null) return NotFound($"Publisher {id} not found");
-            return Ok(publisher);
+            try
+            {
+                _logger.LogInformation($"Fetching publisher with ID: {id}");
+
+                var publisher = await _repo.GetPublisherByIdAsync(id);
+                if (publisher == null) return NotFound($"Publisher {id} not found");
+                return Ok(publisher);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "An error occurred while logging information.");
+                return StatusCode(500, "Internal server error");
+            }
         }
 
         [HttpPost]
         public async Task<IActionResult> AddPublisher([FromBody] Library.Infrastructure.Models.Publisher publisher)
         {
-            if (string.IsNullOrWhiteSpace(publisher.Name))
+            try
             {
-                return BadRequest("Publisher name is required.");
-            }
+                _logger.LogInformation("Adding a new publisher.");
 
-            bool isExists = await _repo.IsPublisherExistsAsync(publisher.Name);
-            if (isExists)
+                if (string.IsNullOrWhiteSpace(publisher.Name))
+                {
+                    return BadRequest("Publisher name is required.");
+                }
+
+                bool isExists = await _repo.IsPublisherExistsAsync(publisher.Name);
+                if (isExists)
+                {
+                    return Conflict(new { message = $"Publisher with name '{publisher.Name}' already exists." });
+                }
+
+                var newAuthor = await _repo.AddPublisherAsync(publisher);
+                return Ok(newAuthor);
+            }
+            catch (Exception ex)
             {
-                return Conflict(new { message = $"Publisher with name '{publisher.Name}' already exists." });
+                _logger.LogError(ex, "An error occurred while logging information.");
+                return StatusCode(500, "Internal server error");
             }
-
-            var newAuthor = await _repo.AddPublisherAsync(publisher);
-            return Ok(newAuthor);
         }
 
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdatePublisher(int id, [FromBody] UpdatePublisherRequest request)
         {
-            var publisher = await _repo.GetPublisherByIdAsync(id);
-            if (publisher == null) return NotFound();
-
-            if (request.publishername != null && request.publishername != publisher.Name)
+            try
             {
-                bool isExists = await _repo.IsPublisherExistsAsync(request.publishername, id);
-                if (isExists)
+                _logger.LogInformation($"Updating publisher with ID: {id}");
+
+                var publisher = await _repo.GetPublisherByIdAsync(id);
+                if (publisher == null) return NotFound();
+
+                if (request.publishername != null && request.publishername != publisher.Name)
                 {
-                    return Conflict(new { message = $"Publisher with name '{request.publishername}' already exists." });
+                    bool isExists = await _repo.IsPublisherExistsAsync(request.publishername, id);
+                    if (isExists)
+                    {
+                        return Conflict(new { message = $"Publisher with name '{request.publishername}' already exists." });
+                    }
+
+                    publisher.Name = request.publishername;
                 }
 
-                publisher.Name = request.publishername;
+                await _repo.UpdatePublisherAsync(publisher);
+                return Ok("Publisher updated fully.");
             }
-
-            await _repo.UpdatePublisherAsync(publisher);
-            return Ok("Publisher updated fully.");
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "An error occurred while logging information.");
+                return StatusCode(500, "Internal server error");
+            }
         }
 
         [HttpPatch("{id}")]
         public async Task<IActionResult> PatchPublisher(int id, [FromBody] UpdatePublisherRequest request)
         {
-            var publisher = await _repo.GetPublisherByIdAsync(id);
-            if (publisher == null) return NotFound();
-
-            if (request.publishername != null && request.publishername != publisher.Name)
+            try
             {
-                bool isExists = await _repo.IsPublisherExistsAsync(request.publishername, id);
-                if (isExists)
+                _logger.LogInformation($"Patching publisher with ID: {id}");
+
+                var publisher = await _repo.GetPublisherByIdAsync(id);
+                if (publisher == null) return NotFound();
+
+                if (request.publishername != null && request.publishername != publisher.Name)
                 {
-                    return Conflict(new { message = $"Publisher with name '{request.publishername}' already exists." });
+                    bool isExists = await _repo.IsPublisherExistsAsync(request.publishername, id);
+                    if (isExists)
+                    {
+                        return Conflict(new { message = $"Publisher with name '{request.publishername}' already exists." });
+                    }
+
+                    publisher.Name = request.publishername;
                 }
 
-                publisher.Name = request.publishername;
+                await _repo.UpdatePublisherAsync(publisher);
+
+                return Ok(new
+                {
+                    Message = "Publisher updated partially successfully",
+                    UpdatedBookId = publisher.Id,
+                    CurrentName = publisher.Name
+                });
             }
-
-            await _repo.UpdatePublisherAsync(publisher);
-
-            return Ok(new
+            catch (Exception ex)
             {
-                Message = "Publisher updated partially successfully",
-                UpdatedBookId = publisher.Id,
-                CurrentName = publisher.Name
-            });
+                _logger.LogError(ex, "An error occurred while logging information.");
+                return StatusCode(500, "Internal server error");
+            }  
         }
 
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeletePublisher(int id)
         {
-            var author = await _repo.GetPublisherByIdAsync(id);
-            if (author == null)
+            try
             {
-                return NotFound($"Publisher with ID {id} not found.");
+                _logger.LogInformation($"Deleting publisher with ID: {id}");
+
+                var author = await _repo.GetPublisherByIdAsync(id);
+                if (author == null)
+                {
+                    return NotFound($"Publisher with ID {id} not found.");
+                }
+
+                // Hapus
+                await _repo.DeletePublisherAsync(author);
+
+                return Ok($"Publisher with ID {id} has been deleted.");
             }
-
-            // Hapus
-            await _repo.DeletePublisherAsync(author);
-
-            return Ok($"Publisher with ID {id} has been deleted.");
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "An error occurred while logging information.");
+                return StatusCode(500, "Internal server error");
+            }
         }
     }
 }

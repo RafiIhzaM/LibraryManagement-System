@@ -8,6 +8,7 @@ import { getAuthorsDropdown } from "@/services/author";
 import { getCategoriesDropdown } from "@/services/categories";
 import { getGenreDropdown } from "@/services/genre";
 import { OptionItem } from "@/types/index";
+import toast from "react-hot-toast";
 // Import Icons
 import { X, UploadCloud, CheckCircle, Expand, Save, ImageIcon, Search, ChevronDown, Check } from "lucide-react";
 
@@ -239,10 +240,12 @@ export default function CreateBookPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.categoryId || !formData.publisherId) {
-        alert("Mohon pilih Category dan Publisher");
+        toast.error("Mohon pilih Category dan Publisher"); // Pengganti alert
         return;
     }
+
     setIsSubmitting(true);
+    const loadingToast = toast.loading("Menyimpan data buku...");
 
     try {
       const data = new FormData();
@@ -266,13 +269,18 @@ export default function CreateBookPage() {
         body: data, 
       });
 
-      if (!res.ok) throw new Error(await res.text());
+      if (!res.ok) {
+          // Ambil pesan error dari backend API Anda (seperti pesan duplikasi)
+          const errorText = await res.json(); 
+          throw new Error(errorText.message || "Gagal menyimpan buku");
+      }
 
-      alert("Buku berhasil dibuat!");
-      router.push("/book");
-      
+      toast.success("Buku berhasil disimpan!", { id: loadingToast });
+      setTimeout(() => {
+          router.push("/book");
+      }, 1500);      
     } catch (error: any) {
-      alert("Error: " + error.message);
+      toast.error(error.message, { id: loadingToast });
     } finally {
       setIsSubmitting(false);
     }

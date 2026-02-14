@@ -4,6 +4,8 @@ import { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
 import { getAuthorById, updateAuthor, Author } from "@/services/author"; // Import Interface Author
 import AuthorForm from "@/components/AuthorForm"; 
+import toast from "react-hot-toast";
+import Swal from "sweetalert2";
 
 export default function EditAuthorPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params);
@@ -27,13 +29,32 @@ export default function EditAuthorPage({ params }: { params: Promise<{ id: strin
   }, [id, router]);
 
   const handleUpdate = async (formData: FormData) => {
+    const result = await Swal.fire({
+        title: "Update Author?",
+        text: "Pastikan nama author sudah diketik dengan benar.",
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonColor: "#2563eb", // Warna biru
+        cancelButtonColor: "#ef4444",  // Warna merah
+        confirmButtonText: "Ya",
+        cancelButtonText: "Batal",
+        reverseButtons: true
+    });
+
+    if (!result.isConfirmed) return;
+
+    const toastId = toast.loading("Menyimpan data author...");
+
     try {
       await updateAuthor(id, formData); 
       
-      alert("Author updated!");
-      router.push("/author");
+      toast.success("Author updated!", {id: toastId});
+
+      setTimeout(() => {
+        router.push("/author");
+      }, 1500);
     } catch (error: any) {
-      alert("Error: " + error.message);
+      toast.error("Error: " + error.message, {id: toastId});
     }
   };
 

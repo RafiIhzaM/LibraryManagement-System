@@ -3,6 +3,7 @@ using Library.Infrastructure.Repo.Interfaces;
 using LibraryManagement.API.DTOs;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 
 namespace LibraryManagement.API.Controllers
 {
@@ -11,10 +12,12 @@ namespace LibraryManagement.API.Controllers
     public class GenreControllerAPI : ControllerBase
     {
         private readonly IGenreRepo _repo;
+        private readonly ILogger<GenreControllerAPI> _logger;
 
-        public GenreControllerAPI(IGenreRepo repo)
+        public GenreControllerAPI(IGenreRepo repo, ILogger<GenreControllerAPI> logger)
         {
             _repo = repo;
+            _logger = logger;
         }
 
         [HttpGet]
@@ -40,72 +43,122 @@ namespace LibraryManagement.API.Controllers
         [HttpGet("{id}")]
         public async Task<IActionResult> GetGenreById(int id)
         {
-            var genre = await _repo.GetGenreByIdAsync(id);
-            if (genre == null) return NotFound($"Genre {id} not found");
-            return Ok(genre);
+            try
+            {
+                _logger.LogInformation($"Fetching genre with ID: {id}");
+
+                var genre = await _repo.GetGenreByIdAsync(id);
+                if (genre == null) return NotFound($"Genre {id} not found");
+                return Ok(genre);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"Error fetching genre with ID: {id}");
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
         }
 
         [HttpPost]
         public async Task<IActionResult> AddGenre([FromBody] Library.Infrastructure.Models.Genre genre)
         {
-            if (string.IsNullOrWhiteSpace(genre.Name))
+            try
             {
-                return BadRequest("Genre name is required.");
+                _logger.LogInformation("Adding a new genre.");
+
+                if (string.IsNullOrWhiteSpace(genre.Name))
+                {
+                    return BadRequest("Genre name is required.");
+                }
+
+                genre.Slug = genre.Name.ToLower().Replace(" ", "-");
+
+                var newAuthor = await _repo.AddGenreAsync(genre);
+                return Ok(newAuthor);
             }
-
-            genre.Slug = genre.Name.ToLower().Replace(" ", "-");
-
-            var newAuthor = await _repo.AddGenreAsync(genre);
-            return Ok(newAuthor);
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error occurred while adding a new genre.");
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
         }
 
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateGenre(int id, [FromBody] UpdateGenreRequest request)
         {
-            var genre = await _repo.GetGenreByIdAsync(id);
-            if (genre == null) return NotFound();
+            try
+            {
+                _logger.LogInformation($"Updating genre with ID: {id}");
 
-            genre.Name = request.Name ?? genre.Name;
-            genre.Slug = genre.Name.ToLower().Replace(" ", "-");
+                var genre = await _repo.GetGenreByIdAsync(id);
+                if (genre == null) return NotFound();
 
-            await _repo.UpdateGenreAsync(genre);
-            return Ok("Genre updated fully.");
+                genre.Name = request.Name ?? genre.Name;
+                genre.Slug = genre.Name.ToLower().Replace(" ", "-");
+
+                await _repo.UpdateGenreAsync(genre);
+                return Ok("Genre updated fully.");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"Error updating genre with ID: {id}");
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
         }
 
         [HttpPatch("{id}")]
         public async Task<IActionResult> PatchGenre(int id, [FromBody] UpdateGenreRequest request)
         {
-            var genre = await _repo.GetGenreByIdAsync(id);
-            if (genre == null) return NotFound();
-
-            if (request.Name != null)
-                genre.Name = request.Name;
-                genre.Slug = genre.Name.ToLower().Replace(" ", "-");
-
-            await _repo.UpdateGenreAsync(genre);
-
-            return Ok(new
+            try
             {
-                Message = "Genre updated partially successfully",
-                UpdatedBookId = genre.Id,
-                CurrentName = genre.Name,
-                CurrentSlug = genre.Slug
-            });
+                _logger.LogInformation($"Patching genre with ID: {id}");
+
+                var genre = await _repo.GetGenreByIdAsync(id);
+                if (genre == null) return NotFound();
+
+                if (request.Name != null)
+                    genre.Name = request.Name;
+                    genre.Slug = genre.Name.ToLower().Replace(" ", "-");
+
+                await _repo.UpdateGenreAsync(genre);
+
+                return Ok(new
+                {
+                    Message = "Genre updated partially successfully",
+                    UpdatedBookId = genre.Id,
+                    CurrentName = genre.Name,
+                    CurrentSlug = genre.Slug
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"Error patching genre with ID: {id}");
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
         }
 
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteGenre(int id)
         {
-            var author = await _repo.GetGenreByIdAsync(id);
-            if (author == null)
+            try
             {
-                return NotFound($"Genre with ID {id} not found.");
+                _logger.LogInformation($"Deleting genre with ID: {id}");
+
+                var author = await _repo.GetGenreByIdAsync(id);
+                if (author == null)
+                {
+                    return NotFound($"Genre with ID {id} not found.");
+                }
+
+                // Hapus
+                await _repo.DeleteGenreAsync(author);
+
+                return Ok($"Genre with ID {id} has been deleted.");
             }
-
-            // Hapus
-            await _repo.DeleteGenreAsync(author);
-
-            return Ok($"Genre with ID {id} has been deleted.");
+            catch
+            {
+                _logger.LogError($"Error occurred while deleting genre with ID: {id}");
+                return StatusCode(500, "Internal server error while attempting to delete genre.");
+            }
         }
     }
 }

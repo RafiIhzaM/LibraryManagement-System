@@ -412,6 +412,12 @@ namespace LibraryManagement.API.Controllers
             {
                 _logger.LogInformation("Partially updating book with ID: {BookId}", id);
 
+                var validationResult = ValidateImageFiles(request.ImageFiles);
+                if (validationResult != null)
+                {
+                    return validationResult;
+                }
+
                 var book = await _repo.GetBookByIdAsync(id);
                 if (book == null) return NotFound();
 

@@ -6,6 +6,7 @@ using LibraryManagement.API.DTOs;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace LibraryManagement.API.Controllers
 {
@@ -14,12 +15,17 @@ namespace LibraryManagement.API.Controllers
     public class AuthorControllerAPI : ControllerBase
     {
         private readonly IAuthorRepo _repo;
+        private readonly ILogger<AuthorControllerAPI> _logger;
 
-        public AuthorControllerAPI(IAuthorRepo repo)
+        private const long MaxFileSize = 15 * 1024 * 1024; // 15MB
+        private const int MaxFileCount = 10;
+        private static readonly string[] AllowedExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
+
+        public AuthorControllerAPI(IAuthorRepo repo, ILogger<AuthorControllerAPI> logger)
         {
             _repo = repo;
+            _logger = logger;
         }
-
 
         [HttpGet]
         public async Task<IActionResult> GetAuthors()
@@ -31,199 +37,301 @@ namespace LibraryManagement.API.Controllers
         [HttpGet("dropdown")]
         public async Task<IActionResult> GetAllAuthorForBook()
         {
-            var data = await _repo.GetAllAuthorsAsync();
+            try
+            {
+                _logger.LogInformation("Fetching all authors for dropdown.");
 
-            var dropdownData = data.Select(x => new {
-                Id = x.Id,
-                Name = x.Authorname // Pastikan mapping ke 'Name' agar sesuai interface FE
-            }).ToList();
+                var data = await _repo.GetAllAuthorsAsync();
 
-            return Ok(dropdownData);
+                var dropdownData = data.Select(x => new {
+                    Id = x.Id,
+                    Name = x.Authorname // Pastikan mapping ke 'Name' agar sesuai interface FE
+                }).ToList();
+
+                return Ok(dropdownData);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "An error occurred while logging information.");
+                return StatusCode(500, "Internal server error");
+            }
         }
 
         [HttpGet("paged")] // Route: api/author/paged
         public async Task<IActionResult> GetAuthorsPaged([FromQuery] AuthorParams authorParams)
         {
-            var pagedData = await _repo.GetAuthorsPagedAsync(authorParams);
-
-            // Mapping Entity to DTO
-            var dataDtos = pagedData.Items.Select(a => new AuthorResponse
+            try
             {
-                id = a.Id,
-                authorname = a.Authorname,
-                nationality = a.Nationality,
-                Profile = a.Profile,
-                CoverImageUrl = a.CoverImageUrl
-            }).ToList();
+                _logger.LogInformation("Fetching paged authors.");
 
-            return Ok(new PagedResult<AuthorResponse>
+                var pagedData = await _repo.GetAuthorsPagedAsync(authorParams);
+
+                // Mapping Entity to DTO
+                var dataDtos = pagedData.Items.Select(a => new AuthorResponse
+                {
+                    id = a.Id,
+                    authorname = a.Authorname,
+                    nationality = a.Nationality,
+                    Profile = a.Profile,
+                    CoverImageUrl = a.CoverImageUrl
+                }).ToList();
+
+                return Ok(new PagedResult<AuthorResponse>
+                {
+                    Items = dataDtos,
+                    TotalCount = pagedData.TotalCount,
+                    PageNumber = pagedData.PageNumber,
+                    PageSize = pagedData.PageSize
+                });
+            }
+            catch (Exception ex)
             {
-                Items = dataDtos,
-                TotalCount = pagedData.TotalCount,
-                PageNumber = pagedData.PageNumber,
-                PageSize = pagedData.PageSize
-            });
+                _logger.LogError(ex, "An error occurred while logging information.");
+                return StatusCode(500, "Internal server error");
+            }            
         }
 
         [HttpGet("{id}")]
         public async Task<IActionResult> GetAuthorById(int id)
         {
-            var author = await _repo.GetAuthorByIdAsync(id);
-            if (author == null) return NotFound($"Author {id} not found");
-            return Ok(author);
+            try
+            {
+                _logger.LogInformation($"Fetching author with ID: {id}");
+
+                var author = await _repo.GetAuthorByIdAsync(id);
+                if (author == null) return NotFound($"Author {id} not found");
+                return Ok(author);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "An error occurred while logging information.");
+                return StatusCode(500, "Internal server error");
+            }          
         }
 
         [HttpPost]
         public async Task<IActionResult> AddAuthor([FromForm] CreateAuthorRequest request)
         {
-            if (string.IsNullOrWhiteSpace(request.authorname))
+            try
             {
-                return BadRequest("Author name is required.");
-            }
+                _logger.LogInformation("Adding a new author.");
 
-            bool isExists = await _repo.IsAuthorExistsAsync(request.authorname);
-            if (isExists)
-            {
-                return Conflict(new { message = $"Author with name '{request.authorname}' already exists." });
-            }
-
-            // Mapping DTO ke Entity Model
-            var newAuthor = new Library.Infrastructure.Models.Author
-            {
-                Authorname = request.authorname,
-                Nationality = request.nationality, // Bisa null (aman)
-                Profile = request.Profile          // Bisa null (aman)
-            };
-
-            // Logic Upload Gambar (Jika ada)
-            if (request.ImageFile != null)
-            {
-                var uploadFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "authors");
-
-                // Buat folder jika belum ada
-                if (!Directory.Exists(uploadFolder)) Directory.CreateDirectory(uploadFolder);
-
-                // Generate nama unik (biar gambar bernama sama tidak bentrok)
-                var fileName = Guid.NewGuid().ToString() + Path.GetExtension(request.ImageFile.FileName);
-                var filePath = Path.Combine(uploadFolder, fileName);
-
-                // Simpan fisik file ke harddisk server
-                using (var stream = new FileStream(filePath, FileMode.Create))
+                if (string.IsNullOrWhiteSpace(request.authorname))
                 {
-                    await request.ImageFile.CopyToAsync(stream);
+                    return BadRequest("Author name is required.");
                 }
 
-                newAuthor.CoverImageUrl = $"{Request.Scheme}://{Request.Host}/authors/{fileName}";
+                var validationResult = ValidateImageFiles(request.ImageFile);
+                if (validationResult != null)
+                {
+                    return validationResult;
+                }
+
+                bool isExists = await _repo.IsAuthorExistsAsync(request.authorname);
+                if (isExists)
+                {
+                    return Conflict(new { message = $"Author with name '{request.authorname}' already exists." });
+                }
+
+                // Mapping DTO ke Entity Model
+                var newAuthor = new Library.Infrastructure.Models.Author
+                {
+                    Authorname = request.authorname,
+                    Nationality = request.nationality, // Bisa null (aman)
+                    Profile = request.Profile          // Bisa null (aman)
+                };
+
+                // Logic Upload Gambar (Jika ada)
+                if (request.ImageFile != null)
+                {
+                    var uploadFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "authors");
+
+                    // Buat folder jika belum ada
+                    if (!Directory.Exists(uploadFolder)) Directory.CreateDirectory(uploadFolder);
+
+                    // Generate nama unik (biar gambar bernama sama tidak bentrok)
+                    var fileName = Guid.NewGuid().ToString() + Path.GetExtension(request.ImageFile.FileName);
+                    var filePath = Path.Combine(uploadFolder, fileName);
+
+                    // Simpan fisik file ke harddisk server
+                    using (var stream = new FileStream(filePath, FileMode.Create))
+                    {
+                        await request.ImageFile.CopyToAsync(stream);
+                    }
+
+                    newAuthor.CoverImageUrl = $"{Request.Scheme}://{Request.Host}/authors/{fileName}";
+                }
+
+                var createdAuthor = await _repo.AddAuthorAsync(newAuthor);
+
+                return Ok(new CreateAuthorResponse
+                {
+                    id = createdAuthor.Id,
+                    authorname = createdAuthor.Authorname,
+                    nationality = createdAuthor.Nationality,
+                    Profile = createdAuthor.Profile,
+                    CoverImageUrl = createdAuthor.CoverImageUrl
+                });
             }
-
-            var createdAuthor = await _repo.AddAuthorAsync(newAuthor);
-
-            return Ok(new CreateAuthorResponse
+            catch (Exception ex)
             {
-                id = createdAuthor.Id,
-                authorname = createdAuthor.Authorname,
-                nationality = createdAuthor.Nationality,
-                Profile = createdAuthor.Profile,
-                CoverImageUrl = createdAuthor.CoverImageUrl
-            });
+                _logger.LogError(ex, "An error occurred while logging information.");
+                return StatusCode(500, "Internal server error");
+            }          
         }
 
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateAuthor(int id, [FromForm] UpdateAuthorRequest request)
         {
-            var author = await _repo.GetAuthorByIdAsync(id);
-            if (author == null) return NotFound();
-
-            author.Authorname = request.authorname ?? author.Authorname;
-            author.Nationality = request.nationality ?? author.Nationality;
-            author.CoverImageUrl = request.CoverImageUrl;
-            author.Profile = request.Profile ?? author.Profile;
-
-            if (request.authorname != null && request.authorname != request.authorname)
+            try
             {
-                bool isExists = await _repo.IsAuthorExistsAsync(request.authorname, id);
-                if (isExists)
+                _logger.LogInformation($"Updating author with ID: {id}");
+
+                var validationResult = ValidateImageFiles(request.ImageFile);
+                if (validationResult != null)
                 {
-                    return Conflict(new { message = $"Author with name '{request.authorname}' already exists." });
+                    return validationResult;
                 }
 
-                author.Authorname = request.authorname;
-            }
+                var author = await _repo.GetAuthorByIdAsync(id);
+                if (author == null) return NotFound();
 
+                author.Authorname = request.authorname ?? author.Authorname;
+                author.Nationality = request.nationality ?? author.Nationality;
+                author.CoverImageUrl = request.CoverImageUrl;
+                author.Profile = request.Profile ?? author.Profile;
 
-            if (request.ImageFile != null)
-            {
-                var uploadFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "authors");
-
-                // Buat folder jika belum ada
-                if (!Directory.Exists(uploadFolder)) Directory.CreateDirectory(uploadFolder);
-
-                // Generate nama unik (biar gambar bernama sama tidak bentrok)
-                var fileName = Guid.NewGuid().ToString() + Path.GetExtension(request.ImageFile.FileName);
-                var filePath = Path.Combine(uploadFolder, fileName);
-
-                // Simpan fisik file ke harddisk server
-                using (var stream = new FileStream(filePath, FileMode.Create))
+                if (request.authorname != null && request.authorname != request.authorname)
                 {
-                    await request.ImageFile.CopyToAsync(stream);
+                    bool isExists = await _repo.IsAuthorExistsAsync(request.authorname, id);
+                    if (isExists)
+                    {
+                        return Conflict(new { message = $"Author with name '{request.authorname}' already exists." });
+                    }
+
+                    author.Authorname = request.authorname;
                 }
 
-                author.CoverImageUrl = $"{Request.Scheme}://{Request.Host}/authors/{fileName}";                
-            }
 
-            await _repo.UpdateAuthorAsync(author);
-            return Ok("Author updated fully.");
+                if (request.ImageFile != null)
+                {
+                    var uploadFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "authors");
+
+                    // Buat folder jika belum ada
+                    if (!Directory.Exists(uploadFolder)) Directory.CreateDirectory(uploadFolder);
+
+                    // Generate nama unik (biar gambar bernama sama tidak bentrok)
+                    var fileName = Guid.NewGuid().ToString() + Path.GetExtension(request.ImageFile.FileName);
+                    var filePath = Path.Combine(uploadFolder, fileName);
+
+                    // Simpan fisik file ke harddisk server
+                    using (var stream = new FileStream(filePath, FileMode.Create))
+                    {
+                        await request.ImageFile.CopyToAsync(stream);
+                    }
+
+                    author.CoverImageUrl = $"{Request.Scheme}://{Request.Host}/authors/{fileName}";
+                }
+
+                await _repo.UpdateAuthorAsync(author);
+                return Ok("Author updated fully.");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "An error occurred while logging information.");
+                return StatusCode(500, "Internal server error");
+            }
         }
 
         [HttpPatch("{id}")]
         public async Task<IActionResult> PatchAuthor(int id, [FromForm] UpdateAuthorRequest request)
         {
-            var author = await _repo.GetAuthorByIdAsync(id);
-            if (author == null) return NotFound();
-
-            if (request.authorname != null && request.authorname != author.Authorname)
+            try
             {
-                bool isExists = await _repo.IsAuthorExistsAsync(request.authorname, id);
-                if (isExists)
+                _logger.LogInformation($"Partially updating author with ID: {id}");
+
+                var validationResult = ValidateImageFiles(request.ImageFile);
+                if (validationResult != null)
                 {
-                    return Conflict(new { message = $"Author with name '{request.authorname}' already exists." });
+                    return validationResult;
                 }
 
-                author.Authorname = request.authorname;
+                var author = await _repo.GetAuthorByIdAsync(id);
+                if (author == null) return NotFound();
+
+                if (request.authorname != null && request.authorname != author.Authorname)
+                {
+                    bool isExists = await _repo.IsAuthorExistsAsync(request.authorname, id);
+                    if (isExists)
+                    {
+                        return Conflict(new { message = $"Author with name '{request.authorname}' already exists." });
+                    }
+
+                    author.Authorname = request.authorname;
+                }
+
+                if (request.nationality != null)
+                    author.Nationality = request.nationality;
+
+                if (request.CoverImageUrl != null)
+                    author.CoverImageUrl = request.CoverImageUrl;
+
+                if (request.Profile != null)
+                    author.Profile = request.Profile;
+
+                await _repo.UpdateAuthorAsync(author);
+
+                return Ok(new
+                {
+                    Message = "Author updated partially successfully",
+                    UpdatedBookId = author.Id,
+                    CurrentName = author.Authorname
+                });
             }
-
-            if (request.nationality != null)
-                author.Nationality = request.nationality;
-
-            if (request.CoverImageUrl != null)
-                author.CoverImageUrl = request.CoverImageUrl;
-
-            if (request.Profile != null)
-                author.Profile = request.Profile;
-
-            await _repo.UpdateAuthorAsync(author);
-
-            return Ok(new
+            catch (Exception ex)
             {
-                Message = "Author updated partially successfully",
-                UpdatedBookId = author.Id,
-                CurrentName = author.Authorname
-            });
+                _logger.LogError(ex, "An error occurred while logging information.");
+                return StatusCode(500, "Internal server error");
+            }           
         }
 
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteAuthor(int id)
         {
-            var author = await _repo.GetAuthorByIdAsync(id);
-            if (author == null)
+            try
             {
-                return NotFound($"Author with ID {id} not found.");
+                _logger.LogInformation($"Deleting author with ID: {id}");
+
+                var author = await _repo.GetAuthorByIdAsync(id);
+                if (author == null)
+                {
+                    return NotFound($"Author with ID {id} not found.");
+                }
+
+                // Hapus
+                await _repo.DeleteAuthorAsync(author);
+
+                return Ok($"Author with ID {id} has been deleted.");
             }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "An error occurred while logging information.");
+                return StatusCode(500, "Internal server error");
+            }
+        }
 
-            // Hapus
-            await _repo.DeleteAuthorAsync(author);
+        private IActionResult? ValidateImageFiles(IFormFile? files)
+        {
+            if (files == null) return null;
 
-            return Ok($"Author with ID {id} has been deleted.");
+            if (files.Length > MaxFileSize)
+                return BadRequest(new { message = $"{files.FileName} exceeds 15MB" });
+
+            var ext = Path.GetExtension(files.FileName).ToLowerInvariant();
+            if (!AllowedExtensions.Contains(ext))
+                return BadRequest(new { message = $"Invalid type: {ext}. Allowed: {string.Join(", ", AllowedExtensions)}" });
+            
+            return null;
         }
     }
 }

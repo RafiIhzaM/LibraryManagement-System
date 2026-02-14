@@ -8,6 +8,9 @@ import { getAuthorsDropdown } from "@/services/author";
 import { getCategoriesDropdown } from "@/services/categories";
 import { getGenreDropdown } from "@/services/genre";
 import { OptionItem } from "@/types/index";
+import toast from "react-hot-toast";
+import Swal from "sweetalert2";
+
 // Import Icons
 import { X, UploadCloud, CheckCircle, Expand, Save, Trash2, ImageIcon, ChevronDown, Check, Search } from "lucide-react";
 
@@ -301,10 +304,24 @@ export default function EditBookPage({ params }: { params: Promise<{ id: string 
   };
 
   // Handler Image: Delete Existing
-  const handleDeleteExistingImage = (imageId: number) => {
-    if(!confirm("Hapus gambar ini?")) return;
-    setDeletedImageIds(prev => [...prev, imageId]); // Masukkan ke daftar hapus
-    setExistingImages(prev => prev.filter(img => img.id !== imageId)); // Hapus dari tampilan
+  const handleDeleteExistingImage = async (imageId: number) => {
+    const result = await Swal.fire({
+      title: "Hapus gambar ini?",
+      text: "Gambar akan ditandai untuk dihapus saat Anda menyimpan perubahan.",
+      icon: "warning", // Icon peringatan (tanda seru)
+      showCancelButton: true,
+      confirmButtonColor: "#ef4444", // Warna merah (karena ini aksi destruktif/hapus)
+      cancelButtonColor: "#6b7280", // Warna abu-abu untuk batal
+      confirmButtonText: "Ya, Hapus!",
+      cancelButtonText: "Batal",
+      reverseButtons: true // Tombol Batal di kiri, Hapus di kanan
+    });
+
+    if (result.isConfirmed) { 
+      setDeletedImageIds(prev => [...prev, imageId]); // Masukkan ke daftar hapus
+      setExistingImages(prev => prev.filter(img => img.id !== imageId)); // Hapus dari tampilan
+      toast.success("Gambar dihapus dari daftar", { duration: 1000 });
+    }
   };
 
   // Handler Synopsis Modal
@@ -322,8 +339,29 @@ export default function EditBookPage({ params }: { params: Promise<{ id: string 
   // SUBMIT
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!confirm("Simpan perubahan?")) return;
+    const result = await Swal.fire({
+      title: "Simpan Perubahan?",
+      text: "Pastikan data buku sudah sesuai sebelum disimpan.",
+      icon: "question", // Bisa "warning", "info", "success", "error", "question"
+      showCancelButton: true,
+      confirmButtonColor: "#2563eb", // Warna biru (sesuaikan dengan tema Tailwind Anda)
+      cancelButtonColor: "#ef4444", // Warna merah
+      confirmButtonText: "Ya, Simpan!",
+      cancelButtonText: "Batal",
+      reverseButtons: true // Membalik posisi tombol Yes & No agar UX lebih baik
+    });
+
+    if (!result.isConfirmed) {
+      return; 
+    }
+
+    if (!formData.categoryId || !formData.publisherId) {
+        toast.error("Mohon pilih Category dan Publisher"); // Pengganti alert
+        return;
+    }
+
     setIsSubmitting(true);
+    const toastId = toast.loading("Menyimpan perubahan...");
 
     try {
       const data = new FormData();
@@ -359,12 +397,17 @@ export default function EditBookPage({ params }: { params: Promise<{ id: string 
       }
 
       await updateBook(bookId, data);
-      alert("Update Berhasil!");
-      router.push("/book");
+      toast.success("Buku berhasil diupdate!", { id: toastId });
+
+      setTimeout(() => {
+        router.push("/book");
+      }, 1500);
 
     } catch (error: any) {
       console.error(error);
-      alert("Error: " + error.message);
+      const errorMessage = error.message || "Terjadi kesalahan saat menyimpan data.";
+      toast.error(errorMessage, { id: toastId });
+      
     } finally {
       setIsSubmitting(false);
     }
