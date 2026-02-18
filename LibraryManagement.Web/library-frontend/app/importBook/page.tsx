@@ -174,18 +174,18 @@ export default function ImportBookPage() {
             if (!row.Judul) return false;
             
             const titleStr = String(row.Judul).toLowerCase().trim();
-            const isbnStr = row.ISBN ? String(row.ISBN).trim() : "-";
             
-            // Deteksi apakah ISBN kosong atau bernilai "-"
-            const isIsbnEmpty = !isbnStr || isbnStr === "-";
-
-            // Jika ISBN kosong, izinkan masuk daftar import (jangan di-filter)
-            if (isIsbnEmpty) {
-                return true; 
+            // 1. Cek apakah judul ini SUDAH ADA di database atau di baris excel sebelumnya
+            if (existingTitles.has(titleStr)) {
+                return false; // Skip, ini adalah duplikat
             }
 
-            // Jika ISBN ada isinya, baru cek apakah judulnya sudah ada di DB
-            return !existingTitles.has(titleStr);
+            // 2. Jika lolos (belum ada), MASUKKAN judul ini ke dalam Set.
+            // Ini sangat penting agar jika di dalam 1 file Excel ada 2 baris 
+            // dengan judul yang sama, baris kedua akan otomatis ditolak.
+            existingTitles.add(titleStr);
+            
+            return true;
         });
         
         if (cleanData.length < normalizedData.length) {

@@ -239,17 +239,19 @@ namespace Library.Infrastructure.Repo
                 query = query.Where(b => b.Id != excludeId.Value);
             }
 
-            // 1. Bersihkan ISBN dan cek apakah kosong / strip
             var cleanIsbn = isbn?.Trim();
             bool isIsbnEmpty = string.IsNullOrWhiteSpace(cleanIsbn) || cleanIsbn == "-";
 
-            // 2. Jika ISBN kosong, LANGSUNG IZINKAN (bukan duplikat)
+            // --- PERBAIKAN LOGIKA DI SINI ---
+
             if (isIsbnEmpty)
             {
-                return false;
+                // Jika ISBN kosong, jangan langsung return false. 
+                // Kita TETAP HARUS cek apakah JUDUL tersebut sudah ada di DB.
+                return await query.AnyAsync(b => b.Title.ToLower() == title.ToLower());
             }
 
-            // 3. Jika ISBN terisi, cek apakah ISBN atau Judul sudah dipakai buku lain
+            // Jika ISBN terisi, cek apakah ISBN ATAU Judul sudah dipakai
             return await query.AnyAsync(b =>
                 b.Isbn == cleanIsbn ||
                 b.Title.ToLower() == title.ToLower()

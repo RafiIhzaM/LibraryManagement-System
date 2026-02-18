@@ -210,7 +210,10 @@ namespace LibraryManagement.API.Controllers
                     Title = request.Title ?? "Untitled",
                     Synopsis = request.Synopsis,
                     Isbn = request.Isbn,
-                    Languages = request.Languages,
+                    // Potong string languages maksimal 20 karakter jika lebih
+                    Languages = request.Languages != null && request.Languages.Length > 20
+                        ? request.Languages.Substring(0, 20)
+                        : request.Languages,
                     Edition = request.Edition,
                     CategoryId = request.CategoryId.Value,
                     PublisherId = request.PublisherId,
