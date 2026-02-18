@@ -234,16 +234,24 @@ namespace Library.Infrastructure.Repo
         {
             var query = _context.Books.AsNoTracking().AsQueryable();
 
-            // Jika sedang Edit (excludeId ada isinya), jangan cek buku itu sendiri
             if (excludeId.HasValue)
             {
                 query = query.Where(b => b.Id != excludeId.Value);
             }
 
-            // Cek logic: Apakah ada buku LAIN dengan ISBN sama ATAU Title sama persis?
-            // Anda bisa sesuaikan, mau cek ISBN saja atau Title saja.
+            // 1. Bersihkan ISBN dan cek apakah kosong / strip
+            var cleanIsbn = isbn?.Trim();
+            bool isIsbnEmpty = string.IsNullOrWhiteSpace(cleanIsbn) || cleanIsbn == "-";
+
+            // 2. Jika ISBN kosong, LANGSUNG IZINKAN (bukan duplikat)
+            if (isIsbnEmpty)
+            {
+                return false;
+            }
+
+            // 3. Jika ISBN terisi, cek apakah ISBN atau Judul sudah dipakai buku lain
             return await query.AnyAsync(b =>
-                (!string.IsNullOrEmpty(isbn) && b.Isbn == isbn) ||
+                b.Isbn == cleanIsbn ||
                 b.Title.ToLower() == title.ToLower()
             );
         }

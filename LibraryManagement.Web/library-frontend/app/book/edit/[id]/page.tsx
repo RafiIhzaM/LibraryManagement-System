@@ -10,6 +10,7 @@ import { getGenreDropdown } from "@/services/genre";
 import { OptionItem } from "@/types/index";
 import toast from "react-hot-toast";
 import Swal from "sweetalert2";
+import imageCompression from 'browser-image-compression';
 
 // Import Icons
 import { X, UploadCloud, CheckCircle, Expand, Save, Trash2, ImageIcon, ChevronDown, Check, Search } from "lucide-react";
@@ -226,7 +227,7 @@ export default function EditBookPage({ params }: { params: Promise<{ id: string 
   // Menyimpan ID gambar yang dihapus user
   const [deletedImageIds, setDeletedImageIds] = useState<number[]>([]);
   // Menyimpan file baru yang diupload
-  const [newFiles, setNewFiles] = useState<FileList | null>(null);
+  const [newFiles, setNewFiles] = useState<File[]>([]);
 
   // Synopsis Modal States
   const [showSynopsisModal, setShowSynopsisModal] = useState(false);
@@ -324,6 +325,72 @@ export default function EditBookPage({ params }: { params: Promise<{ id: string 
     }
   };
 
+  const MAX_IMAGES = 4;
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      const selectedFiles = Array.from(e.target.files);
+      
+      // 1. Hitung sisa slot (Total gambar yang sudah ada + gambar baru)
+      const currentTotal = existingImages.length + newFiles.length;
+      const availableSlots = MAX_IMAGES - currentTotal; 
+
+      if (availableSlots <= 0) {
+        toast.error(`Total maksimal gambar adalah ${MAX_IMAGES}!`);
+        e.target.value = ''; 
+        return;
+      }
+
+      const allowedFiles = selectedFiles.slice(0, availableSlots);
+      if (selectedFiles.length > availableSlots) {
+        toast.error(`Hanya ${availableSlots} gambar yang ditambahkan. Maksimal ${MAX_IMAGES} gambar!`);
+      }
+
+      // 2. Siapkan opsi kompresi
+      const options = {
+        maxSizeMB: 0.3,
+        maxWidthOrHeight: 1200,
+        useWebWorker: true,
+        fileType: "image/webp"
+      };
+
+      const compressToast = toast.loading("Memproses gambar...");
+
+      try {
+        // 3. Kompresi berjalan paralel
+        const compressedFiles = await Promise.all(
+          allowedFiles.map(async (file) => {
+            try {
+              const compressedBlob = await imageCompression(file, options);
+              return new File([compressedBlob], file.name, { 
+                type: compressedBlob.type, 
+                lastModified: Date.now() 
+              });
+            } catch (error) {
+              console.error("Gagal kompres file:", file.name, error);
+              return file; 
+            }
+          })
+        );
+
+        toast.dismiss(compressToast);
+
+        // 4. FIX: Gunakan setNewFiles (karena ini halaman Edit)
+        setNewFiles(prev => [...prev, ...compressedFiles]);
+        
+        // Catatan: setImagePreviews dihapus dari sini karena di UI EditBook
+        // kita hanya menampilkan teks "{X} gambar baru siap diupload"
+
+      } catch (error) {
+        toast.dismiss(compressToast);
+        toast.error("Terjadi kesalahan saat memproses gambar.");
+      }
+    }
+    
+    // Reset input agar bisa memilih file yang sama lagi
+    e.target.value = ''; 
+  };
+
   // Handler Synopsis Modal
   const openSynopsisModal = () => {
     setTempSynopsis(formData.synopsis); // Copy data saat ini ke temp
@@ -381,8 +448,8 @@ export default function EditBookPage({ params }: { params: Promise<{ id: string 
       // --- APPEND IMAGE CHANGES ---
 
       // 1. Gambar Baru
-      if (newFiles && newFiles.length > 0) {
-        Array.from(newFiles).forEach(file => data.append("ImageFiles", file));
+      if (newFiles.length > 0) {
+        newFiles.forEach(file => data.append("ImageFiles", file));
       }
 
       // 2. Gambar yang Dihapus (Kirim list ID ke backend untuk dihapus di DB)
@@ -499,13 +566,29 @@ export default function EditBookPage({ params }: { params: Promise<{ id: string 
                     {/* Upload New Image */}
                     <div className="border-2 border-dashed border-blue-300 bg-blue-50 p-4 text-center rounded-lg hover:bg-blue-100 transition cursor-pointer relative">
                         <input type="file" multiple accept="image/*"
-                            onChange={(e) => setNewFiles(e.target.files)}
+                            onChange={handleFileChange}
                             className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" 
                         />
                         <UploadCloud className="mx-auto text-blue-500 mb-2" size={30} />
                         <p className="text-sm font-semibold text-blue-700">Upload New Images</p>
-                        <p className="text-xs text-blue-500">{newFiles ? `${newFiles.length} files selected` : "Click or drag files here"}</p>
+                        <p className="text-xs text-blue-500">
+                            Sisa slot: {4 - (existingImages.length + newFiles.length)} gambar
+                        </p>
                     </div>
+
+                    {/* Tampilkan jumlah file baru dan tombol batal */}
+                    {newFiles.length > 0 && (
+                        <div className="mt-2 flex justify-between items-center bg-blue-100 text-blue-800 p-2 rounded text-sm">
+                            <span>{newFiles.length} gambar baru siap diupload</span>
+                            <button 
+                              type="button" 
+                              onClick={() => setNewFiles([])} 
+                              className="text-red-600 hover:text-red-800 hover:underline font-semibold"
+                            >
+                                Batal
+                            </button>
+                        </div>
+                    )}
                 </div>
             </div>
 

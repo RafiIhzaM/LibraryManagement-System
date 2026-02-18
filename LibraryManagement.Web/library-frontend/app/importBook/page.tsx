@@ -172,8 +172,20 @@ export default function ImportBookPage() {
 
         const cleanData = normalizedData.filter(row => {
             if (!row.Judul) return false;
-            const titleStr = String(row.Judul);
-            return !existingTitles.has(titleStr.toLowerCase().trim());
+            
+            const titleStr = String(row.Judul).toLowerCase().trim();
+            const isbnStr = row.ISBN ? String(row.ISBN).trim() : "-";
+            
+            // Deteksi apakah ISBN kosong atau bernilai "-"
+            const isIsbnEmpty = !isbnStr || isbnStr === "-";
+
+            // Jika ISBN kosong, izinkan masuk daftar import (jangan di-filter)
+            if (isIsbnEmpty) {
+                return true; 
+            }
+
+            // Jika ISBN ada isinya, baru cek apakah judulnya sudah ada di DB
+            return !existingTitles.has(titleStr);
         });
         
         if (cleanData.length < normalizedData.length) {

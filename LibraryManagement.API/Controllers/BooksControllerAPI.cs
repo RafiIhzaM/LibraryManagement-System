@@ -160,11 +160,14 @@ namespace LibraryManagement.API.Controllers
                     return BadRequest("CategoryId is required.");
                 }
 
-                // Duplicate Check
-                bool isDuplicate = await _repo.IsBookExistsAsync(request.Isbn!, request.Title!);
+                string isbnToCheck = request.Isbn ?? "";
+                string titleToCheck = request.Title ?? "";
+
+                bool isDuplicate = await _repo.IsBookExistsAsync(isbnToCheck, titleToCheck);
                 if (isDuplicate)
                 {
-                    return Conflict(new { message = "Book with the same ISBN or Title already exists." });
+                    // Pesan error diperjelas
+                    return Conflict(new { message = $"Gagal menyimpan. Buku dengan Judul '{request.Title}' atau ISBN '{request.Isbn}' sudah terdaftar." });
                 }
 
                 // 2. PROSES UPLOAD FILE (File -> String URL)
@@ -286,14 +289,13 @@ namespace LibraryManagement.API.Controllers
 
                 if (isTitleChanged || isIsbnChanged)
                 {
-                    // Gunakan request.Title ?? book.Title untuk berjaga-jaga jika salah satu null
                     string titleToCheck = request.Title ?? book.Title;
-                    string isbnToCheck = request.Isbn ?? book.Isbn!;
+                    string isbnToCheck = request.Isbn ?? book.Isbn ?? "";
 
-                    bool isDuplicate = await _repo.IsBookExistsAsync(isbnToCheck, titleToCheck, id); // <-- Kirim ID untuk di-exclude
+                    bool isDuplicate = await _repo.IsBookExistsAsync(isbnToCheck, titleToCheck, id);
                     if (isDuplicate)
                     {
-                        return Conflict(new { message = "Another book with the same ISBN or Title already exists." });
+                        return Conflict(new { message = $"Gagal update. Judul '{titleToCheck}' atau ISBN '{isbnToCheck}' sudah digunakan buku lain." });
                     }
                 }
 
@@ -443,10 +445,19 @@ namespace LibraryManagement.API.Controllers
                     book.PublisherId = request.PublisherId;
 
                 // duplicate check
-                bool isDuplicate = await _repo.IsBookExistsAsync(request.Isbn!, request.Title!);
-                if (isDuplicate)
+                bool isTitleChanged = request.Title != null && request.Title != book.Title;
+                bool isIsbnChanged = request.Isbn != null && request.Isbn != book.Isbn;
+
+                if (isTitleChanged || isIsbnChanged)
                 {
-                    return Conflict(new { message = "Book with the same ISBN or Title already exists." });
+                    string titleToCheck = request.Title ?? book.Title;
+                    string isbnToCheck = request.Isbn ?? book.Isbn ?? "";
+
+                    bool isDuplicate = await _repo.IsBookExistsAsync(isbnToCheck, titleToCheck, id);
+                    if (isDuplicate)
+                    {
+                        return Conflict(new { message = $"Gagal update. Judul '{titleToCheck}' atau ISBN '{isbnToCheck}' sudah digunakan buku lain." });
+                    }
                 }
 
                 await _repo.UpdateBookAsync(book, request.AuthorIds, request.GenreIds);

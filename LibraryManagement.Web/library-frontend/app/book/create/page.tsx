@@ -9,6 +9,7 @@ import { getCategoriesDropdown } from "@/services/categories";
 import { getGenreDropdown } from "@/services/genre";
 import { OptionItem } from "@/types/index";
 import toast from "react-hot-toast";
+import imageCompression from 'browser-image-compression';
 // Import Icons
 import { X, UploadCloud, CheckCircle, Expand, Save, ImageIcon, Search, ChevronDown, Check } from "lucide-react";
 
@@ -205,17 +206,75 @@ export default function CreateBookPage() {
     });
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      const newFiles = Array.from(e.target.files);
-      
-      // Tambahkan file baru ke state
-      setImageFiles(prev => [...prev, ...newFiles]);
+  const MAX_IMAGES = 4;
 
-      // Buat preview URL untuk file baru
-      const newPreviews = newFiles.map(file => URL.createObjectURL(file));
-      setImagePreviews(prev => [...prev, ...newPreviews]);
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      const selectedFiles = Array.from(e.target.files);
+      
+      // 1. Hitung sisa slot (Gunakan logika Edit/Create yang sudah kita buat sebelumnya)
+      // Contoh untuk CreateBookPage:
+      const availableSlots = MAX_IMAGES - imageFiles.length; 
+
+      if (availableSlots <= 0) {
+        toast.error(`Maksimal ${MAX_IMAGES} gambar diperbolehkan!`);
+        e.target.value = ''; 
+        return;
+      }
+
+      const allowedFiles = selectedFiles.slice(0, availableSlots);
+      if (selectedFiles.length > availableSlots) {
+        toast.error(`Hanya ${availableSlots} gambar yang ditambahkan. Maksimal ${MAX_IMAGES} gambar!`);
+      }
+
+      // 2. Siapkan opsi kompresi
+      const options = {
+        maxSizeMB: 0.3,          // Maksimal file size setelah kompresi adalah 300 KB
+        maxWidthOrHeight: 1200,  // Maksimal resolusi (lebar/tinggi) 1200px (Sangat cukup untuk web)
+        useWebWorker: true,      // Mencegah UI freeze saat kompresi
+        fileType: "image/webp"   // (Opsional) Langsung convert ke WebP agar lebih kecil lagi
+      };
+
+      // Tampilkan loading toast khusus proses kompresi jika perlu (opsional)
+      const compressToast = toast.loading("Memproses gambar...");
+
+      try {
+        // 3. Loop dan kompres semua file yang dipilih menggunakan Promise.all agar berjalan paralel
+        const compressedFiles = await Promise.all(
+          allowedFiles.map(async (file) => {
+            try {
+              // Eksekusi kompresi
+              const compressedBlob = await imageCompression(file, options);
+              
+              // Convert Blob kembali menjadi object File agar bisa dibaca oleh FormData nanti
+              return new File([compressedBlob], file.name, { 
+                type: compressedBlob.type, 
+                lastModified: Date.now() 
+              });
+            } catch (error) {
+              console.error("Gagal kompres file:", file.name, error);
+              return file; // Fallback: jika gagal kompres, gunakan file aslinya
+            }
+          })
+        );
+
+        toast.dismiss(compressToast); // Tutup loading
+
+        // 4. Masukkan file yang SUDAH DIKOMPRES ke dalam state
+        setImageFiles(prev => [...prev, ...compressedFiles]); // (Ubah ini jadi setNewFiles untuk halaman Edit)
+
+        // 5. Buat preview URL
+        const newPreviews = compressedFiles.map(file => URL.createObjectURL(file));
+        setImagePreviews(prev => [...prev, ...newPreviews]);
+
+      } catch (error) {
+        toast.dismiss(compressToast);
+        toast.error("Terjadi kesalahan saat memproses gambar.");
+      }
     }
+    
+    // Reset input agar bisa memilih file yang sama
+    e.target.value = ''; 
   };
 
   const removeImage = (index: number) => {
@@ -330,12 +389,14 @@ export default function CreateBookPage() {
                     <h3 className="font-bold text-gray-800 mb-4 flex items-center gap-2"><ImageIcon size={20}/> Book Covers</h3>
                     
                     {/* Area Upload */}
-                    <div className="border-2 border-dashed border-blue-300 bg-blue-50 p-6 text-center rounded-lg hover:bg-blue-100 transition cursor-pointer relative mb-4">
+                   <div className="border-2 border-dashed border-blue-300 bg-blue-50 p-6 text-center rounded-lg hover:bg-blue-100 transition cursor-pointer relative mb-4">
                         <input type="file" multiple accept="image/*" onChange={handleFileChange}
                             className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
                         <UploadCloud className="mx-auto text-blue-500 mb-2" size={30} />
                         <p className="text-sm font-semibold text-blue-700">Click to Upload</p>
-                        <p className="text-xs text-blue-500">JPG, PNG support</p>
+                        <p className="text-xs text-blue-500">
+                            Sisa slot: {4 - imageFiles.length} gambar
+                        </p>
                     </div>
 
                     {/* Preview Area */}
