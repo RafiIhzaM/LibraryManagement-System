@@ -23,5 +23,6 @@ namespace Library.Infrastructure.Repo.Interfaces
         Task DeleteBookAsync(Book book);
 
         Task<bool> IsBookExistsAsync(string isbn, string title, int? excludeId = null);
+        Task<List<Book>> GetRandomBooksAsync(int count);
     }
 }

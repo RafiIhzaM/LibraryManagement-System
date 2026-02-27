@@ -16,12 +16,12 @@ export default function Sidebar() {
   const pathname = usePathname();
 
   const menuItems = [
-    { name: "Dashboard", href: "/", icon: LayoutDashboard },
-    { name: "Books", href: "/book", icon: BookOpen }, // URL sesuai folder 'book' Anda
-    { name: "Publishers", href: "/publisher", icon: Building2 },
-    { name: "Authors", href: "/author", icon: Users },
-    { name: "Genres", href: "/genre", icon: Tags },
-    { name: "Import Book", href: "/importBook", icon: Tags },
+    { name: "Dashboard", href: "/admin/", icon: LayoutDashboard },
+    { name: "Books", href: "/admin/book", icon: BookOpen }, // URL sesuai folder 'book' Anda
+    { name: "Publishers", href: "/admin/publisher", icon: Building2 },
+    { name: "Authors", href: "/admin/author", icon: Users },
+    { name: "Genres", href: "/admin/genre", icon: Tags },
+    { name: "Import Book", href: "/admin/importBook", icon: Tags },
   ];
 
   return (

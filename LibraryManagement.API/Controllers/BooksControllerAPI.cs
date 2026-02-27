@@ -6,6 +6,8 @@ using Library.Infrastructure.Repo;
 using Library.Core.Helpers;
 using Library.Infrastructure.Repo.Interfaces;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.AspNetCore.Authorization;
 
 namespace LibraryManagement.API.Controllers
 {
@@ -15,16 +17,18 @@ namespace LibraryManagement.API.Controllers
     {
         private readonly IBookRepo _repo;
         private readonly ILogger<BooksControllerAPI> _logger;
+        private readonly IMemoryCache _cache;
 
         // image validation
         private const long MaxFileSize = 15 * 1024 * 1024; // 15MB
         private const int MaxFileCount = 10;
         private static readonly string[] AllowedExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
 
-        public BooksControllerAPI(IBookRepo repo, ILogger<BooksControllerAPI> logger)
+        public BooksControllerAPI(IBookRepo repo, ILogger<BooksControllerAPI> logger, IMemoryCache cache)
         {
             _repo = repo;
             _logger = logger;
+            _cache = cache;
         }
 
         [HttpGet]
@@ -522,6 +526,43 @@ namespace LibraryManagement.API.Controllers
                     return BadRequest(new { message = $"Invalid type: {ext}. Allowed: {string.Join(", ", AllowedExtensions)}" });
             }
             return null;
+        }
+
+        [HttpGet("daily-picks")]
+        [AllowAnonymous] // Bebas diakses tanpa login karena untuk landing page
+        public async Task<IActionResult> GetDailyPicks()
+        {
+            const string cacheKey = "DailyFeaturedBooks";
+
+            // 1. Cek apakah buku hari ini sudah ada di memori/cache?
+            if (!_cache.TryGetValue(cacheKey, out List<object>? dailyBooks))
+            {
+                // 2. Jika tidak ada (misal: baru ganti hari), ambil acak dari Database
+                var books = await _repo.GetRandomBooksAsync(3);
+
+                // Map ke DTO sederhana agar ringan dikirim ke Frontend
+                dailyBooks = books.Select(b => new
+                {
+                    id = b.Id,
+                    title = b.Title,
+                    // Ambil nama author pertama (jika ada), jika tidak tampilkan Anonim
+                    author = b.Authors.FirstOrDefault()?.Authorname ?? "Penulis Anonim",
+                    // Ambil gambar utama, atau null jika tidak ada
+                    image = b.BookImages.FirstOrDefault(i => i.IsPrimary == true)?.ImageUrl
+                            ?? b.BookImages.FirstOrDefault()?.ImageUrl
+                }).Cast<object>().ToList();
+
+                // 3. Simpan di Cache dan set agar kadaluarsa tepat di tengah malam (23:59:59)
+                var midnight = DateTime.Today.AddDays(1); // Jam 00:00 besok
+                var cacheOptions = new MemoryCacheEntryOptions
+                {
+                    AbsoluteExpiration = midnight
+                };
+
+                _cache.Set(cacheKey, dailyBooks, cacheOptions);
+            }
+
+            return Ok(dailyBooks);
         }
 
     }

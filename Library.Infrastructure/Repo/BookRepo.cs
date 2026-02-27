@@ -257,5 +257,16 @@ namespace Library.Infrastructure.Repo
                 b.Title.ToLower() == title.ToLower()
             );
         }
+
+        public async Task<List<Book>> GetRandomBooksAsync(int count)
+        {
+            return await _context.Books
+                .Include(b => b.Authors) // Tarik data author agar tahu siapa penulisnya
+                .Include(b => b.BookImages) // Jika ada gambar cover
+                .OrderBy(r => Guid.NewGuid()) // Trik Entity Framework untuk Random Order
+                .Take(count)
+                .AsNoTracking()
+                .ToListAsync();
+        }
     }
 }

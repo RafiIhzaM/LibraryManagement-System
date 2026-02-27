@@ -15,5 +15,6 @@ namespace Library.Infrastructure.Repo.Interfaces
         Task UpdateUserAsync(User user);
         Task DeleteUserAsync(User user);
         Task<bool> IsEmailExistsAsync(string email, int? excludeId = null);
+        Task<User> AddUserAsync(User user);
     }
 }
