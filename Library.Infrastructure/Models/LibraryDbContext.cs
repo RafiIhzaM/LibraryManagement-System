@@ -6,10 +6,6 @@ namespace Library.Infrastructure.Models;
 
 public partial class LibraryDbContext : DbContext
 {
-    public LibraryDbContext()
-    {
-    }
-
     public LibraryDbContext(DbContextOptions<LibraryDbContext> options)
         : base(options)
     {
@@ -26,6 +22,8 @@ public partial class LibraryDbContext : DbContext
     public virtual DbSet<Genre> Genres { get; set; }
 
     public virtual DbSet<Publisher> Publishers { get; set; }
+
+    public virtual DbSet<User> Users { get; set; }
 
     //protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     //    => optionsBuilder.UseNpgsql("Host=localhost;Database=LibraryDB;Username=postgres;Password=.");
@@ -190,6 +188,40 @@ public partial class LibraryDbContext : DbContext
             entity.Property(e => e.Name)
                 .HasMaxLength(100)
                 .HasColumnName("name");
+        });
+
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("users_pkey");
+
+            entity.ToTable("users");
+
+            // Memastikan email unik
+            entity.HasIndex(e => e.Email, "users_email_key").IsUnique();
+
+            entity.Property(e => e.Id).HasColumnName("id");
+
+            entity.Property(e => e.FullName)
+                .HasMaxLength(100)
+                .HasColumnName("full_name");
+
+            entity.Property(e => e.Email)
+                .HasMaxLength(100)
+                .HasColumnName("email");
+
+            entity.Property(e => e.PasswordHash)
+                .HasMaxLength(255)
+                .HasColumnName("password_hash");
+
+            entity.Property(e => e.Role)
+                .HasMaxLength(20)
+                .HasDefaultValueSql("'Member'::character varying")
+                .HasColumnName("role");
+
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("created_at");
         });
 
         OnModelCreatingPartial(modelBuilder);
