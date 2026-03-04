@@ -13,6 +13,7 @@ namespace LibraryManagement.API.Controllers
 {
     [Route("api/book")]
     [ApiController]
+    [Authorize]
     public class BooksControllerAPI : ControllerBase
     {
         private readonly IBookRepo _repo;
@@ -20,7 +21,7 @@ namespace LibraryManagement.API.Controllers
         private readonly IMemoryCache _cache;
 
         // image validation
-        private const long MaxFileSize = 15 * 1024 * 1024; // 15MB
+        private const long MaxFileSize = 1024 * 1024; // 1mb
         private const int MaxFileCount = 10;
         private static readonly string[] AllowedExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
 

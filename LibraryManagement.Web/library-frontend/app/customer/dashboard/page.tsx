@@ -1,9 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { Search, ShoppingBag, User, Heart, Map, Phone, Mail, Instagram, MessageCircle } from "lucide-react";
+import { Search, ShoppingBag, User, Heart, Map, Phone, Mail, Instagram, MessageCircle, ChevronDown, LogOut, Settings } from "lucide-react";
+import toast from "react-hot-toast";
+import { API_BASE_URL } from "@/services/base";
+
 
 interface DailyBook {
   id: number;
@@ -13,26 +17,66 @@ interface DailyBook {
 }
 
 export default function LandingPage() {
+  const router = useRouter();
   const [isScrolled, setIsScrolled] = useState(false);
   // State untuk menyimpan buku dari backend
   const [featuredBooks, setFeaturedBooks] = useState<DailyBook[]>([]);
   const [isLoadingBooks, setIsLoadingBooks] = useState(true);
 
+  // Login state
+  const [userData, setUserData] = useState<{name: string, email: string} | null>(null);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 50);
     window.addEventListener("scroll", handleScroll);
+
+    // Cek Login Data
+    const token = localStorage.getItem("token");
+    const name = localStorage.getItem("userName");
+    const email = localStorage.getItem("userEmail");
+
+    // FIX: Masukkan ke state agar React me-render ulang Navbar
+    if (token && name) {
+      setUserData({ name: name, email: email || "" });
+    }
+
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   useEffect(() => {
     const fetchDailyBooks = async () => {
       try {
-        // Ganti URL ini sesuai dengan port .NET Anda (misal 5001 atau 7000)
-        const response = await fetch("http://localhost:5082/api/book/daily-picks");
+        // 1. Ambil token yang tersimpan di browser
+        const token = localStorage.getItem("token");
+
+        // 2. Siapkan 'Surat Pengantar' (Headers)
+        const headers: HeadersInit = {
+          "Content-Type": "application/json"
+        };
+
+        // 3. Jika token ada (user sedang login), masukkan ke dalam Header
+        if (token) {
+          headers["Authorization"] = `Bearer ${token}`;
+        }
+
+        // 4. Lakukan Fetch dengan membawa Header tersebut
+        const response = await fetch(`${API_BASE_URL}/api/book/daily-picks`, {
+          method: "GET",
+          headers: headers
+        });
+
         if (response.ok) {
           const data = await response.json();
           setFeaturedBooks(data);
+        } else if (response.status === 401) {
+          console.error("Akses ditolak: Anda harus login untuk melihat data ini.");
+          // Opsional: Jika token kadaluarsa, Anda bisa memaksa logout di sini
+          // handleLogout(); 
+        } else {
+          console.error("Gagal mengambil data, status:", response.status);
         }
+
       } catch (error) {
         console.error("Gagal mengambil buku pilihan harian:", error);
       } finally {
@@ -42,6 +86,22 @@ export default function LandingPage() {
 
     fetchDailyBooks();
   }, []);
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("userName");
+    localStorage.removeItem("userEmail");
+    
+    setUserData(null);
+    setIsDropdownOpen(false);
+    
+    toast.success("Berhasil logout dari akun.");
+    
+    // Perpanjang jeda menjadi 1.5 detik agar toast sempat terlihat
+    setTimeout(() => {
+      router.push("/");
+    }, 1500); 
+  };
 
   const accentColor = "text-[#C89B7B]";
   const bgAccentColor = "bg-[#C89B7B]";
@@ -64,20 +124,10 @@ export default function LandingPage() {
       {/* --- NAVBAR --- */}
       <nav className={`fixed w-full z-50 transition-all duration-300 ${isScrolled ? "bg-[#0a0a0a]/95 backdrop-blur-md shadow-lg py-4 border-b border-zinc-800" : "bg-transparent py-6"}`}>
         <div className="container mx-auto px-6 md:px-12 flex justify-between items-center">
-         <Link href="/customer" className="flex items-center gap-3 text-xl md:text-2xl font-serif font-bold text-white tracking-wide group">
-            
-            {/* Logo Image */}
-            <Image 
-              src="/images/logo.png" 
-              alt="Logo Griya Literasi Kemirahan" 
-              width={125}  // Sesuaikan lebar logo (dalam pixel)
-              height={125} // Sesuaikan tinggi logo (dalam pixel)
-              className="object-contain group-hover:scale-110 transition duration-300" 
-            />
-            
-            {/* Teks Nama */}
+          
+          <Link href="#home" className="flex items-center gap-3 text-xl md:text-2xl font-serif font-bold text-white tracking-wide group">
+            <Image src="/images/logo.png" alt="Logo" width={125} height={125} className="object-contain group-hover:scale-110 transition duration-300" />
             <span>Griya Literasi Kemirahan</span>
-            
           </Link>
           
           <div className="hidden md:flex space-x-8 text-sm uppercase tracking-widest font-medium">
@@ -87,10 +137,55 @@ export default function LandingPage() {
             <Link href="#buku" className="hover:text-[#C89B7B] transition">Buku</Link>
           </div>
 
-          <div className="flex space-x-5 items-center">
+          <div className="flex space-x-6 items-center">
             <button className="hover:text-[#C89B7B] transition"><Search size={20} /></button>
             <button className="hover:text-[#C89B7B] transition"><ShoppingBag size={20} /></button>
-            <button className="hover:text-[#C89B7B] transition"><User size={20} /></button>
+            
+            {/* --- LOGIC USER / PROFILE DROPDOWN --- */}
+            {userData ? (
+              <div className="relative">
+                <button 
+                  onClick={() => setIsDropdownOpen(!isDropdownOpen)} 
+                  className={`flex items-center gap-2 transition ${isDropdownOpen ? "text-[#C89B7B]" : "hover:text-[#C89B7B]"}`}
+                >
+                  <span className="font-semibold text-sm tracking-wide">
+                    {/* Ambil kata pertama dari nama panjang */}
+                    {userData.name.split(' ')[0]}
+                  </span>
+                  <ChevronDown size={16} className={`transition duration-300 ${isDropdownOpen ? "rotate-180" : ""}`} />
+                </button>
+
+                {/* Dropdown Menu */}
+                {isDropdownOpen && (
+                  <div className="absolute right-0 mt-6 w-56 bg-[#161616] border border-zinc-800 rounded-2xl shadow-2xl py-2 flex flex-col z-50 animate-in fade-in slide-in-from-top-4 duration-200">
+                    
+                    {/* Info Profil Singkat */}
+                    <div className="px-4 py-3 border-b border-zinc-800 mb-1">
+                      <p className="text-white font-semibold truncate text-sm">{userData.name}</p>
+                      <p className="text-zinc-400 text-xs truncate mt-0.5">{userData.email}</p>
+                    </div>
+                    
+                    {/* Menu Settings */}
+                    <button className="flex items-center gap-3 px-4 py-2.5 text-sm text-zinc-300 hover:text-white hover:bg-zinc-800 transition text-left group">
+                      <Settings size={16} className="text-zinc-500 group-hover:text-white transition" /> 
+                      Pengaturan Akun
+                    </button>
+                    
+                    {/* Menu Logout */}
+                    <button onClick={handleLogout} className="flex items-center gap-3 px-4 py-2.5 text-sm text-red-400 hover:text-red-300 hover:bg-zinc-800 transition text-left group">
+                      <LogOut size={16} className="group-hover:text-red-300 transition" /> 
+                      Keluar
+                    </button>
+
+                  </div>
+                )}
+              </div>
+            ) : (
+              // Jika Belum Login
+              <Link href="/login" className="hover:text-[#C89B7B] transition">
+                <User size={20} />
+              </Link>
+            )}
           </div>
         </div>
       </nav>
@@ -208,7 +303,7 @@ export default function LandingPage() {
                   {book.image ? (
                     // JIKA GAMBAR DITEMUKAN DI DB (.NET)
                     <Image 
-                      src={`http://localhost:5082${book.image}`} // URL Backend Anda
+                      src={`${API_BASE_URL}${book.image}`} // URL Backend Anda
                       alt={book.title}
                       fill
                       className="object-contain p-2 z-10 group-hover:scale-105 transition duration-500" 

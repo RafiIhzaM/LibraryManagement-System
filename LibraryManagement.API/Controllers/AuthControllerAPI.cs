@@ -7,6 +7,9 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using static LibraryManagement.API.DTOs.AuthsResponse;
+using Library.Core.Interfaces;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace LibraryManagement.API.Controllers
 {
@@ -16,39 +19,15 @@ namespace LibraryManagement.API.Controllers
     {
         private readonly IUserRepo _repo;
         private readonly IConfiguration _config;
+        private readonly IMemoryCache _cache;
+        private readonly IEmailService _emailService;
 
-        public AuthControllerAPI(IUserRepo repo, IConfiguration config)
+        public AuthControllerAPI(IUserRepo repo, IConfiguration config, IEmailService emailService, IMemoryCache memoryCache)
         {
             _repo = repo;
             _config = config;
-        }
-
-        [HttpPost("register")]
-        public async Task<IActionResult> Register([FromBody] UserRegisterRequest request)
-        {
-            // 1. Cek apakah email sudah terdaftar
-            bool isEmailExist = await _repo.IsEmailExistsAsync(request.Email);
-            if (isEmailExist)
-            {
-                return Conflict(new { message = "Email sudah digunakan." });
-            }
-
-            // 2. Hash Password menggunakan BCrypt
-            string hashedPassword = BCrypt.Net.BCrypt.HashPassword(request.Password);
-
-            // 3. Buat Object User
-            var newUser = new User
-            {
-                FullName = request.FullName,
-                Email = request.Email,
-                PasswordHash = hashedPassword,
-                Role = "Member" // Secara default, yang daftar sendiri adalah Member
-            };
-
-            // 4. Simpan ke Database
-            await _repo.AddUserAsync(newUser);
-
-            return Ok(new { message = "Registrasi berhasil. Silakan login." });
+            _emailService = emailService;
+            _cache = memoryCache;
         }
 
         [HttpPost("login")]
@@ -106,6 +85,131 @@ namespace LibraryManagement.API.Controllers
                 signingCredentials: credentials);
 
             return new JwtSecurityTokenHandler().WriteToken(token);
+        }
+
+        [HttpPost("send-otp")]
+        public async Task<IActionResult> SendOtp([FromBody] SendOtpRequest request)
+        {
+            // Cek apakah email sudah terdaftar di database
+            var existingUser = await _repo.GetUserByEmailAsync(request.Email);
+            if (existingUser != null)
+                return BadRequest(new { message = "Email sudah terdaftar. Silakan login." });
+
+            // Generate 6 digit angka acak
+            var otpCode = new Random().Next(100000, 999999).ToString();
+
+            // Simpan OTP di Cache selama 5 menit dengan kunci "OTP_email@contoh.com"
+            _cache.Set($"OTP_{request.Email}", otpCode, TimeSpan.FromMinutes(5));
+
+            // Kirim Email
+            string emailBody = $@"
+                <h3>Verifikasi Email Anda</h3>
+                <p>Selamat datang di Griya Literasi Kemirahan!</p>
+                <p>Kode OTP Anda adalah: <strong><span style='font-size:24px; letter-spacing: 5px; color:#C89B7B;'>{otpCode}</span></strong></p>
+                <p>Kode ini hanya berlaku selama 5 menit.</p>";
+
+            await _emailService.SendEmailAsync(request.Email, "Kode Verifikasi Griya Literasi", emailBody);
+
+            return Ok(new { message = "OTP berhasil dikirim" });
+        }
+
+        // --- 2. ENDPOINT VERIFIKASI & REGISTER ---
+        [HttpPost("verify-register")]
+        public async Task<IActionResult> VerifyAndRegister([FromBody] VerifyRegisterRequest request)
+        {
+            // Ambil OTP dari cache berdasarkan email
+            if (!_cache.TryGetValue($"OTP_{request.Email}", out string? savedOtp))
+                return BadRequest(new { message = "OTP kadaluarsa. Silakan minta ulang OTP." });
+
+            // Cek kecocokan OTP
+            if (savedOtp != request.Otp)
+                return BadRequest(new { message = "Kode OTP salah." });
+
+            // Jika OTP benar, Hapus OTP dari memori agar tidak bisa dipakai 2x
+            _cache.Remove($"OTP_{request.Email}");
+
+            // Hash Password demi keamanan (Gunakan BCrypt)
+            string passwordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
+
+            // Simpan user baru ke database
+            var newUser = new User
+            {
+                FullName = request.FullName,
+                Email = request.Email,
+                PasswordHash = passwordHash,
+                Role = "Customer" // Default role
+            };
+
+            await _repo.AddUserAsync(newUser);
+
+            return Ok(new { message = "Registrasi berhasil!" });
+        }
+
+        [HttpPost("forgot-password")]
+        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request)
+        {
+            var user = await _repo.GetUserByEmailAsync(request.Email);
+            if (user == null)
+            {
+                return BadRequest(new { message = "Jika email terdaftar, OTP telah dikirim." });
+            }
+
+            // Generate 6 digit angka acak
+            var otpCode = new Random().Next(100000, 999999).ToString();
+
+            // Simpan OTP di Cache selama 5 menit dengan kunci unik
+            _cache.Set($"RESET_OTP_{request.Email}", otpCode, TimeSpan.FromMinutes(5));
+
+            string emailBody = $@"
+                <h3>Reset Password Anda</h3>
+                <p>Halo {user.FullName},</p>
+                <p>Kami menerima permintaan untuk mereset password akun Griya Literasi Anda.</p>
+                <p>Kode OTP Anda adalah: <strong><span style='font-size:24px; letter-spacing: 5px; color:#C89B7B;'>{otpCode}</span></strong></p>
+                <p>Kode ini hanya berlaku selama 5 menit.</p>";
+
+            await _emailService.SendEmailAsync(user.Email, "Reset Password Griya Literasi", emailBody);
+
+            return Ok(new { message = "OTP berhasil dikirim." });
+        }
+
+        [HttpPost("reset-password")]
+        public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request)
+        {
+            // 1. Ambil OTP dari cache berdasarkan email
+            if (!_cache.TryGetValue($"RESET_OTP_{request.Email}", out string? savedOtp))
+            {
+                return BadRequest(new { message = "OTP kadaluarsa. Silakan minta ulang OTP." });
+            }
+
+            // 2. Cek kecocokan OTP
+            if (savedOtp != request.Otp)
+            {
+                return BadRequest(new { message = "Kode OTP salah." });
+            }
+
+            // 3. Ambil data User dari Repo
+            var user = await _repo.GetUserByEmailAsync(request.Email);
+            if (user == null)
+            {
+                return BadRequest(new { message = "User tidak ditemukan." });
+            }
+
+            // 4. Jika OTP benar, Hapus OTP dari memori agar tidak bisa dipakai 2x
+            _cache.Remove($"RESET_OTP_{request.Email}");
+
+            // 5. Hash Password Baru menggunakan BCrypt
+            if (string.IsNullOrEmpty(request.NewPassword))
+                return BadRequest(new { message = "Password baru tidak boleh kosong." });
+
+            string passwordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
+
+            // 6. Update data user melalui Repository
+            user.PasswordHash = passwordHash;
+
+            // ASUMSI: Pastikan Anda memiliki fungsi UpdateUserAsync di IUserRepo
+            await _repo.UpdatePasswordUserAsync(user);
+
+            return Ok(new { message = "Password berhasil diubah. Silakan login." });
         }
     }
 }

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Search, ShoppingBag, User, Heart, Map, Phone, Mail, Instagram, MessageCircle } from "lucide-react";
+import { API_BASE_URL } from "@/services/base";
 
 interface DailyBook {
   id: number;
@@ -28,7 +29,7 @@ export default function LandingPage() {
     const fetchDailyBooks = async () => {
       try {
         // Ganti URL ini sesuai dengan port .NET Anda (misal 5001 atau 7000)
-        const response = await fetch("http://localhost:5082/api/book/daily-picks");
+        const response = await fetch(`${API_BASE_URL}/api/book/daily-picks`);
         if (response.ok) {
           const data = await response.json();
           setFeaturedBooks(data);
@@ -64,7 +65,7 @@ export default function LandingPage() {
       {/* --- NAVBAR --- */}
       <nav className={`fixed w-full z-50 transition-all duration-300 ${isScrolled ? "bg-[#0a0a0a]/95 backdrop-blur-md shadow-lg py-4 border-b border-zinc-800" : "bg-transparent py-6"}`}>
         <div className="container mx-auto px-6 md:px-12 flex justify-between items-center">
-         <Link href="/customer" className="flex items-center gap-3 text-xl md:text-2xl font-serif font-bold text-white tracking-wide group">
+         <Link href="/" className="flex items-center gap-3 text-xl md:text-2xl font-serif font-bold text-white tracking-wide group">
             
             {/* Logo Image */}
             <Image 
@@ -90,7 +91,9 @@ export default function LandingPage() {
           <div className="flex space-x-5 items-center">
             <button className="hover:text-[#C89B7B] transition"><Search size={20} /></button>
             <button className="hover:text-[#C89B7B] transition"><ShoppingBag size={20} /></button>
-            <button className="hover:text-[#C89B7B] transition"><User size={20} /></button>
+            <Link href="/login" className="hover:text-[#C89B7B] transition">
+              <User size={20} />
+            </Link>
           </div>
         </div>
       </nav>
@@ -208,7 +211,7 @@ export default function LandingPage() {
                   {book.image ? (
                     // JIKA GAMBAR DITEMUKAN DI DB (.NET)
                     <Image 
-                      src={`http://localhost:5082${book.image}`} // URL Backend Anda
+                      src={`${API_BASE_URL}${book.image}`} // URL Backend Anda
                       alt={book.title}
                       fill
                       className="object-contain p-2 z-10 group-hover:scale-105 transition duration-500" 

@@ -116,7 +116,7 @@ export default function AuthorPage() {
                     </td>
                     <td className="p-4 text-right">
                        <div className="flex justify-end gap-2">
-                          <Link href={`admin/author/edit/${author.id}`} className="p-2 text-yellow-600 bg-yellow-50 rounded hover:bg-yellow-100"><Pencil size={18}/></Link>
+                          <Link href={`/admin/author/edit/${author.id}`} className="p-2 text-yellow-600 bg-yellow-50 rounded hover:bg-yellow-100"><Pencil size={18}/></Link>
                           <button onClick={() => handleDelete(author.id)} className="p-2 text-red-600 bg-red-50 rounded hover:bg-red-100"><Trash2 size={18}/></button>
                        </div>
                     </td>

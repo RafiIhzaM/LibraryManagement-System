@@ -33,5 +33,27 @@ namespace LibraryManagement.API.DTOs
             public string Role { get; set; } = string.Empty;
             public string Token { get; set; } = string.Empty;
         }
+
+        public class SendOtpRequest { public string Email { get; set; } }
+
+        public class VerifyRegisterRequest
+        {
+            public string FullName { get; set; }
+            public string Email { get; set; }
+            public string Password { get; set; }
+            public string Otp { get; set; }
+        }
+
+        public class ForgotPasswordRequest
+        {
+            public string Email { get; set; } = string.Empty;
+        }
+
+        public class ResetPasswordRequest
+        {
+            public string Email { get; set; } = string.Empty;
+            public string Otp { get; set; } = string.Empty;
+            public string NewPassword { get; set; } = string.Empty;
+        }
     }
 }

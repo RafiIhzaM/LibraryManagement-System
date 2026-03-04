@@ -39,6 +39,14 @@ namespace Library.Infrastructure.Repo
             await _context.SaveChangesAsync();
         }
 
+        public async Task UpdatePasswordUserAsync(User user)
+        {
+            // Instead of setting the whole entity as Modified,
+            // only mark the specific property that changed
+            _context.Entry(user).Property(u => u.PasswordHash).IsModified = true;
+            await _context.SaveChangesAsync();
+        }
+
         public async Task DeleteUserAsync(User user)
         {
             _context.Users.Remove(user);
