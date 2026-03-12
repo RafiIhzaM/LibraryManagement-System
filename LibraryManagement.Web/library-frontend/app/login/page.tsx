@@ -63,7 +63,7 @@ export default function LoginPage() {
       if (isForgotPassword) {
         if (!isResetStep) {
           // 1. Minta OTP Reset Password (Gunakan API_BASE_URL)
-          const response = await fetch(`${API_BASE_URL}/api/auth/forgot-password`, {
+          const response = await fetch(`${API_BASE_URL}/auth/forgot-password`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email: formData.email }),
@@ -75,7 +75,7 @@ export default function LoginPage() {
           setIsResetStep(true);
         } else {
           // 2. Submit OTP + Password Baru (Gunakan API_BASE_URL)
-         const response = await fetch(`${API_BASE_URL}/api/auth/reset-password`, {
+         const response = await fetch(`${API_BASE_URL}/auth/reset-password`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ 
@@ -107,7 +107,7 @@ export default function LoginPage() {
       // ==========================================
       else if (isLogin) {
         // --- LOGIN (Gunakan API_BASE_URL) ---
-        const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
+        const response = await fetch(`${API_BASE_URL}/auth/login`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email: formData.email, password: formData.password }),
@@ -116,14 +116,21 @@ export default function LoginPage() {
         if (!response.ok) throw new Error(data.message || "Email atau password yang Anda masukkan salah.");
 
         toast.success("Login berhasil! Selamat datang.");
+        
+        // Simpan ke localStorage untuk kebutuhan UI Client-side
         localStorage.setItem("token", data.token);
         localStorage.setItem("userName", data.fullName);
         localStorage.setItem("userEmail", data.email);
-        router.push("/customer/dashboard"); 
+        
+        // TAMBAHAN: Simpan token ke Cookie agar bisa dibaca oleh Middleware!
+        // Path=/ memastikan cookie ini bisa diakses di seluruh rute aplikasi
+        document.cookie = `token=${data.token}; path=/; max-age=3600`; // max-age=3600 berarti cookie valid 1 jam
+        
+        router.push("/customer/dashboard")
 
       } else if (!isOtpStep) {
         // --- MINTA OTP REGISTER (Gunakan API_BASE_URL) ---
-        const response = await fetch(`${API_BASE_URL}/api/auth/send-otp`, {
+        const response = await fetch(`${API_BASE_URL}/auth/send-otp`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email: formData.email }), 
@@ -136,7 +143,7 @@ export default function LoginPage() {
 
       } else {
         // --- VERIFIKASI OTP REGISTER (Gunakan API_BASE_URL) ---
-        const response = await fetch(`${API_BASE_URL}/api/auth/verify-register`, {
+        const response = await fetch(`${API_BASE_URL}/auth/verify-register`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ 

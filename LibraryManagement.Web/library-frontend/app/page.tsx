@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Search, ShoppingBag, User, Heart, Map, Phone, Mail, Instagram, MessageCircle } from "lucide-react";
+import { Search, ShoppingBag, User, Heart, Map, Phone, Mail, Instagram, ChevronDown, MessageCircle } from "lucide-react";
 import { API_BASE_URL } from "@/services/base";
 
 interface DailyBook {
@@ -29,7 +29,7 @@ export default function LandingPage() {
     const fetchDailyBooks = async () => {
       try {
         // Ganti URL ini sesuai dengan port .NET Anda (misal 5001 atau 7000)
-        const response = await fetch(`${API_BASE_URL}/api/book/daily-picks`);
+        const response = await fetch(`${API_BASE_URL}/book/daily-picks`);
         if (response.ok) {
           const data = await response.json();
           setFeaturedBooks(data);
@@ -81,10 +81,37 @@ export default function LandingPage() {
             
           </Link>
           
-          <div className="hidden md:flex space-x-8 text-sm uppercase tracking-widest font-medium">
+          <div className="hidden md:flex space-x-8 text-sm uppercase tracking-widest font-medium items-center">
             <Link href="#home" className="hover:text-[#C89B7B] transition">Home</Link>
             <Link href="#tentang" className="hover:text-[#C89B7B] transition">Tentang Kami</Link>
-            <Link href="#koleksi" className="hover:text-[#C89B7B] transition">Koleksi</Link>
+            
+            {/* --- DROPDOWN KOLEKSI --- */}
+            <div className="relative group">
+              <Link href="#koleksi" className="flex items-center gap-1 hover:text-[#C89B7B] transition py-2">
+                Koleksi <ChevronDown size={14} className="transition duration-300 group-hover:rotate-180" />
+              </Link>
+              
+              {/* Isi Dropdown (Invisible Box Bridge) */}
+              <div className="absolute left-0 top-full pt-2 w-48 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-50">
+                <div className="bg-[#161616] border border-zinc-800 rounded-xl shadow-2xl py-2 flex flex-col capitalize tracking-normal">
+                  
+                  {/* Link ke halaman Katalog */}
+                  <Link href="/koleksi" className="px-4 py-2.5 text-sm text-zinc-300 hover:text-white hover:bg-zinc-800 hover:pl-6 transition-all duration-300 flex items-center gap-2">
+                    Semua Koleksi
+                  </Link>
+
+                  {/* Anda bisa menambahkan kategori lain di bawah sini nanti */}
+                  <Link href="/koleksi?kategori=novel" className="px-4 py-2.5 text-sm text-zinc-300 hover:text-white hover:bg-zinc-800 hover:pl-6 transition-all duration-300 flex items-center gap-2">
+                    Novel Fiksi
+                  </Link>
+                  <Link href="/koleksi?kategori=sains" className="px-4 py-2.5 text-sm text-zinc-300 hover:text-white hover:bg-zinc-800 hover:pl-6 transition-all duration-300 flex items-center gap-2">
+                    Sains & Teknologi
+                  </Link>
+                  
+                </div>
+              </div>
+            </div>
+
             <Link href="#buku" className="hover:text-[#C89B7B] transition">Buku</Link>
           </div>
 

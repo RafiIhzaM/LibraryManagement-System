@@ -34,7 +34,11 @@ namespace LibraryManagement.API.DTOs
             public string Token { get; set; } = string.Empty;
         }
 
-        public class SendOtpRequest { public string Email { get; set; } }
+        public class SendOtpRequest
+        {
+            [Required, EmailAddress]
+            public string Email { get; set; } = string.Empty;
+        }
 
         public class VerifyRegisterRequest
         {

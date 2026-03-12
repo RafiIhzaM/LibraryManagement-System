@@ -77,7 +77,7 @@ namespace LibraryManagement.API.Controllers
             if (!string.IsNullOrWhiteSpace(request.FullName))
                 user.FullName = request.FullName;
 
-            if (!string.IsNullOrWhiteSpace(request.Role))
+            if (!string.IsNullOrWhiteSpace(request.Role) && User.IsInRole("Admin"))
                 user.Role = request.Role; // Catatan: Pastikan hanya role tertentu (misal Admin) yang bisa mengubah ini
 
             await _repo.UpdateUserAsync(user);

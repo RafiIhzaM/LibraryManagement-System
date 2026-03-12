@@ -33,6 +33,7 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpGet]
+        [AllowAnonymous]
         public async Task<IActionResult> GetBooks([FromQuery] BookParams bookParams)
         {
             try
@@ -85,6 +86,7 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpGet("{id}")]
+        [AllowAnonymous]
         public async Task<IActionResult> GetBookById(int id)
         {
             try

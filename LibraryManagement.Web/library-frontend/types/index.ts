@@ -53,6 +53,8 @@ export interface BookParams {
   sortOrder?: 'asc' | 'desc';
   pageNumber?: number;
   pageSize?: number;
+  categories?: string[];
+  genres?: string[];
 }
 
 export interface AuthorParams {

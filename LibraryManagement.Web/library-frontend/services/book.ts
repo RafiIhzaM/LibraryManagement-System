@@ -13,7 +13,18 @@ export const getBooks = async (params?: BookParams): Promise<PagedResult<Book>> 
     if (params.sortOrder) query.append("SortOrder", params.sortOrder);
     if (params.pageNumber) query.append("PageNumber", params.pageNumber.toString());
     if (params.pageSize) query.append("PageSize", params.pageSize.toString());
+    
+    // --- TAMBAHAN BARU: Tangkap array dari filter ---
+    if (params.categories && params.categories.length > 0) {
+      params.categories.forEach(cat => query.append("Categories", cat));
+    }
+    if (params.genres && params.genres.length > 0) {
+      params.genres.forEach(genre => query.append("Genres", genre));
+    }
   }
+
+  const finalUrl = `${API_BASE_URL}/book?${query.toString()}`;
+  console.log("🔥 URL YANG DIKIRIM KE BACKEND:", finalUrl);
 
   const res = await fetch(`${API_BASE_URL}/book?${query.toString()}`, { cache: "no-store" });
   if (!res.ok) throw new Error("Gagal fetch books");

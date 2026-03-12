@@ -117,6 +117,23 @@ namespace Library.Infrastructure.Repo
                 );
             }
 
+            if (Params.Categories != null && Params.Categories.Any())
+            {
+                // Ubah semua input jadi huruf kecil agar aman
+                var lowerCats = Params.Categories.Select(c => c.ToLower()).ToList();
+
+                query = query.Where(b => b.Category != null && lowerCats.Contains(b.Category.Name.ToLower()));
+            }
+
+            // --- TAMBAHKAN FILTERING GENRE ---
+            if (Params.Genres != null && Params.Genres.Any())
+            {
+                var lowerGenres = Params.Genres.Select(g => g.ToLower()).ToList();
+
+                // Cari buku yang punya minimal 1 genre yang dicentang user
+                query = query.Where(b => b.Genres.Any(g => lowerGenres.Contains(g.Name.ToLower())));
+            }
+
             // 3. SORTING
             // PENTING: Handle null atau string kosong pada SortBy
             var sortBy = Params.SortBy?.ToLower() ?? "title"; // Default ke title

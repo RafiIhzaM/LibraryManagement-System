@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.AspNetCore.Mvc;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -13,5 +14,10 @@ namespace Library.Core.Helpers
         public string? SortOrder { get; set; } = "asc";
         public int PageNumber { get; set; } = 1;
         public int PageSize { get; set; } = 10;
+        [FromQuery(Name = "Categories")]
+        public List<string> Categories { get; set; } = new List<string>();
+
+        [FromQuery(Name = "Genres")]
+        public List<string> Genres { get; set; } = new List<string>();
     }
 }

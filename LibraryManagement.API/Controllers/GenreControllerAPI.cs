@@ -1,6 +1,7 @@
 ﻿using Library.Infrastructure.Repo;
 using Library.Infrastructure.Repo.Interfaces;
 using LibraryManagement.API.DTOs;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
@@ -21,6 +22,7 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpGet]
+        [AllowAnonymous]
         public async Task<IActionResult> GetGenre()
         {
             var genre = await _repo.GetAllGenreAsync();

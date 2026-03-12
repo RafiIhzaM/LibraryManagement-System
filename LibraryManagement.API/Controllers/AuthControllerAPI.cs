@@ -10,6 +10,8 @@ using static LibraryManagement.API.DTOs.AuthsResponse;
 using Library.Core.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using System.Security.Cryptography;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace LibraryManagement.API.Controllers
 {
@@ -81,13 +83,14 @@ namespace LibraryManagement.API.Controllers
                 issuer: _config["Jwt:Issuer"],
                 audience: _config["Jwt:Audience"],
                 claims: claims,
-                expires: DateTime.Now.AddDays(3), // Token berlaku 3 hari
+                expires: DateTime.UtcNow.AddMinutes(60), // Token berlaku 1 jam
                 signingCredentials: credentials);
 
             return new JwtSecurityTokenHandler().WriteToken(token);
         }
 
         [HttpPost("send-otp")]
+        [EnableRateLimiting("otp")]
         public async Task<IActionResult> SendOtp([FromBody] SendOtpRequest request)
         {
             // Cek apakah email sudah terdaftar di database
@@ -96,7 +99,7 @@ namespace LibraryManagement.API.Controllers
                 return BadRequest(new { message = "Email sudah terdaftar. Silakan login." });
 
             // Generate 6 digit angka acak
-            var otpCode = new Random().Next(100000, 999999).ToString();
+            var otpCode = RandomNumberGenerator.GetInt32(100000, 999999).ToString();
 
             // Simpan OTP di Cache selama 5 menit dengan kunci "OTP_email@contoh.com"
             _cache.Set($"OTP_{request.Email}", otpCode, TimeSpan.FromMinutes(5));
@@ -118,15 +121,24 @@ namespace LibraryManagement.API.Controllers
         public async Task<IActionResult> VerifyAndRegister([FromBody] VerifyRegisterRequest request)
         {
             // Ambil OTP dari cache berdasarkan email
-            if (!_cache.TryGetValue($"OTP_{request.Email}", out string? savedOtp))
-                return BadRequest(new { message = "OTP kadaluarsa. Silakan minta ulang OTP." });
+            var cacheKey = $"OTP_{request.Email}";
+            var attemptsKey = $"OTP_ATTEMPTS_{request.Email}";
 
-            // Cek kecocokan OTP
+            if (!_cache.TryGetValue(cacheKey, out string? savedOtp))
+                return BadRequest(new { message = "OTP kadaluarsa." });
+
+            _cache.TryGetValue(attemptsKey, out int attempts);
+            if (attempts >= 5)
+            {
+                _cache.Remove(cacheKey); // Invalidate OTP after too many tries
+                return BadRequest(new { message = "Terlalu banyak percobaan. Minta OTP baru." });
+            }
+
             if (savedOtp != request.Otp)
+            {
+                _cache.Set(attemptsKey, attempts + 1, TimeSpan.FromMinutes(5));
                 return BadRequest(new { message = "Kode OTP salah." });
-
-            // Jika OTP benar, Hapus OTP dari memori agar tidak bisa dipakai 2x
-            _cache.Remove($"OTP_{request.Email}");
+            }
 
             // Hash Password demi keamanan (Gunakan BCrypt)
             string passwordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
@@ -150,12 +162,10 @@ namespace LibraryManagement.API.Controllers
         {
             var user = await _repo.GetUserByEmailAsync(request.Email);
             if (user == null)
-            {
-                return BadRequest(new { message = "Jika email terdaftar, OTP telah dikirim." });
-            }
+                return Ok(new { message = "Jika email terdaftar, OTP telah dikirim." });
 
             // Generate 6 digit angka acak
-            var otpCode = new Random().Next(100000, 999999).ToString();
+            var otpCode = RandomNumberGenerator.GetInt32(100000, 999999).ToString();
 
             // Simpan OTP di Cache selama 5 menit dengan kunci unik
             _cache.Set($"RESET_OTP_{request.Email}", otpCode, TimeSpan.FromMinutes(5));
@@ -190,9 +200,7 @@ namespace LibraryManagement.API.Controllers
             // 3. Ambil data User dari Repo
             var user = await _repo.GetUserByEmailAsync(request.Email);
             if (user == null)
-            {
-                return BadRequest(new { message = "User tidak ditemukan." });
-            }
+                return Ok(new { message = "Jika email terdaftar, OTP telah dikirim." });
 
             // 4. Jika OTP benar, Hapus OTP dari memori agar tidak bisa dipakai 2x
             _cache.Remove($"RESET_OTP_{request.Email}");
