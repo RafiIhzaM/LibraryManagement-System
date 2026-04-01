@@ -1,0 +1,368 @@
+    // components/BookDetailTemplate.tsx
+    "use client";
+
+    import { useState, useEffect, useRef } from "react";
+    import { useRouter } from "next/navigation";
+    import Image from "next/image";
+    import Link from "next/link";
+    import {
+    Heart,
+    Share2,
+    ChevronRight,
+    BookOpen,
+    Info,
+    ArrowLeft,
+    Bookmark,
+    List,
+    Hash,
+    Globe,
+    Building2,
+    Book as BookIcon,
+    ChevronDown,
+    ChevronUp,
+    } from "lucide-react";
+    import toast from "react-hot-toast";
+    import { API_BASE_URL } from "@/services/base";
+    import { getBookById } from "@/services/book";
+
+    interface BookDetailTemplateProps {
+    bookId: string;
+    isCustomer?: boolean;
+    }
+
+    export default function BookDetailTemplate({
+    bookId,
+    isCustomer = false,
+    }: BookDetailTemplateProps) {
+    const router = useRouter();
+    const [book, setBook] = useState<any | null>(null);
+    const [isLoading, setIsLoading] = useState(true);
+    const [activeImage, setActiveImage] = useState<string>("");
+    const [isExpanded, setIsExpanded] = useState(false);
+    const [isFavorite, setIsFavorite] = useState(false);
+
+    const carouselRef = useRef<HTMLDivElement>(null);
+
+    const getFullImageUrl = (urlPath: string) => {
+        if (!urlPath) return "";
+        if (urlPath.startsWith("http")) return urlPath;
+        return `${API_BASE_URL}${urlPath}`;
+    };
+
+    useEffect(() => {
+        const fetchBookDetail = async () => {
+        try {
+            const data = await getBookById(Number(bookId));
+            setBook(data);
+            if (data.mainCoverUrl) {
+            setActiveImage(getFullImageUrl(data.mainCoverUrl));
+            } else {
+            setActiveImage("");
+            }
+        } catch (error) {
+            console.error("Gagal mengambil detail buku:", error);
+            toast.error("Buku tidak ditemukan.");
+            router.push(isCustomer ? "/customer/koleksi" : "/koleksi");
+        } finally {
+            setIsLoading(false);
+        }
+        };
+
+        if (bookId) {
+        fetchBookDetail();
+        }
+    }, [bookId, router, isCustomer]);
+
+    if (isLoading) {
+        return (
+        <div
+            className={`flex flex-col items-center justify-center min-h-[70vh] text-[#C89B7B] ${
+            !isCustomer ? "pt-24" : ""
+            }`}
+        >
+            <BookOpen size={40} className="animate-pulse mb-3" />
+            <p className="font-serif tracking-widest uppercase text-xs text-zinc-500">
+            Membuka lembaran...
+            </p>
+        </div>
+        );
+    }
+
+    if (!book) return null;
+
+    /* ── image list ── */
+    const allImages: { id: string | number; url: string }[] = [];
+    if (book.mainCoverUrl) {
+        allImages.push({ id: "main", url: getFullImageUrl(book.mainCoverUrl) });
+    }
+    if (book.bookImages?.length > 0) {
+        book.bookImages.forEach((img: any) => {
+        const url = getFullImageUrl(img.imageUrl);
+        if (url !== getFullImageUrl(book.mainCoverUrl)) {
+            allImages.push({ id: img.id, url });
+        }
+        });
+    }
+
+    const hasImage = !!activeImage;
+    const authorName =
+        book.authors?.[0]?.name ?? book.authorName ?? "Penulis Anonim";
+
+    const specs = [
+        { icon: <Hash size={12} />, label: "ISBN", value: book.isbn },
+        { icon: <Building2 size={12} />, label: "Penerbit", value: book.publisherName },
+        { icon: <Globe size={12} />, label: "Bahasa", value: book.languages },
+        { icon: <BookIcon size={12} />, label: "Edisi", value: book.edition ?? "Reguler" },
+        { icon: <Bookmark size={12} />, label: "Kategori", value: book.categoryName },
+        { icon: <BookOpen size={12} />, label: "Format", value: "Buku Fisik" },
+    ];
+
+    return (
+        <div className={`text-gray-200 font-sans pb-24 w-full max-w-6xl mx-auto ${
+        !isCustomer ? "px-4 md:px-8 pt-24" : "px-4 md:px-6 pt-6"
+        }`}>
+        {/* ── BREADCRUMB ── */}
+        <nav className="flex items-center gap-1.5 text-xs text-zinc-500 mb-8 overflow-x-auto whitespace-nowrap pb-1">
+            <button
+            onClick={() => router.back()}
+            className="hover:text-white flex items-center gap-1 transition-colors pr-2 border-r border-zinc-800"
+            >
+            <ArrowLeft size={13} />
+            Kembali
+            </button>
+            <Link
+            href={isCustomer ? "/customer/dashboard" : "/"}
+            className="hover:text-white transition-colors pl-2"
+            >
+            Home
+            </Link>
+            <ChevronRight size={12} className="text-zinc-700" />
+            <Link
+            href={isCustomer ? "/customer/koleksi" : "/koleksi"}
+            className="hover:text-white transition-colors"
+            >
+            Koleksi
+            </Link>
+            <ChevronRight size={12} className="text-zinc-700" />
+            <span className="text-zinc-500">
+            {book.categoryName ?? "Kategori"}
+            </span>
+            <ChevronRight size={12} className="text-zinc-700" />
+            <span className="text-[#C89B7B] font-medium truncate max-w-[160px] md:max-w-sm">
+            {book.title}
+            </span>
+        </nav>
+
+        {/* ── MAIN CONTENT ── */}
+        <div className="flex flex-col lg:flex-row gap-8 lg:gap-12 lg:items-start items-center">
+
+            {/* ════════════════════════════════
+                LEFT COLUMN — image + CTA
+            ════════════════════════════════ */}
+            <div className="w-full lg:w-auto shrink-0 flex flex-col items-center lg:items-start">
+            <div className={`sticky w-fit space-y-4 ${!isCustomer ? "top-28" : "top-6"}`}>
+
+                {/* ── Cover Image ── */}
+                <div
+                className={`
+                    w-[200px] h-[290px] sm:w-[220px] sm:h-[320px]
+                    relative rounded-xl overflow-hidden shadow-2xl border flex items-center justify-center
+                    ${hasImage ? "border-zinc-800 bg-[#0f0f0f]" : "border-dashed border-zinc-700 bg-[#111]"}
+                `}
+                >
+                {hasImage ? (
+                    <Image
+                    src={activeImage}
+                    alt={`Cover ${book.title}`}
+                    fill
+                    priority
+                    unoptimized
+                    className="object-cover"
+                    />
+                ) : (
+                    <div className="flex flex-col items-center justify-center gap-3 text-zinc-700">
+                    <BookIcon size={44} strokeWidth={1} />
+                    <span className="font-serif text-[10px] tracking-[0.25em] uppercase border border-zinc-800 px-3 py-1.5 rounded-md">
+                        No Cover
+                    </span>
+                    </div>
+                )}
+                </div>
+
+                {/* ── Thumbnails ── */}
+                {allImages.length > 1 && (
+                <div
+                    ref={carouselRef}
+                    className="flex gap-2 overflow-x-auto pb-1 snap-x snap-mandatory w-[200px] sm:w-[220px]"
+                    style={{ scrollbarWidth: "none" }}
+                >
+                    {allImages.map((img) => (
+                    <button
+                        key={img.id}
+                        onClick={() => setActiveImage(img.url)}
+                        className={`relative w-[52px] h-[72px] shrink-0 rounded-lg overflow-hidden border-2 transition-all snap-center ${
+                        activeImage === img.url
+                            ? "border-[#C89B7B]"
+                            : "border-zinc-800 opacity-50 hover:opacity-90 hover:border-zinc-600"
+                        }`}
+                    >
+                        <Image
+                        src={img.url}
+                        alt=""
+                        fill
+                        unoptimized
+                        className="object-cover"
+                        />
+                    </button>
+                    ))}
+                </div>
+                )}
+
+                {/* ── CTA Buttons (Gramedia: below image, full width of image column) ── */}
+                <div className="w-[200px] sm:w-[220px] flex flex-col gap-2.5 pt-1">
+                {isCustomer ? (
+                    <button className="w-full flex items-center justify-center gap-2 bg-[#C89B7B] text-black font-bold text-sm py-3 rounded-xl hover:bg-[#d4aa8d] active:scale-[0.98] transition-all duration-200 shadow-lg shadow-[#C89B7B]/25">
+                    <BookOpen size={16} />
+                    Pinjam Buku Ini
+                    </button>
+                ) : (
+                    <Link
+                    href="/login"
+                    className="w-full flex items-center justify-center gap-2 bg-[#C89B7B] text-black font-bold text-sm py-3 rounded-xl hover:bg-[#d4aa8d] active:scale-[0.98] transition-all duration-200 shadow-lg shadow-[#C89B7B]/25"
+                    >
+                    <BookOpen size={16} />
+                    Login untuk Pinjam
+                    </Link>
+                )}
+
+                {/* Secondary row: favorite + share */}
+                <div className="flex gap-2">
+                    <button
+                    onClick={() => setIsFavorite(!isFavorite)}
+                    className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl border text-xs font-semibold transition-all duration-200 ${
+                        isFavorite
+                        ? "border-red-500 bg-red-500/10 text-red-400"
+                        : "border-zinc-700 bg-zinc-900 text-zinc-400 hover:border-red-500/60 hover:text-red-400"
+                    }`}
+                    >
+                    <Heart
+                        size={14}
+                        className={isFavorite ? "fill-red-500 text-red-500" : ""}
+                    />
+                    Favorit
+                    </button>
+                    <button className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-zinc-700 bg-zinc-900 text-zinc-400 hover:border-[#C89B7B]/60 hover:text-[#C89B7B] text-xs font-semibold transition-all duration-200">
+                    <Share2 size={14} />
+                    Bagikan
+                    </button>
+                </div>
+                </div>
+            </div>
+            </div>
+
+            {/* ════════════════════════════════
+                RIGHT COLUMN — info
+            ════════════════════════════════ */}
+            <div className="flex-1 min-w-0 flex flex-col gap-8">
+
+            {/* ── Title block ── */}
+            <div>
+                {/* Author */}
+                <Link
+                href="#"
+                className="inline-flex items-center gap-1.5 text-[#C89B7B] text-sm font-semibold tracking-wide hover:underline mb-2"
+                >
+                <Bookmark size={13} />
+                {authorName}
+                </Link>
+
+                {/* Title */}
+                <h1 className="font-serif text-3xl md:text-4xl font-bold text-white leading-tight mb-3">
+                {book.title}
+                </h1>
+
+                {/* Category badge */}
+                <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs bg-zinc-900 border border-zinc-800 text-zinc-400 px-3 py-1.5 rounded-full">
+                    <BookIcon size={12} className="text-[#C89B7B]" />
+                    Buku Fisik
+                </span>
+                {book.categoryName && (
+                    <span className="inline-flex items-center gap-1.5 text-xs bg-zinc-900 border border-zinc-800 text-zinc-400 px-3 py-1.5 rounded-full">
+                    {book.categoryName}
+                    </span>
+                )}
+                </div>
+            </div>
+
+            {/* ── Divider ── */}
+            <div className="h-px bg-zinc-800/60" />
+
+            {/* ── Synopsis ── */}
+            <div>
+                <h2 className="flex items-center gap-2 text-sm font-bold text-white uppercase tracking-widest mb-4">
+                <Info size={15} className="text-[#C89B7B]" />
+                Deskripsi Buku
+                </h2>
+
+                <div className="relative">
+                <p
+                    className={`text-zinc-300 text-sm leading-relaxed whitespace-pre-line text-justify ${
+                    !isExpanded ? "line-clamp-5" : ""
+                    }`}
+                >
+                    {book.synopsis ?? "Sinopsis tidak tersedia untuk buku ini."}
+                </p>
+
+                {!isExpanded && book.synopsis?.length > 250 && (
+                    <div className="absolute bottom-0 left-0 w-full h-10 bg-gradient-to-t from-[#0a0a0a] to-transparent pointer-events-none" />
+                )}
+                </div>
+
+                {book.synopsis?.length > 250 && (
+                <button
+                    onClick={() => setIsExpanded(!isExpanded)}
+                    className="mt-3 flex items-center gap-1 text-xs text-[#C89B7B] font-semibold hover:underline"
+                >
+                    {isExpanded ? (
+                    <>
+                        <ChevronUp size={14} /> Tampilkan Lebih Sedikit
+                    </>
+                    ) : (
+                    <>
+                        <ChevronDown size={14} /> Baca Selengkapnya
+                    </>
+                    )}
+                </button>
+                )}
+            </div>
+
+            {/* ── Divider ── */}
+            <div className="h-px bg-zinc-800/60" />
+
+            {/* ── Specs grid ── */}
+            <div>
+                <h2 className="flex items-center gap-2 text-sm font-bold text-white uppercase tracking-widest mb-5">
+                <List size={15} className="text-[#C89B7B]" />
+                Detail Spesifikasi
+                </h2>
+
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-5">
+                {specs.map(({ icon, label, value }) => (
+                    <div key={label} className="flex flex-col gap-1">
+                    <span className="flex items-center gap-1 text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
+                        {icon}
+                        {label}
+                    </span>
+                    <span className="text-sm text-white font-medium capitalize">
+                        {value ?? "—"}
+                    </span>
+                    </div>
+                ))}
+                </div>
+            </div>
+            </div>
+        </div>
+        </div>
+    );
+    }

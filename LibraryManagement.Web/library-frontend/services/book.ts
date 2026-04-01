@@ -3,8 +3,20 @@ import { API_BASE_URL } from "./base";
 
 const URL = `${API_BASE_URL}/book`; // http://localhost:5082/api/book
 
+// --- HELPER UNTUK MENGAMBIL HEADER BESERTA TOKEN ---
+// Fungsi ini akan mengambil token dari LocalStorage jika user sedang login
+const getAuthHeaders = (): HeadersInit => {
+  const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+  const headers: HeadersInit = {};
+  
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+  
+  return headers;
+};
+
 export const getBooks = async (params?: BookParams): Promise<PagedResult<Book>> => {
-  // Convert object params ke Query String (misal: ?pageNumber=1&search=Harry)
   const query = new URLSearchParams();
   
   if (params) {
@@ -14,7 +26,6 @@ export const getBooks = async (params?: BookParams): Promise<PagedResult<Book>> 
     if (params.pageNumber) query.append("PageNumber", params.pageNumber.toString());
     if (params.pageSize) query.append("PageSize", params.pageSize.toString());
     
-    // --- TAMBAHAN BARU: Tangkap array dari filter ---
     if (params.categories && params.categories.length > 0) {
       params.categories.forEach(cat => query.append("Categories", cat));
     }
@@ -23,10 +34,16 @@ export const getBooks = async (params?: BookParams): Promise<PagedResult<Book>> 
     }
   }
 
-  const finalUrl = `${API_BASE_URL}/book?${query.toString()}`;
+  // FIX: Gunakan variabel finalUrl yang sudah dibuat agar tidak redundan
+  const finalUrl = `${URL}?${query.toString()}`;
   console.log("🔥 URL YANG DIKIRIM KE BACKEND:", finalUrl);
 
-  const res = await fetch(`${API_BASE_URL}/book?${query.toString()}`, { cache: "no-store" });
+  const res = await fetch(finalUrl, { 
+    cache: "no-store",
+    // Opsional: Jika endpoint getBooks butuh login, buka komen di bawah ini
+    // headers: getAuthHeaders() 
+  });
+  
   if (!res.ok) throw new Error("Gagal fetch books");
   return res.json();
 };
@@ -38,19 +55,33 @@ export const getBookById = async (id: number): Promise<Book> => {
 };
 
 export const createBook = async (data: FormData) => {
-  const res = await fetch(URL, { method: "POST", body: data });
+  const res = await fetch(URL, { 
+    method: "POST", 
+    body: data,
+    headers: getAuthHeaders() // <-- SISIPKAN TOKEN DI SINI
+  });
+  
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 };
 
 export const updateBook = async (id: number, data: FormData) => {
-  const res = await fetch(`${URL}/${id}`, { method: "PUT", body: data });
+  const res = await fetch(`${URL}/${id}`, { 
+    method: "PUT", 
+    body: data,
+    headers: getAuthHeaders() // <-- SISIPKAN TOKEN DI SINI
+  });
+  
   if (!res.ok) throw new Error(await res.text());
   return true;
 };
 
 export const deleteBook = async (id: number) => {
-  const res = await fetch(`${URL}/${id}`, { method: "DELETE" });
+  const res = await fetch(`${URL}/${id}`, { 
+    method: "DELETE",
+    headers: getAuthHeaders() // <-- SISIPKAN TOKEN DI SINI
+  });
+  
   if (!res.ok) throw new Error("Gagal delete book");
   return true;
 };

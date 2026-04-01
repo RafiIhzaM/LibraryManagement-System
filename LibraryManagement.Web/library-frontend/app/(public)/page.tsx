@@ -2,8 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
-import Link from "next/link";
-import { Search, ShoppingBag, User, Heart, Map, Phone, Mail, Instagram, ChevronDown, MessageCircle } from "lucide-react";
+import { Heart, Map, Phone, Mail, Instagram, MessageCircle } from "lucide-react";
 import { API_BASE_URL } from "@/services/base";
 
 interface DailyBook {
@@ -14,21 +13,12 @@ interface DailyBook {
 }
 
 export default function LandingPage() {
-  const [isScrolled, setIsScrolled] = useState(false);
-  // State untuk menyimpan buku dari backend
   const [featuredBooks, setFeaturedBooks] = useState<DailyBook[]>([]);
   const [isLoadingBooks, setIsLoadingBooks] = useState(true);
 
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 50);
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  useEffect(() => {
     const fetchDailyBooks = async () => {
       try {
-        // Ganti URL ini sesuai dengan port .NET Anda (misal 5001 atau 7000)
         const response = await fetch(`${API_BASE_URL}/book/daily-picks`);
         if (response.ok) {
           const data = await response.json();
@@ -47,7 +37,6 @@ export default function LandingPage() {
   const accentColor = "text-[#C89B7B]";
   const bgAccentColor = "bg-[#C89B7B]";
 
-  // Data Kategori sesuai gambar Anda
   const kategoriBuku = [
     { id: 1, title: "Agama & Spiritual", img: "/images/islamic-book.png" },
     { id: 2, title: "Sains & Pengetahuan", img: "/images/science-book.png" },
@@ -61,69 +50,6 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-[#0a0a0a] text-gray-200 font-sans">
-      
-      {/* --- NAVBAR --- */}
-      <nav className={`fixed w-full z-50 transition-all duration-300 ${isScrolled ? "bg-[#0a0a0a]/95 backdrop-blur-md shadow-lg py-4 border-b border-zinc-800" : "bg-transparent py-6"}`}>
-        <div className="container mx-auto px-6 md:px-12 flex justify-between items-center">
-         <Link href="/" className="flex items-center gap-3 text-xl md:text-2xl font-serif font-bold text-white tracking-wide group">
-            
-            {/* Logo Image */}
-            <Image 
-              src="/images/logo.png" 
-              alt="Logo Griya Literasi Kemirahan" 
-              width={125}  // Sesuaikan lebar logo (dalam pixel)
-              height={125} // Sesuaikan tinggi logo (dalam pixel)
-              className="object-contain group-hover:scale-110 transition duration-300" 
-            />
-            
-            {/* Teks Nama */}
-            <span>Griya Literasi Kemirahan</span>
-            
-          </Link>
-          
-          <div className="hidden md:flex space-x-8 text-sm uppercase tracking-widest font-medium items-center">
-            <Link href="#home" className="hover:text-[#C89B7B] transition">Home</Link>
-            <Link href="#tentang" className="hover:text-[#C89B7B] transition">Tentang Kami</Link>
-            
-            {/* --- DROPDOWN KOLEKSI --- */}
-            <div className="relative group">
-              <Link href="#koleksi" className="flex items-center gap-1 hover:text-[#C89B7B] transition py-2">
-                Koleksi <ChevronDown size={14} className="transition duration-300 group-hover:rotate-180" />
-              </Link>
-              
-              {/* Isi Dropdown (Invisible Box Bridge) */}
-              <div className="absolute left-0 top-full pt-2 w-48 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-50">
-                <div className="bg-[#161616] border border-zinc-800 rounded-xl shadow-2xl py-2 flex flex-col capitalize tracking-normal">
-                  
-                  {/* Link ke halaman Katalog */}
-                  <Link href="/koleksi" className="px-4 py-2.5 text-sm text-zinc-300 hover:text-white hover:bg-zinc-800 hover:pl-6 transition-all duration-300 flex items-center gap-2">
-                    Semua Koleksi
-                  </Link>
-
-                  {/* Anda bisa menambahkan kategori lain di bawah sini nanti */}
-                  <Link href="/koleksi?kategori=novel" className="px-4 py-2.5 text-sm text-zinc-300 hover:text-white hover:bg-zinc-800 hover:pl-6 transition-all duration-300 flex items-center gap-2">
-                    Novel Fiksi
-                  </Link>
-                  <Link href="/koleksi?kategori=sains" className="px-4 py-2.5 text-sm text-zinc-300 hover:text-white hover:bg-zinc-800 hover:pl-6 transition-all duration-300 flex items-center gap-2">
-                    Sains & Teknologi
-                  </Link>
-                  
-                </div>
-              </div>
-            </div>
-
-            <Link href="#buku" className="hover:text-[#C89B7B] transition">Buku</Link>
-          </div>
-
-          <div className="flex space-x-5 items-center">
-            <button className="hover:text-[#C89B7B] transition"><Search size={20} /></button>
-            <button className="hover:text-[#C89B7B] transition"><ShoppingBag size={20} /></button>
-            <Link href="/login" className="hover:text-[#C89B7B] transition">
-              <User size={20} />
-            </Link>
-          </div>
-        </div>
-      </nav>
 
       {/* --- HERO SECTION --- */}
       <section id="home" className="relative h-screen flex items-center justify-start overflow-hidden">
@@ -322,21 +248,6 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
-
-      {/* --- FOOTER --- */}
-      <footer className={`${bgAccentColor} text-black py-12 mt-10`}>
-        <div className="container mx-auto px-6 text-center space-y-6">
-          <div className="flex flex-wrap justify-center gap-6 text-sm font-bold uppercase tracking-wider">
-            <Link href="#home" className="hover:text-white transition">Home</Link>
-            <Link href="#tentang" className="hover:text-white transition">Tentang Kami</Link>
-            <Link href="#buku" className="hover:text-white transition">Daftar Buku</Link>
-            <Link href="#kontak" className="hover:text-white transition">Kontak Kami</Link>
-          </div>
-          <p className="font-semibold text-sm text-black/80">
-            Created by @griyaliterasikemirahan. | © 2026.
-          </p>
-        </div>
-      </footer>
 
     </div>
   );

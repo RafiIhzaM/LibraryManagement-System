@@ -111,7 +111,6 @@ if (app.Environment.IsDevelopment())
 
 // app.UseHttpsRedirection();
 
-// URUTAN INI SANGAT PENTING: Authentication HARUS di atas Authorization
 app.UseAuthentication();
 app.UseAuthorization();
 

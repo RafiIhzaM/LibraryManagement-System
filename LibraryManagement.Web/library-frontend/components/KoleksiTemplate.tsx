@@ -9,11 +9,15 @@ import { getBooks } from "@/services/book";
 import { getAllCategories } from "@/services/categories"; // Sesuaikan path jika berbeda
 import { getAllGenre } from "@/services/genre";
 import { Book, PagedResult, OptionItem } from "@/types"; 
+import { API_BASE_URL } from "@/services/base";
+
+interface KoleksiTemplateProps {
+  isCustomer?: boolean; // Untuk membedakan tombol aksi
+}
 
 // HAPUS Data Statis listKategori dan listGenre di sini!
 
-export default function KoleksiBukuPage() {
-  const [books, setBooks] = useState<Book[]>([]);
+export default function KoleksiTemplate({ isCustomer = false }: KoleksiTemplateProps) {  const [books, setBooks] = useState<Book[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isFetchingMore, setIsFetchingMore] = useState(false); 
   
@@ -31,6 +35,12 @@ export default function KoleksiBukuPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
+
+  const getFullImageUrl = (urlPath: string) => {
+    if (!urlPath) return "";
+    if (urlPath.startsWith("http")) return urlPath;
+    return `${API_BASE_URL}${urlPath}`;
+  };
 
   // 3. FETCH DATA FILTER DARI BACKEND SAAT HALAMAN DIMUAT
   useEffect(() => {
@@ -264,16 +274,18 @@ export default function KoleksiBukuPage() {
             ) : (
               <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6">
                 {books.map((book) => (
-                  <Link href={`/koleksi/${book.id}`} key={book.id} className="group">
+                  <Link href={isCustomer ? `/customer/koleksi/${book.id}` : `/koleksi/${book.id}`} key={book.id} className="group">
                     <div className="bg-[#111111] rounded-2xl p-4 border border-zinc-800 hover:border-[#C89B7B] transition duration-300 h-full flex flex-col">
                       
                       <div className="relative w-full aspect-[2/3] rounded-lg overflow-hidden mb-4 bg-zinc-900 border border-zinc-800">
+                        
+                        {/* UPDATE 2: Tambahkan API_BASE_URL agar gambar dari backend .NET terbaca */}
                         <Image 
-                          src={book.mainCoverUrl || "/images/booknotfound.jpg"} 
-                          alt={book.title}
+                          src={book.mainCoverUrl ? getFullImageUrl(book.mainCoverUrl) : "/images/booknotfound.jpg"} 
+                          alt={book.title || "Cover Buku"}
                           fill
                           unoptimized
-                          className={`object-cover transition duration-500 group-hover:scale-105 ${!book.mainCoverUrl ? 'opacity-60 p-4 object-contain' : ''}`}
+                          className="object-cover transition duration-500 group-hover:scale-105"
                         />
                       </div>
 
