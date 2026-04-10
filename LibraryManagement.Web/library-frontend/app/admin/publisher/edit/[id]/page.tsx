@@ -37,11 +37,11 @@ export default function EditPublisherPage({ params }: { params: Promise<{ id: st
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-      <PublisherForm 
-        onSubmit={handleUpdate} // Form component sudah kirim FormData (dari perubahan sebelumnya)
-        initialData={initialData} 
-        isEdit={true} 
+    <div className="flex items-center justify-center py-8">
+      <PublisherForm
+        onSubmit={handleUpdate}
+        initialData={initialData}
+        isEdit={true}
       />
     </div>
   );

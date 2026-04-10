@@ -91,7 +91,7 @@ export default function CustomerSidebar() {
           {!isCollapsed && <span className="whitespace-nowrap">Buku Favorit</span>}
         </Link>
         <Link 
-          href="/customer/history" 
+          href="/customer/buku-saya" 
           title="Riwayat Pinjam"
           className={`flex items-center gap-3 py-3 rounded-xl transition ${isCollapsed ? "justify-center px-0" : "px-4"} ${pathname === '/customer/history' ? 'bg-[#C89B7B] text-black font-semibold' : 'hover:bg-zinc-800 text-zinc-300 hover:text-white'}`}
         >

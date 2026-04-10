@@ -24,6 +24,7 @@ public partial class LibraryDbContext : DbContext
     public virtual DbSet<Publisher> Publishers { get; set; }
 
     public virtual DbSet<User> Users { get; set; }
+    public DbSet<Loan> Loans { get; set; }
 
     //protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     //    => optionsBuilder.UseNpgsql("Host=localhost;Database=LibraryDB;Username=postgres;Password=.");
@@ -75,6 +76,13 @@ public partial class LibraryDbContext : DbContext
             entity.Property(e => e.Title)
                 .HasMaxLength(255)
                 .HasColumnName("title");
+            entity.Property(e => e.TotalStock)
+                .HasDefaultValue(0)
+                .HasColumnName("total_stock");
+
+            entity.Property(e => e.AvailableStock)
+                .HasDefaultValue(0)
+                .HasColumnName("available_stock");
 
             entity.HasOne(d => d.Category).WithMany(p => p.Books)
                 .HasForeignKey(d => d.CategoryId)
@@ -222,7 +230,74 @@ public partial class LibraryDbContext : DbContext
                 .HasDefaultValueSql("CURRENT_TIMESTAMP")
                 .HasColumnType("timestamp without time zone")
                 .HasColumnName("created_at");
+
+            entity.Property(e => e.Status)
+                .HasMaxLength(20)
+                .HasDefaultValueSql("'Active'::character varying")
+                .HasColumnName("status");
+
+            entity.Property(e => e.PhoneNumber)
+                .HasMaxLength(20)
+                .HasColumnName("phone_number");
         });
+
+        modelBuilder.Entity<Loan>(entity =>
+        {
+            // Nama tabel dan Primary Key
+            entity.HasKey(e => e.Id).HasName("loans_pkey");
+            entity.ToTable("loans");
+
+            // Mapping nama kolom agar sesuai dengan PostgreSQL (snake_case)
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.UserId).HasColumnName("user_id");
+            entity.Property(e => e.BookId).HasColumnName("book_id");
+
+            entity.Property(e => e.BorrowDate)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp with time zone")
+                .HasColumnName("borrow_date");
+
+            entity.Property(e => e.DueDate)
+                .HasColumnType("timestamp with time zone")
+                .HasColumnName("due_date");
+
+            entity.Property(e => e.ReturnDate)
+                .HasColumnType("timestamp with time zone")
+                .HasColumnName("return_date");
+
+            entity.Property(e => e.Status)
+                .HasMaxLength(50)
+                .HasDefaultValueSql("'Active'::character varying")
+                .HasColumnName("status");
+
+            // Relasi User -> Loan (1 to Many)
+            entity.HasOne(d => d.User)
+                .WithMany(p => p.Loans)
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_loan_user");
+
+            // Relasi Book -> Loan (1 to Many)
+            entity.HasOne(d => d.Book)
+                .WithMany(p => p.Loans)
+                .HasForeignKey(d => d.BookId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_loan_book");
+        });
+
+        // Relasi User -> Loan (1 to Many)
+        modelBuilder.Entity<Loan>()
+            .HasOne(l => l.User)
+            .WithMany(u => u.Loans)
+            .HasForeignKey(l => l.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Relasi Book -> Loan (1 to Many)
+        modelBuilder.Entity<Loan>()
+            .HasOne(l => l.Book)
+            .WithMany(b => b.Loans)
+            .HasForeignKey(l => l.BookId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         OnModelCreatingPartial(modelBuilder);
     }

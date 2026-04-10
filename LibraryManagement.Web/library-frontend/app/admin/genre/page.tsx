@@ -3,14 +3,13 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Plus, Pencil, Trash2 } from "lucide-react";
-import { getAllGenre, deleteGenre} from "@/services/genre";
-import { OptionItem} from "@/types/index";
+import { getAllGenre, deleteGenre } from "@/services/genre";
+import { OptionItem } from "@/types/index";
 
 export default function GenreListPage() {
   const [genre, setGenre] = useState<OptionItem[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Fungsi load data
   const loadData = async () => {
     try {
       const data = await getAllGenre();
@@ -24,58 +23,55 @@ export default function GenreListPage() {
 
   useEffect(() => { loadData(); }, []);
 
-  // Fungsi Delete
   const handleDelete = async (id: number) => {
-    if (confirm("Are you sure you want to delete this Genre?")) {
+    if (confirm("Yakin ingin menghapus Genre ini?")) {
       try {
         await deleteGenre(id);
-        alert("Genre deleted!");
-        loadData(); // Refresh table
+        alert("Genre berhasil dihapus!");
+        loadData();
       } catch (error) {
-        alert("Failed to delete genre.");
+        alert("Gagal menghapus genre.");
       }
     }
   };
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div>
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold text-gray-800">Genre</h1>
-        <Link 
-          href="/admin/genre/create" 
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-blue-700"
+        <h1 className="text-3xl font-bold font-serif text-[#C89B7B]">Kelola Genre</h1>
+        <Link
+          href="/admin/genre/create"
+          className="bg-[#C89B7B] text-black px-4 py-2 rounded-xl flex items-center gap-2 hover:bg-white font-semibold transition"
         >
-          <Plus size={20} /> Add Genre
+          <Plus size={20} /> Tambah Genre
         </Link>
       </div>
 
       {loading ? (
-        <p>Loading...</p>
+        <p className="text-center py-10 text-zinc-500">Memuat data...</p>
       ) : (
-        <div className="bg-white shadow-sm border rounded-lg overflow-hidden">
+        <div className="bg-[#111111] border border-zinc-800 rounded-2xl overflow-hidden max-w-3xl">
           <table className="w-full text-left">
-            <thead className="bg-gray-50 border-b">
+            <thead className="bg-zinc-900 border-b border-zinc-800">
               <tr>
-                <th className="p-4 font-medium text-gray-600">Name</th>
-                <th className="p-4 font-medium text-gray-600 text-right">Actions</th>
+                <th className="p-4 text-zinc-400 font-semibold">Nama Genre</th>
+                <th className="p-4 text-zinc-400 font-semibold text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
-              {genre.map((pub) => (
-                <tr key={pub.id} className="hover:bg-gray-50">
-                  <td className="p-4 text-gray-900 font-medium">{pub.name}</td>
+            <tbody>
+              {genre.map((g) => (
+                <tr key={g.id} className="border-b border-zinc-800 hover:bg-zinc-900/50 transition">
+                  <td className="p-4 text-white font-medium">{g.name}</td>
                   <td className="p-4 flex justify-end gap-2">
-                    {/* Tombol Edit */}
-                    <Link 
-                      href={`/admin/genre/edit/${pub.id}`} 
-                      className="bg-yellow-100 p-2 rounded text-yellow-600 hover:bg-yellow-200"
+                    <Link
+                      href={`/admin/genre/edit/${g.id}`}
+                      className="p-2 text-yellow-400 bg-yellow-500/10 rounded-lg hover:bg-yellow-500/20 transition"
                     >
                       <Pencil size={16} />
                     </Link>
-                    {/* Tombol Delete */}
-                    <button 
-                      onClick={() => handleDelete(pub.id)} 
-                      className="bg-red-100 p-2 rounded text-red-600 hover:bg-red-200"
+                    <button
+                      onClick={() => handleDelete(g.id)}
+                      className="p-2 text-red-400 bg-red-500/10 rounded-lg hover:bg-red-500/20 transition"
                     >
                       <Trash2 size={16} />
                     </button>
@@ -84,8 +80,8 @@ export default function GenreListPage() {
               ))}
               {genre.length === 0 && (
                 <tr>
-                  <td colSpan={3} className="p-4 text-center text-gray-500">
-                    No publishers found.
+                  <td colSpan={2} className="p-4 text-center text-zinc-500">
+                    Belum ada genre.
                   </td>
                 </tr>
               )}

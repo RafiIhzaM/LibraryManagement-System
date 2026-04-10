@@ -44,13 +44,23 @@ export const getBooks = async (params?: BookParams): Promise<PagedResult<Book>> 
     // headers: getAuthHeaders() 
   });
   
-  if (!res.ok) throw new Error("Gagal fetch books");
+  if (!res.ok) {
+    // Ambil pesan error asli dari backend
+    const errText = await res.text();
+    console.error("Backend Error:", errText); 
+    throw new Error(`Gagal fetch books: ${res.status}`);
+  }
   return res.json();
 };
 
 export const getBookById = async (id: number): Promise<Book> => {
   const res = await fetch(`${URL}/${id}`, { cache: "no-store" });
-  if (!res.ok) throw new Error("Gagal fetch detail book");
+  if (!res.ok) {
+    // Ambil pesan error asli dari backend
+    const errText = await res.text();
+    console.error("Backend Error:", errText); 
+    throw new Error(`Gagal fetch books: ${res.status}`);
+  }
   return res.json();
 };
 

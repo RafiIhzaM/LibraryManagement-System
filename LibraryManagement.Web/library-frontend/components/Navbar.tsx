@@ -12,7 +12,7 @@ export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   
   // State untuk Login
-  const [userData, setUserData] = useState<{name: string, email: string} | null>(null);
+  const [userData, setUserData] = useState<{name: string, email: string, role: string} | null>(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   useEffect(() => {
@@ -24,9 +24,10 @@ export default function Navbar() {
     const token = localStorage.getItem("token");
     const name = localStorage.getItem("userName");
     const email = localStorage.getItem("userEmail");
+    const role = localStorage.getItem("userRole");
 
     if (token && name) {
-      setUserData({ name: name, email: email || "" });
+      setUserData({ name: name, email: email || "", role: role || "Member" });
     }
 
     return () => window.removeEventListener("scroll", handleScroll);
@@ -36,6 +37,7 @@ export default function Navbar() {
     localStorage.removeItem("token");
     localStorage.removeItem("userName");
     localStorage.removeItem("userEmail");
+    const role = localStorage.getItem("userRole");
     document.cookie = "token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
     
     setUserData(null);
@@ -118,15 +120,21 @@ export default function Navbar() {
                     </div>
                     
                     {/* FIX 4: Menu Dashboard dipindah ke dalam sini */}
-                    <Link href="/customer/dashboard" className="flex items-center gap-3 px-4 py-2.5 text-sm text-zinc-300 hover:text-white hover:bg-zinc-800 transition text-left group">
+                    <Link 
+                      href={userData.role === "Admin" ? "/admin/peminjaman" : "/customer/dashboard"} 
+                      className="flex items-center gap-3 px-4 py-2.5 text-sm text-zinc-300 hover:text-white hover:bg-zinc-800 transition text-left group"
+                    >
                       <LayoutDashboard size={16} className="text-zinc-500 group-hover:text-white transition" /> 
-                      Dashboard Saya
+                      {userData.role === "Admin" ? "Ruang Admin" : "Dashboard Saya"}
                     </Link>
 
-                    <button className="flex items-center gap-3 px-4 py-2.5 text-sm text-zinc-300 hover:text-white hover:bg-zinc-800 transition text-left group">
-                      <Settings size={16} className="text-zinc-500 group-hover:text-white transition" /> 
+                    <Link
+                      href={userData.role === "Admin" ? "/admin/profile" : "/customer/profile"}
+                      className="flex items-center gap-3 px-4 py-2.5 text-sm text-zinc-300 hover:text-white hover:bg-zinc-800 transition text-left group"
+                    >
+                      <Settings size={16} className="text-zinc-500 group-hover:text-white transition" />
                       Pengaturan Akun
-                    </button>
+                    </Link>
                     
                     <button onClick={handleLogout} className="flex items-center gap-3 px-4 py-2.5 text-sm text-red-400 hover:text-red-300 hover:bg-zinc-800 transition text-left group">
                       <LogOut size={16} className="group-hover:text-red-300 transition" /> 

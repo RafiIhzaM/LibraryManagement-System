@@ -1,39 +1,8 @@
-"use client";
-
-import { useState, useEffect } from "react";
 import Image from "next/image";
-import { Heart, Map, Phone, Mail, Instagram, MessageCircle } from "lucide-react";
-import { API_BASE_URL } from "@/services/base";
-
-interface DailyBook {
-  id: number;
-  title: string;
-  author: string;
-  image?: string;
-}
+import { Map, Phone, Mail, Instagram, MessageCircle } from "lucide-react";
+import FeaturedBooks from "@/components/FeaturedBooks";
 
 export default function LandingPage() {
-  const [featuredBooks, setFeaturedBooks] = useState<DailyBook[]>([]);
-  const [isLoadingBooks, setIsLoadingBooks] = useState(true);
-
-  useEffect(() => {
-    const fetchDailyBooks = async () => {
-      try {
-        const response = await fetch(`${API_BASE_URL}/book/daily-picks`);
-        if (response.ok) {
-          const data = await response.json();
-          setFeaturedBooks(data);
-        }
-      } catch (error) {
-        console.error("Gagal mengambil buku pilihan harian:", error);
-      } finally {
-        setIsLoadingBooks(false);
-      }
-    };
-
-    fetchDailyBooks();
-  }, []);
-
   const accentColor = "text-[#C89B7B]";
   const bgAccentColor = "bg-[#C89B7B]";
 
@@ -53,22 +22,18 @@ export default function LandingPage() {
 
       {/* --- HERO SECTION --- */}
       <section id="home" className="relative h-screen flex items-center justify-start overflow-hidden">
-        
-        {/* Container Background: Diubah ke z-0 agar tidak tenggelam */}
         <div className="absolute inset-0 z-0">
-          <Image 
-            src="/images/hero-bg.jpg" 
-            alt="Perpustakaan Griya Literasi" 
-            fill 
+          <Image
+            src="/images/hero-bg.jpg"
+            alt="Perpustakaan Griya Literasi"
+            fill
             priority
             className="object-cover"
             quality={75}
           />
-          {/* Gradasi Gelap (Overlay) */}
           <div className="absolute inset-0 bg-gradient-to-r from-[#0a0a0a]/95 via-[#0a0a0a]/70 to-[#0a0a0a]/20"></div>
         </div>
 
-        {/* Container Konten/Teks: Diubah ke z-10 agar berada di atas gambar */}
         <div className="container mx-auto px-6 md:px-12 relative z-10 w-full md:w-2/3">
           <h1 className="text-4xl md:text-6xl font-serif font-bold text-white leading-tight mb-4">
             Satu Buku, <br />
@@ -87,11 +52,11 @@ export default function LandingPage() {
       <section id="tentang" className="py-24 container mx-auto px-6 md:px-12">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
           <div className="rounded-2xl overflow-hidden shadow-2xl relative h-[400px] border border-zinc-800">
-            <Image 
-                src="/images/tentang-kami.jpg" 
-                alt="Tentang Kami - Siluet Membaca" 
-                fill 
-                className="object-cover hover:scale-105 transition duration-700" 
+            <Image
+                src="/images/tentang-kami.jpg"
+                alt="Tentang Kami - Siluet Membaca"
+                fill
+                className="object-cover hover:scale-105 transition duration-700"
             />
           </div>
           <div className="space-y-6">
@@ -114,18 +79,17 @@ export default function LandingPage() {
             <h2 className={`text-3xl font-serif font-bold ${accentColor} mb-2`}>Koleksi Kami</h2>
             <p className="text-gray-500">Jelajahi berbagai kategori pilihan dari rak kami</p>
           </div>
-          
+
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
             {kategoriBuku.map((cat) => (
               <div key={cat.id} className="group cursor-pointer flex flex-col items-center">
                 <div className="relative w-full aspect-square md:aspect-[4/3] rounded-2xl overflow-hidden mb-4 border border-zinc-800 group-hover:border-[#C89B7B] transition duration-300 shadow-lg">
-                  <Image 
-                    src={cat.img} 
-                    alt={cat.title} 
-                    fill 
-                    className="object-cover group-hover:scale-110 transition duration-700" 
+                  <Image
+                    src={cat.img}
+                    alt={cat.title}
+                    fill
+                    className="object-cover group-hover:scale-110 transition duration-700"
                   />
-                  {/* Overlay tipis agar teks buku tidak terlalu menusuk mata, hilang saat di-hover */}
                   <div className="absolute inset-0 bg-black/40 group-hover:bg-transparent transition duration-500"></div>
                 </div>
                 <h4 className="text-center text-gray-300 font-semibold group-hover:text-[#C89B7B] transition tracking-wide">
@@ -144,55 +108,7 @@ export default function LandingPage() {
           <p className="text-gray-500">Koleksi terpopuler yang kami acak khusus untuk Anda hari ini</p>
         </div>
 
-        {isLoadingBooks ? (
-           // Tampilan Skeleton sederhana saat data masih di-fetch
-           <div className="flex justify-center text-[#C89B7B] font-serif">Mencari buku terbaik di rak...</div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
-            {featuredBooks.map((book) => (
-              <div key={book.id} className="bg-[#161616] p-6 rounded-2xl border border-gray-800 hover:border-[#C89B7B] transition duration-300 relative group flex flex-col items-center">
-                
-                {/* Tombol Favorit (Hati) */}
-                <button className="absolute top-6 right-6 text-gray-500 hover:text-red-500 transition z-20">
-                  <Heart size={24} />
-                </button>
-                
-                {/* --- CONTAINER GAMBAR BUKU --- */}
-                {/* Kita buat h-72 agar tingginya seragam, bg-zinc-900 untuk background dasar jika gambar object-contain */}
-                <div className="relative w-full h-72 mb-6 overflow-hidden rounded-lg bg-zinc-900 border border-zinc-800 p-2 shadow-xl">
-                  
-                  {book.image ? (
-                    // JIKA GAMBAR DITEMUKAN DI DB (.NET)
-                    <Image 
-                      src={`${API_BASE_URL}${book.image}`} // URL Backend Anda
-                      alt={book.title}
-                      fill
-                      className="object-contain p-2 z-10 group-hover:scale-105 transition duration-500" 
-                    />
-                  ) : (
-                    // JIKA GAMBAR TIDAK DITEMUKAN DI DB -> Gunakan FALLBACK local
-                    <Image 
-                      src="/images/booknotfound.jpg" // Mengambil dari public/images/ Next.js
-                      alt="Gambar buku tidak tersedia"
-                      fill
-                      className="object-contain p-2 z-10 group-hover:scale-105 transition duration-500 opacity-60" // Sedikit redup agar estetik
-                    />
-                  )}
-                </div>
-                
-                {/* Teks Judul & Author */}
-                <div className="text-center space-y-2 mt-auto">
-                  <h3 className="text-xl font-bold text-white group-hover:text-[#C89B7B] transition line-clamp-2">
-                    {book.title}
-                  </h3>
-                  <p className="text-gray-400 text-sm">
-                    by {book.author}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+        <FeaturedBooks />
       </section>
 
       {/* --- CONTACT SECTION --- */}
@@ -204,21 +120,19 @@ export default function LandingPage() {
           </div>
 
           <div className="bg-[#161616] border border-gray-800 rounded-3xl p-8 md:p-12 grid grid-cols-1 md:grid-cols-2 gap-12 items-center shadow-2xl">
-            {/* Map Placeholder */}
             <div className="bg-zinc-800 h-64 md:h-full min-h-[300px] rounded-2xl flex items-center justify-center relative overflow-hidden group border border-zinc-700">
                <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center z-10 group-hover:bg-black/60 transition cursor-pointer backdrop-blur-[2px]">
                   <Map size={48} className="text-white mb-3 drop-shadow-lg" />
                   <span className="text-white font-bold tracking-widest uppercase text-lg drop-shadow-md">Lihat Peta</span>
                </div>
-               <Image 
-                 src="/images/hero-bg.jpg" 
-                 fill 
-                 className="opacity-40 object-cover grayscale" 
+               <Image
+                 src="/images/hero-bg.jpg"
+                 fill
+                 className="opacity-40 object-cover grayscale"
                  alt="Map bg"
                />
             </div>
 
-            {/* Contact Icons */}
             <div className="grid grid-cols-2 gap-8 place-items-center">
                <a href="#" className="flex flex-col items-center gap-4 hover:text-[#C89B7B] transition group">
                   <div className="w-16 h-16 rounded-full bg-zinc-900 border border-gray-700 flex items-center justify-center group-hover:border-[#C89B7B] group-hover:shadow-[0_0_15px_rgba(200,155,123,0.3)] transition duration-300">

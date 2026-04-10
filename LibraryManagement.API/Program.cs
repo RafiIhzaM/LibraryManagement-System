@@ -1,14 +1,15 @@
+using Library.Core.Interfaces;
 using Library.Infrastructure.Models;
 using Library.Infrastructure.Repo;
 using Library.Infrastructure.Repo.Interfaces;
-using Microsoft.EntityFrameworkCore;
+using Library.Infrastructure.Repositories;
+using Library.Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using System.Text;
-using Library.Core.Interfaces;
-using Library.Infrastructure.Services;
-using Microsoft.AspNetCore.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -66,6 +67,7 @@ builder.Services.AddScoped<IAuthorRepo, AuthorRepo>();
 builder.Services.AddScoped<IGenreRepo, GenreRepo>();
 builder.Services.AddScoped<IUserRepo, UserRepo>();
 builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddScoped<ILoanRepo, LoanRepo>();
 
 // --- JWT DI SINI ---
 builder.Services.AddAuthentication(options =>

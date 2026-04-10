@@ -224,6 +224,8 @@ namespace LibraryManagement.API.Controllers
                     Edition = request.Edition,
                     CategoryId = request.CategoryId.Value,
                     PublisherId = request.PublisherId,
+                    TotalStock = 1,
+                    AvailableStock = 1
                 };
 
                 // 4. PANGGIL REPO

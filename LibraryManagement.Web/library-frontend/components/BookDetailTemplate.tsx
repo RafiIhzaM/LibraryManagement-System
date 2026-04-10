@@ -22,8 +22,10 @@
     ChevronUp,
     } from "lucide-react";
     import toast from "react-hot-toast";
+    import { Loader2 } from "lucide-react";
     import { API_BASE_URL } from "@/services/base";
     import { getBookById } from "@/services/book";
+    import { borrowBook } from "@/services/loan";
 
     interface BookDetailTemplateProps {
     bookId: string;
@@ -39,6 +41,7 @@
     const [isLoading, setIsLoading] = useState(true);
     const [activeImage, setActiveImage] = useState<string>("");
     const [isExpanded, setIsExpanded] = useState(false);
+    const [isBorrowing, setIsBorrowing] = useState(false);
     const [isFavorite, setIsFavorite] = useState(false);
 
     const carouselRef = useRef<HTMLDivElement>(null);
@@ -73,6 +76,26 @@
         }
     }, [bookId, router, isCustomer]);
 
+    const handleBorrow = async () => {
+        if (!book) return;
+        
+        setIsBorrowing(true);
+        try {
+            const response = await borrowBook(Number(bookId));
+            
+            // 1. Ubah pesan sukses agar lebih informatif
+            toast.success("Berhasil! Menunggu persetujuan Admin.");
+            
+            // 2. Ubah rute ke halaman riwayat pinjam, bukan dashboard
+            router.push("/customer/buku-saya"); 
+        
+        } catch (error: any) {
+            toast.error(error.message);
+        } finally {
+            setIsBorrowing(false);
+        }
+    };
+    
     if (isLoading) {
         return (
         <div
@@ -220,18 +243,25 @@
 
                 {/* ── CTA Buttons (Gramedia: below image, full width of image column) ── */}
                 <div className="w-[200px] sm:w-[220px] flex flex-col gap-2.5 pt-1">
-                {isCustomer ? (
-                    <button className="w-full flex items-center justify-center gap-2 bg-[#C89B7B] text-black font-bold text-sm py-3 rounded-xl hover:bg-[#d4aa8d] active:scale-[0.98] transition-all duration-200 shadow-lg shadow-[#C89B7B]/25">
-                    <BookOpen size={16} />
-                    Pinjam Buku Ini
-                    </button>
-                ) : (
-                    <Link
-                    href="/login"
-                    className="w-full flex items-center justify-center gap-2 bg-[#C89B7B] text-black font-bold text-sm py-3 rounded-xl hover:bg-[#d4aa8d] active:scale-[0.98] transition-all duration-200 shadow-lg shadow-[#C89B7B]/25"
+                    {isCustomer ? (
+                    <button 
+                    onClick={handleBorrow}
+                    disabled={isBorrowing}
+                    className="w-full flex items-center justify-center gap-2 bg-[#C89B7B] text-black font-bold text-sm md:text-base py-3 px-6 rounded-xl hover:bg-white hover:scale-[1.02] active:scale-95 transition-all duration-300 shadow-lg shadow-[#C89B7B]/20 disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:scale-100"
                     >
-                    <BookOpen size={16} />
-                    Login untuk Pinjam
+                    {isBorrowing ? (
+                        <>
+                        <Loader2 size={18} className="animate-spin" /> Sedang Memproses...
+                        </>
+                    ) : (
+                        <>
+                        <BookOpen size={18} /> Pinjam Buku Ini
+                        </>
+                    )}
+                    </button>
+                    ) : (
+                    <Link href="/login" className="w-full flex items-center justify-center gap-2 bg-zinc-800 text-white border border-zinc-700 font-bold text-sm md:text-base py-3 px-6 rounded-xl hover:bg-zinc-700 hover:border-zinc-500 transition-all duration-300">
+                    <BookOpen size={18} /> Login untuk Pinjam
                     </Link>
                 )}
 

@@ -1,0 +1,22 @@
+﻿namespace LibraryManagement.API.DTOs
+{
+    public class LoanResponse
+    {
+        public int LoanId { get; set; }
+        public int BookId { get; set; }
+        public string BookTitle { get; set; } = string.Empty;
+        public string BookCoverUrl { get; set; } = string.Empty;
+
+        public int UserId { get; set; }
+        public string UserName { get; set; } = string.Empty;
+
+        public DateTime BorrowDate { get; set; }
+        public DateTime DueDate { get; set; }
+        public DateTime? ReturnDate { get; set; }
+
+        public string Status { get; set; } = string.Empty; // Active, Returned, Overdue
+
+        // Pesan opsional untuk menampilkan info (misal: "Buku berhasil dipinjam!")
+        public string Message { get; set; } = string.Empty;
+    }
+}

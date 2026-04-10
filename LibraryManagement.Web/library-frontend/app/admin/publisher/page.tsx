@@ -9,7 +9,6 @@ export default function PublisherListPage() {
   const [publishers, setPublishers] = useState<Publisher[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Fungsi load data
   const loadData = async () => {
     try {
       const data = await getAllPublishers();
@@ -23,75 +22,72 @@ export default function PublisherListPage() {
 
   useEffect(() => { loadData(); }, []);
 
-  // Fungsi Delete
   const handleDelete = async (id: number) => {
-    if (confirm("Are you sure you want to delete this publisher?")) {
+    if (confirm("Yakin ingin menghapus penerbit ini?")) {
       try {
         await deletePublisher(id);
-        alert("Publisher deleted!");
-        loadData(); // Refresh table
+        alert("Penerbit berhasil dihapus!");
+        loadData();
       } catch (error) {
-        alert("Failed to delete publisher.");
+        alert("Gagal menghapus penerbit.");
       }
     }
   };
 
   return (
-    <div className="max-w-4xl mx-auto">
-        <div className="flex justify-between items-center mb-6">
-            <h1 className="text-3xl font-bold text-gray-800">Publishers</h1>
-            <Link 
-            href="/admin/publisher/create" 
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-blue-700"
-            >
-            <Plus size={20} /> Add Publisher
-            </Link>
-        </div>
+    <div>
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-3xl font-bold font-serif text-[#C89B7B]">Kelola Penerbit</h1>
+        <Link
+          href="/admin/publisher/create"
+          className="bg-[#C89B7B] text-black px-4 py-2 rounded-xl flex items-center gap-2 hover:bg-white font-semibold transition"
+        >
+          <Plus size={20} /> Tambah Penerbit
+        </Link>
+      </div>
 
-        {loading ? (
-            <p>Loading...</p>
-        ) : (
-            <div className="bg-white shadow-sm border rounded-lg overflow-hidden">
-            <table className="w-full text-left">
-                <thead className="bg-gray-50 border-b">
-                <tr>
-                    <th className="p-4 font-medium text-gray-600">Name</th>
-                    <th className="p-4 font-medium text-gray-600 text-right">Actions</th>
+      {loading ? (
+        <p className="text-center py-10 text-zinc-500">Memuat data...</p>
+      ) : (
+        <div className="bg-[#111111] border border-zinc-800 rounded-2xl overflow-hidden max-w-3xl">
+          <table className="w-full text-left">
+            <thead className="bg-zinc-900 border-b border-zinc-800">
+              <tr>
+                <th className="p-4 text-zinc-400 font-semibold">Nama Penerbit</th>
+                <th className="p-4 text-zinc-400 font-semibold text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {publishers.map((pub) => (
+                <tr key={pub.id} className="border-b border-zinc-800 hover:bg-zinc-900/50 transition">
+                  <td className="p-4 text-white font-medium">{pub.name}</td>
+                  <td className="p-4 flex justify-end gap-2">
+                    <Link
+                      href={`/admin/publisher/edit/${pub.id}`}
+                      className="p-2 text-yellow-400 bg-yellow-500/10 rounded-lg hover:bg-yellow-500/20 transition"
+                    >
+                      <Pencil size={16} />
+                    </Link>
+                    <button
+                      onClick={() => handleDelete(pub.id)}
+                      className="p-2 text-red-400 bg-red-500/10 rounded-lg hover:bg-red-500/20 transition"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </td>
                 </tr>
-                </thead>
-                <tbody className="divide-y">
-                {publishers.map((pub) => (
-                    <tr key={pub.id} className="hover:bg-gray-50">
-                    <td className="p-4 text-gray-900 font-medium">{pub.name}</td>
-                    <td className="p-4 flex justify-end gap-2">
-                        {/* Tombol Edit */}
-                        <Link 
-                        href={`/admin/publisher/edit/${pub.id}`} 
-                        className="bg-yellow-100 p-2 rounded text-yellow-600 hover:bg-yellow-200"
-                        >
-                        <Pencil size={16} />
-                        </Link>
-                        {/* Tombol Delete */}
-                        <button 
-                        onClick={() => handleDelete(pub.id)} 
-                        className="bg-red-100 p-2 rounded text-red-600 hover:bg-red-200"
-                        >
-                        <Trash2 size={16} />
-                        </button>
-                    </td>
-                    </tr>
-                ))}
-                {publishers.length === 0 && (
-                    <tr>
-                    <td colSpan={3} className="p-4 text-center text-gray-500">
-                        No publishers found.
-                    </td>
-                    </tr>
-                )}
-                </tbody>
-            </table>
-            </div>
-        )}
+              ))}
+              {publishers.length === 0 && (
+                <tr>
+                  <td colSpan={2} className="p-4 text-center text-zinc-500">
+                    Belum ada penerbit.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

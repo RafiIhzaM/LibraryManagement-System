@@ -215,3 +215,31 @@ TABLESPACE pg_default;
 
 ALTER TABLE IF EXISTS public.authors
     OWNER to postgres;
+
+ALTER TABLE IF EXISTS public.books
+ADD COLUMN total_stock integer NOT NULL DEFAULT 0,
+ADD COLUMN available_stock integer NOT NULL DEFAULT 0;
+
+-- Buat tabel utama untuk Transaksi Peminjaman (Loans)
+CREATE TABLE IF NOT EXISTS public.loans
+(
+    id SERIAL PRIMARY KEY, -- <-- INI SOLUSINYA, CUKUP PAKAI SERIAL
+    user_id integer NOT NULL,
+    book_id integer NOT NULL,
+    borrow_date timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+    due_date timestamp with time zone NOT NULL,
+    return_date timestamp with time zone,
+    status character varying(50) COLLATE pg_catalog."default" NOT NULL DEFAULT 'Active', 
+    
+    CONSTRAINT fk_loan_user FOREIGN KEY (user_id)
+        REFERENCES public.users (id) MATCH SIMPLE
+        ON UPDATE NO ACTION
+        ON DELETE CASCADE,
+    CONSTRAINT fk_loan_book FOREIGN KEY (book_id)
+        REFERENCES public.books (id) MATCH SIMPLE
+        ON UPDATE NO ACTION
+        ON DELETE RESTRICT
+)
+TABLESPACE pg_default;
+
+ALTER TABLE IF EXISTS public.loans OWNER to postgres;

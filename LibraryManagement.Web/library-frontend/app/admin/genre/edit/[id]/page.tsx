@@ -37,11 +37,11 @@ export default function EditGenrePage({ params }: { params: Promise<{ id: string
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-      <GenreForm 
-        onSubmit={handleUpdate} // Form component sudah kirim FormData
-        initialData={initialData} 
-        isEdit={true} 
+    <div className="flex items-center justify-center py-8">
+      <GenreForm
+        onSubmit={handleUpdate}
+        initialData={initialData}
+        isEdit={true}
       />
     </div>
   );

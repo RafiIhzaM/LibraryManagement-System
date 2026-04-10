@@ -121,12 +121,17 @@ export default function LoginPage() {
         localStorage.setItem("token", data.token);
         localStorage.setItem("userName", data.fullName);
         localStorage.setItem("userEmail", data.email);
+        localStorage.setItem("userRole", data.role);
         
         // TAMBAHAN: Simpan token ke Cookie agar bisa dibaca oleh Middleware!
         // Path=/ memastikan cookie ini bisa diakses di seluruh rute aplikasi
-        document.cookie = `token=${data.token}; path=/; max-age=3600`; // max-age=3600 berarti cookie valid 1 jam
+        document.cookie = `token=${data.token}; path=/; max-age=3600; Secure; SameSite=Lax`; // max-age=3600 berarti cookie valid 1 jam
         
-        router.push("/customer/dashboard")
+        if (data.role === "Admin") {
+          router.push("/admin/peminjaman"); // Arahkan Admin ke halamannya
+        } else {
+          router.push("/customer/dashboard"); // Arahkan Customer ke halamannya
+        }
 
       } else if (!isOtpStep) {
         // --- MINTA OTP REGISTER (Gunakan API_BASE_URL) ---

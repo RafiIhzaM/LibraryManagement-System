@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 
 namespace Library.Infrastructure.Models;
 
@@ -22,6 +23,8 @@ public partial class Book
     public int? PublisherId { get; set; }
 
     public DateTime? CreatedAt { get; set; }
+    public int TotalStock { get; set; } = 0;
+    public int AvailableStock { get; set; } = 0;
 
     public virtual ICollection<BookImage> BookImages { get; set; } = new List<BookImage>();
 
@@ -32,4 +35,7 @@ public partial class Book
     public virtual ICollection<Author> Authors { get; set; } = new List<Author>();
 
     public virtual ICollection<Genre> Genres { get; set; } = new List<Genre>();
+
+    [JsonIgnore]
+    public ICollection<Loan> Loans { get; set; } = new List<Loan>();
 }

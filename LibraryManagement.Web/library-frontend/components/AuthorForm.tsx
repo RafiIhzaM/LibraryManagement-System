@@ -3,30 +3,29 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Author } from "@/services/author"; // Import interface
+import { Author } from "@/services/author";
 
 interface AuthorFormProps {
-  initialData?: Author; // Gunakan interface Author
-  onSubmit: (data: FormData) => Promise<void>; // Submit terima FormData
+  initialData?: Author;
+  onSubmit: (data: FormData) => Promise<void>;
   isEdit?: boolean;
   isLoadingData?: boolean;
 }
 
-export default function AuthorForm({ 
-  initialData, 
-  onSubmit, 
-  isEdit = false, 
-  isLoadingData = false 
+export default function AuthorForm({
+  initialData,
+  onSubmit,
+  isEdit = false,
+  isLoadingData = false
 }: AuthorFormProps) {
-  
+
   const router = useRouter();
-  
-  // State Form
+
   const [name, setName] = useState("");
   const [nationality, setNationality] = useState("");
   const [profile, setProfile] = useState("");
-  const [imageFile, setImageFile] = useState<File | null>(null); // State Gambar
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null); // Preview Gambar
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -43,7 +42,7 @@ export default function AuthorForm({
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       setImageFile(file);
-      setPreviewUrl(URL.createObjectURL(file)); // Buat preview lokal
+      setPreviewUrl(URL.createObjectURL(file));
     }
   };
 
@@ -51,7 +50,6 @@ export default function AuthorForm({
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      // Bungkus ke FormData
       const formData = new FormData();
       formData.append("authorname", name);
       formData.append("nationality", nationality);
@@ -68,61 +66,60 @@ export default function AuthorForm({
     }
   };
 
-  if (isLoadingData) return <div>Loading form...</div>;
+  if (isLoadingData) return <div className="text-zinc-500 text-center py-10">Loading form...</div>;
 
   return (
-    <div className="bg-white p-8 rounded-xl shadow-md w-full max-w-2xl mx-auto">
-      <h2 className="text-2xl font-bold mb-6 text-gray-800">
-        {isEdit ? "Edit Author" : "Add Author"}
+    <div className="bg-[#111111] border border-zinc-800 p-8 rounded-2xl w-full max-w-2xl mx-auto">
+      <h2 className="text-2xl font-bold mb-6 font-serif text-[#C89B7B]">
+        {isEdit ? "Edit Penulis" : "Tambah Penulis"}
       </h2>
-      
+
       <form onSubmit={handleSubmit} className="space-y-4">
-        
+
         {/* Author Image Upload */}
         <div className="flex flex-col items-center mb-6">
-            <div className="w-32 h-32 bg-gray-200 rounded-full overflow-hidden mb-2 border border-gray-300">
+            <div className="w-32 h-32 bg-zinc-800 rounded-full overflow-hidden mb-3 border border-zinc-700">
                 {previewUrl ? (
                     <img src={previewUrl} alt="Preview" className="w-full h-full object-cover" />
                 ) : (
-                    <div className="flex items-center justify-center h-full text-gray-400">No Img</div>
+                    <div className="flex items-center justify-center h-full text-zinc-500 text-sm">No Img</div>
                 )}
             </div>
-            <input 
-            type="file" 
-            accept="image/*" 
-            onChange={handleFileChange} 
-            className="text-sm text-gray-500 w-max mx-auto file:cursor-pointer file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" 
-            style={{ marginLeft: '190px' }}
-            />        
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleFileChange}
+              className="text-sm text-zinc-400 w-max file:cursor-pointer file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-[#C89B7B]/10 file:text-[#C89B7B] hover:file:bg-[#C89B7B]/20"
+            />
         </div>
 
         {/* Name */}
         <div>
-          <label className="block text-sm font-medium text-gray-900 mb-1">Name</label>
-          <input required type="text" className="w-full border p-2 rounded text-gray-900"
-            value={name} onChange={(e) => setName(e.target.value)} />
+          <label className="block text-sm font-medium text-zinc-300 mb-1">Nama <span className="text-red-400">*</span></label>
+          <input required type="text" className="w-full bg-zinc-900 border border-zinc-700 p-2 rounded-xl text-white placeholder-zinc-500 focus:ring-2 focus:ring-[#C89B7B] outline-none"
+            value={name} onChange={(e) => setName(e.target.value)} placeholder="Nama penulis" />
         </div>
 
         {/* Nationality */}
         <div>
-          <label className="block text-sm font-medium text-gray-900 mb-1">Nationality</label>
-          <input type="text" className="w-full border p-2 rounded text-gray-900"
+          <label className="block text-sm font-medium text-zinc-300 mb-1">Kebangsaan</label>
+          <input type="text" className="w-full bg-zinc-900 border border-zinc-700 p-2 rounded-xl text-white placeholder-zinc-500 focus:ring-2 focus:ring-[#C89B7B] outline-none"
             placeholder="e.g. British, Indonesian"
             value={nationality} onChange={(e) => setNationality(e.target.value)} />
         </div>
 
         {/* Profile / Biography */}
         <div>
-          <label className="block text-sm font-medium text-gray-900 mb-1">Biography / Profile</label>
-          <textarea className="w-full border p-2 rounded text-gray-900 h-24"
-            placeholder="Short bio..."
+          <label className="block text-sm font-medium text-zinc-300 mb-1">Biografi</label>
+          <textarea className="w-full bg-zinc-900 border border-zinc-700 p-2 rounded-xl text-white placeholder-zinc-500 h-24 focus:ring-2 focus:ring-[#C89B7B] outline-none resize-none"
+            placeholder="Biografi singkat..."
             value={profile} onChange={(e) => setProfile(e.target.value)} />
         </div>
 
         <div className="flex gap-3 mt-6">
-           <button type="button" onClick={() => router.back()} className="flex-1 bg-gray-200 text-gray-800 py-2 rounded">Cancel</button>
-           <button type="submit" disabled={isSubmitting} className="flex-1 bg-blue-600 text-white py-2 rounded">
-             {isSubmitting ? "Saving..." : "Save"}
+           <button type="button" onClick={() => router.back()} className="flex-1 bg-zinc-800 text-zinc-300 py-2.5 rounded-xl hover:bg-zinc-700 transition">Batal</button>
+           <button type="submit" disabled={isSubmitting} className="flex-1 bg-[#C89B7B] text-black font-semibold py-2.5 rounded-xl hover:bg-white transition disabled:bg-zinc-700 disabled:text-zinc-400">
+             {isSubmitting ? "Menyimpan..." : "Simpan"}
            </button>
         </div>
       </form>

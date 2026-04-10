@@ -1,15 +1,17 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Authorization;
-using Library.Infrastructure.Models;
-using LibraryManagement.API.DTOs;
+﻿using Library.Infrastructure.Models;
 using Library.Infrastructure.Repo.Interfaces;
+using LibraryManagement.API.DTOs;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 using static LibraryManagement.API.DTOs.UsersResponse;
 
 namespace LibraryManagement.API.Controllers
 {
     [Route("api/users")]
     [ApiController]
-    // [Authorize] // Uncomment ini nanti jika konfigurasi JWT di Program.cs sudah selesai
+    [Authorize] 
     public class UsersControllerAPI : ControllerBase
     {
         private readonly IUserRepo _repo;
@@ -96,6 +98,63 @@ namespace LibraryManagement.API.Controllers
             await _repo.DeleteUserAsync(user);
 
             return Ok(new { message = "User berhasil dihapus." });
+        }
+
+        [HttpGet("profile")]
+        public async Task<IActionResult> GetProfile()
+        {
+            var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userIdStr) || !int.TryParse(userIdStr, out int userId))
+                return Unauthorized();
+
+            var user = await _repo.GetUserByIdAsync(userId);
+            if (user == null) return NotFound("User tidak ditemukan.");
+
+            // Jangan kirim PasswordHash ke Frontend!
+            return Ok(new
+            {
+                id = user.Id,
+                fullName = user.FullName,
+                email = user.Email,
+                phoneNumber = user.PhoneNumber,
+                role = user.Role,
+                status = user.Status,
+                createdAt = user.CreatedAt
+            });
+        }
+
+        // PUT: api/users/profile
+        [HttpPut("profile")]
+        public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileRequest request)
+        {
+            var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userIdStr) || !int.TryParse(userIdStr, out int userId))
+                return Unauthorized();
+
+            var user = await _repo.GetUserByIdAsync(userId);
+            if (user == null) return NotFound("User tidak ditemukan.");
+
+            // 1. Update Data Dasar
+            user.FullName = request.FullName;
+            user.PhoneNumber = request.PhoneNumber;
+
+            // 2. Update Password (Jika diisi)
+            if (!string.IsNullOrEmpty(request.CurrentPassword) && !string.IsNullOrEmpty(request.NewPassword))
+            {
+                // Catatan: Pastikan Anda menggunakan fungsi Hash yang sama dengan saat Register.
+                // Logika di bawah ini menyesuaikan jika Anda menggunakan BCrypt.
+                bool isPasswordValid = BCrypt.Net.BCrypt.Verify(request.CurrentPassword, user.PasswordHash);
+                if (!isPasswordValid)
+                {
+                    return BadRequest(new { message = "Password saat ini salah." });
+                }
+
+                user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
+            }
+
+            await _repo.UpdateUserAsync(user);
+
+            return Ok(new { message = "Profil berhasil diperbarui!", fullName = user.FullName });
         }
     }
 }
