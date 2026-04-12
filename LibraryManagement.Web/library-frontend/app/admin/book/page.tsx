@@ -42,8 +42,8 @@ export default function Home() {
       setBooks(result.items);
       setTotalCount(result.totalCount);
       setTotalPages(result.totalPages);
-    } catch (error) {
-      console.error(error);
+    } catch {
+      // error handled silently
     } finally {
       setLoading(false);
     }

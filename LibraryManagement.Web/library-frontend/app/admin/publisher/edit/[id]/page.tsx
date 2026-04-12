@@ -28,11 +28,11 @@ export default function EditPublisherPage({ params }: { params: Promise<{ id: st
   // PERUBAHAN: Menerima FormData
   const handleUpdate = async (formData: FormData) => {
     try {
-      await updatePublisher(id, formData); // Pass formData ke service
-      alert("Publisher updated successfully!");
+      await updatePublisher(id, formData);
+      alert("Penerbit berhasil diperbarui!");
       router.push("/admin/publisher");
-    } catch (error: any) {
-      alert("Error: " + error.message);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Gagal memperbarui penerbit.");
     }
   };
 

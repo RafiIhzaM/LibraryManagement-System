@@ -45,25 +45,24 @@ export default function ImportBookPage() {
         ]);
 
         const aMap = new Map();
-        authorsRes.forEach((a: any) => aMap.set(a.name.toLowerCase().trim(), a.id));
+        authorsRes.forEach((a: { name: string; id: number }) => aMap.set(a.name.toLowerCase().trim(), a.id));
         setAuthorMap(aMap);
 
         const pMap = new Map();
-        pubRes.forEach((p: any) => pMap.set(p.name.toLowerCase().trim(), p.id));
+        pubRes.forEach((p: { name: string; id: number }) => pMap.set(p.name.toLowerCase().trim(), p.id));
         setPublisherMap(pMap);
 
         const gMap = new Map();
-        genreRes.forEach((g: any) => gMap.set(g.name.toLowerCase().trim(), g.id));
+        genreRes.forEach((g: { name: string; id: number }) => gMap.set(g.name.toLowerCase().trim(), g.id));
         setGenreMap(gMap);
 
         const titles = new Set<string>(
-            booksRes.items.map((b: any) => b.title.toLowerCase().trim())
+            booksRes.items.map((b: { title: string }) => b.title.toLowerCase().trim())
         );
         setExistingTitles(titles);
 
         setLoading(false);
-      } catch (err) {
-        console.error("Gagal load data master", err);
+      } catch {
         setLoading(false);
       }
     };
@@ -101,8 +100,8 @@ export default function ImportBookPage() {
           const newData = await createFn(formData);
           map.set(key, newData.id);
           return newData.id;
-      } catch (error: any) {
-          setLogs(prev => [...prev, `Gagal Create ${fieldName} "${cleanName}": ${error.message}`]);
+      } catch (error) {
+          setLogs(prev => [...prev, `Gagal Create ${fieldName} "${cleanName}": ${error instanceof Error ? error.message : "Unknown error"}`]);
           return null;
       }
   };
@@ -137,10 +136,10 @@ export default function ImportBookPage() {
         const data = e.target?.result;
         const workbook = XLSX.read(data, { type: "binary" });
         const sheet = workbook.Sheets[workbook.SheetNames[0]];
-        const parsedData = XLSX.utils.sheet_to_json(sheet) as any[];
+        const parsedData = XLSX.utils.sheet_to_json(sheet) as Record<string, unknown>[];
 
         const normalizedData = parsedData.map(row => {
-            const newRow: any = {};
+            const newRow: Record<string, unknown> = {};
             Object.keys(row).forEach(key => {
                 let cleanKey = key.trim();
                 if (cleanKey.toUpperCase() === "JUDUL" || cleanKey.toUpperCase() === "JUDUL BUKU") cleanKey = "Judul";
@@ -217,8 +216,8 @@ export default function ImportBookPage() {
         await createBook(formData);
         successCount++;
 
-      } catch (err: any) {
-        setLogs(prev => [...prev, `Error Book "${row.Judul}": ${err.message}`]);
+      } catch (err) {
+        setLogs(prev => [...prev, `Gagal import buku "${row.Judul}": ${err instanceof Error ? err.message : "Unknown error"}`]);
         failCount++;
       }
     }

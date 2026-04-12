@@ -68,6 +68,7 @@ builder.Services.AddScoped<IGenreRepo, GenreRepo>();
 builder.Services.AddScoped<IUserRepo, UserRepo>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<ILoanRepo, LoanRepo>();
+builder.Services.AddScoped<IFavoriteRepo, FavoriteRepo>();
 
 // --- JWT DI SINI ---
 builder.Services.AddAuthentication(options =>

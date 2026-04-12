@@ -7,7 +7,7 @@ import { getPublishersDropdown } from "@/services/publisher";
 import { getAuthorsDropdown } from "@/services/author";
 import { getCategoriesDropdown } from "@/services/categories";
 import { getGenreDropdown } from "@/services/genre";
-import { OptionItem } from "@/types/index";
+import { OptionItem, BookImage } from "@/types/index";
 import toast from "react-hot-toast";
 import Swal from "sweetalert2";
 import imageCompression from 'browser-image-compression';
@@ -231,20 +231,19 @@ export default function EditBookPage({ params }: { params: Promise<{ id: string 
           languages: bookData.languages || "",
           categoryId: bookData.categoryId || 0,
           publisherId: bookData.publisherId || 0,
-          authorIds: bookData.authors ? bookData.authors.map((a: any) => a.id) : [],
-          genreIds: bookData.genres ? bookData.genres.map((g: any) => g.id) : [],
+          authorIds: bookData.authors ? bookData.authors.map((a: OptionItem) => a.id) : [],
+          genreIds: bookData.genres ? bookData.genres.map((g: OptionItem) => g.id) : [],
         });
 
         if (bookData.bookImages) {
-          setExistingImages(bookData.bookImages.map((img: any) => ({
+          setExistingImages(bookData.bookImages.map((img: BookImage) => ({
               id: img.id,
               imageUrl: img.imageUrl,
               isPrimary: img.isPrimary || false
           })));
         }
 
-      } catch (error) {
-        console.error(error);
+      } catch {
         alert("Gagal mengambil data.");
         router.push("/admin/book");
       } finally {
@@ -330,8 +329,7 @@ export default function EditBookPage({ params }: { params: Promise<{ id: string 
                 type: compressedBlob.type,
                 lastModified: Date.now()
               });
-            } catch (error) {
-              console.error("Gagal kompres file:", file.name, error);
+            } catch {
               return file;
             }
           })
@@ -417,9 +415,8 @@ export default function EditBookPage({ params }: { params: Promise<{ id: string 
         router.push("/admin/book");
       }, 1500);
 
-    } catch (error: any) {
-      console.error(error);
-      const errorMessage = error.message || "Terjadi kesalahan saat menyimpan data.";
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Terjadi kesalahan saat menyimpan data.";
       toast.error(errorMessage, { id: toastId });
 
     } finally {

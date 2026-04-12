@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { Map, Phone, Mail, Instagram, MessageCircle } from "lucide-react";
 import FeaturedBooks from "@/components/FeaturedBooks";
 
@@ -7,14 +8,14 @@ export default function LandingPage() {
   const bgAccentColor = "bg-[#C89B7B]";
 
   const kategoriBuku = [
-    { id: 1, title: "Agama & Spiritual", img: "/images/islamic-book.png" },
-    { id: 2, title: "Sains & Pengetahuan", img: "/images/science-book.png" },
-    { id: 3, title: "Sastra Klasik", img: "/images/classic-book.png" },
-    { id: 4, title: "Novel Indonesia", img: "/images/indonovel-book.png" },
-    { id: 5, title: "Biografi & Memoar", img: "/images/bio-book.png" },
-    { id: 6, title: "Misteri & Thriller", img: "/images/mystery-book.png" },
-    { id: 7, title: "Ekonomi & Bisnis", img: "/images/economic-book.png" },
-    { id: 8, title: "Novel Terjemahan", img: "/images/classic-book.png" },
+    { id: 1, title: "Sosial-Religi", genre: "SOSIAL-RELIGI", img: "/images/islamic-book.png" },
+    { id: 2, title: "Natural Science", genre: "NATURAL SCIENCE", img: "/images/science-book.png" },
+    { id: 3, title: "Kumpulan Cerita", genre: "KUMPULAN CERITA", img: "/images/classic-book.png" },
+    { id: 4, title: "Novel", genre: "NOVEL", img: "/images/indonovel-book.png" },
+    { id: 5, title: "Biografi", genre: "Biografi", img: "/images/bio-book.png" },
+    { id: 6, title: "Fantasi", genre: "Fantasi", img: "/images/mystery-book.png" },
+    { id: 7, title: "Self Improvement", genre: "SELF IMPROVEMENT", img: "/images/economic-book.png" },
+    { id: 8, title: "Sejarah", genre: "SEJARAH", img: "/images/classic-book.png" },
   ];
 
   return (
@@ -42,9 +43,12 @@ export default function LandingPage() {
           <p className="text-gray-300 text-lg md:text-xl mb-8 leading-relaxed max-w-2xl">
             Selamat datang di Griya Literasi Kemirahan. Temukan ribuan koleksi buku inspiratif, wawasan baru, dan cerita tak terlupakan. Mulailah petualangan membacamu hari ini.
           </p>
-          <button className={`${bgAccentColor} text-black font-bold uppercase tracking-wider py-3 px-10 rounded hover:bg-white hover:scale-105 transition duration-300 shadow-lg`}>
+          <Link
+            href="/koleksi"
+            className={`${bgAccentColor} inline-block text-black font-bold uppercase tracking-wider py-3 px-10 rounded hover:bg-white hover:scale-105 transition duration-300 shadow-lg`}
+          >
             Mulai Baca
-          </button>
+          </Link>
         </div>
       </section>
 
@@ -82,7 +86,11 @@ export default function LandingPage() {
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
             {kategoriBuku.map((cat) => (
-              <div key={cat.id} className="group cursor-pointer flex flex-col items-center">
+              <Link
+                key={cat.id}
+                href={`/koleksi?genre=${encodeURIComponent(cat.genre)}`}
+                className="group cursor-pointer flex flex-col items-center"
+              >
                 <div className="relative w-full aspect-square md:aspect-[4/3] rounded-2xl overflow-hidden mb-4 border border-zinc-800 group-hover:border-[#C89B7B] transition duration-300 shadow-lg">
                   <Image
                     src={cat.img}
@@ -95,7 +103,7 @@ export default function LandingPage() {
                 <h4 className="text-center text-gray-300 font-semibold group-hover:text-[#C89B7B] transition tracking-wide">
                     {cat.title}
                 </h4>
-              </div>
+              </Link>
             ))}
           </div>
         </div>

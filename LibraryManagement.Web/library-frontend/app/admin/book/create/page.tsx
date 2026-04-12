@@ -183,8 +183,8 @@ export default function CreateBookPage() {
         setPublishers(pubData);
         setAuthors(authData);
         setGenre(genData);
-      } catch (error) {
-        console.error("Gagal load master data", error);
+      } catch {
+        // error handled silently
       }
     };
     fetchMasters();
@@ -234,8 +234,7 @@ export default function CreateBookPage() {
                 type: compressedBlob.type,
                 lastModified: Date.now()
               });
-            } catch (error) {
-              console.error("Gagal kompres file:", file.name, error);
+            } catch {
               return file;
             }
           })
@@ -314,8 +313,8 @@ export default function CreateBookPage() {
       setTimeout(() => {
           router.push("/admin/book");
       }, 1500);
-    } catch (error: any) {
-      toast.error(error.message, { id: loadingToast });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Gagal menyimpan buku.", { id: loadingToast });
     } finally {
       setIsSubmitting(false);
     }

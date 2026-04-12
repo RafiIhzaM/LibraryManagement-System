@@ -24,7 +24,10 @@ public partial class LibraryDbContext : DbContext
     public virtual DbSet<Publisher> Publishers { get; set; }
 
     public virtual DbSet<User> Users { get; set; }
+
     public DbSet<Loan> Loans { get; set; }
+
+    public virtual DbSet<Favorite> Favorites { get; set; }
 
     //protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     //    => optionsBuilder.UseNpgsql("Host=localhost;Database=LibraryDB;Username=postgres;Password=.");
@@ -298,6 +301,37 @@ public partial class LibraryDbContext : DbContext
             .WithMany(b => b.Loans)
             .HasForeignKey(l => l.BookId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Favorite>(entity =>
+        {
+            // Nama tabel dan Primary Key
+            entity.HasKey(e => e.Id).HasName("favorites_pkey");
+            entity.ToTable("favorites");
+
+            // Mapping nama kolom agar sesuai dengan PostgreSQL (snake_case)
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.UserId).HasColumnName("user_id");
+            entity.Property(e => e.BookId).HasColumnName("book_id");
+
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp with time zone") // Sesuaikan dengan DB script Anda
+                .HasColumnName("created_at");
+
+            // Relasi User -> Favorite
+            entity.HasOne(d => d.User)
+                .WithMany() // Kosongkan jika model User tidak memiliki List<Favorite>
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("favorites_user_id_fkey");
+
+            // Relasi Book -> Favorite
+            entity.HasOne(d => d.Book)
+                .WithMany() // Kosongkan jika model Book tidak memiliki List<Favorite>
+                .HasForeignKey(d => d.BookId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("favorites_book_id_fkey");
+        });
 
         OnModelCreatingPartial(modelBuilder);
     }

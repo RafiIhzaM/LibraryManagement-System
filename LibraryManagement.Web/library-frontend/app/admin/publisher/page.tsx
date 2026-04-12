@@ -13,8 +13,8 @@ export default function PublisherListPage() {
     try {
       const data = await getAllPublishers();
       setPublishers(data);
-    } catch (error) {
-      console.error(error);
+    } catch {
+      // error handled silently
     } finally {
       setLoading(false);
     }

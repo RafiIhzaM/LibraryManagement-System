@@ -28,11 +28,11 @@ export default function EditGenrePage({ params }: { params: Promise<{ id: string
   // PERUBAHAN: Menerima FormData
   const handleUpdate = async (formData: FormData) => {
     try {
-      await updateGenre(id, formData); // Pass formData ke service
-      alert("Genre updated successfully!");
+      await updateGenre(id, formData);
+      alert("Genre berhasil diperbarui!");
       router.push("/admin/genre");
-    } catch (error: any) {
-      alert("Error: " + error.message);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Gagal memperbarui genre.");
     }
   };
 

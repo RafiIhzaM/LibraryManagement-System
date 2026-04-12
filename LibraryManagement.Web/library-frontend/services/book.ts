@@ -34,21 +34,16 @@ export const getBooks = async (params?: BookParams): Promise<PagedResult<Book>> 
     }
   }
 
-  // FIX: Gunakan variabel finalUrl yang sudah dibuat agar tidak redundan
   const finalUrl = `${URL}?${query.toString()}`;
-  console.log("🔥 URL YANG DIKIRIM KE BACKEND:", finalUrl);
 
-  const res = await fetch(finalUrl, { 
+  const res = await fetch(finalUrl, {
     cache: "no-store",
     // Opsional: Jika endpoint getBooks butuh login, buka komen di bawah ini
     // headers: getAuthHeaders() 
   });
   
   if (!res.ok) {
-    // Ambil pesan error asli dari backend
-    const errText = await res.text();
-    console.error("Backend Error:", errText); 
-    throw new Error(`Gagal fetch books: ${res.status}`);
+    throw new Error(`Gagal memuat daftar buku: ${res.status}`);
   }
   return res.json();
 };
@@ -56,10 +51,7 @@ export const getBooks = async (params?: BookParams): Promise<PagedResult<Book>> 
 export const getBookById = async (id: number): Promise<Book> => {
   const res = await fetch(`${URL}/${id}`, { cache: "no-store" });
   if (!res.ok) {
-    // Ambil pesan error asli dari backend
-    const errText = await res.text();
-    console.error("Backend Error:", errText); 
-    throw new Error(`Gagal fetch books: ${res.status}`);
+    throw new Error(`Gagal memuat data buku: ${res.status}`);
   }
   return res.json();
 };
@@ -92,6 +84,6 @@ export const deleteBook = async (id: number) => {
     headers: getAuthHeaders() // <-- SISIPKAN TOKEN DI SINI
   });
   
-  if (!res.ok) throw new Error("Gagal delete book");
+  if (!res.ok) throw new Error("Gagal menghapus buku");
   return true;
 };

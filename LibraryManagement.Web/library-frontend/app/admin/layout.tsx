@@ -9,6 +9,7 @@ import {
   Upload, BookMarked, Home, ChevronDown, Settings, User
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { getUserFromToken, clearAuth } from "@/lib/auth";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -18,18 +19,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [userData, setUserData] = useState<{ name: string; email: string } | null>(null);
 
   useEffect(() => {
-    const name = localStorage.getItem("userName");
-    const email = localStorage.getItem("userEmail");
-    if (name) {
-      setUserData({ name, email: email || "" });
+    const user = getUserFromToken();
+    if (user) {
+      setUserData({ name: user.name, email: user.email });
     }
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("userName");
-    localStorage.removeItem("userEmail");
-    document.cookie = "token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+    clearAuth();
     toast.success("Berhasil logout");
     router.push("/");
   };

@@ -11,10 +11,10 @@ export default function CreatePublisherPage() {
   const handleCreate = async (formData: FormData) => {
     try {
       await createPublisher(formData);
-      alert("Publisher created successfully!");
+      alert("Penerbit berhasil ditambahkan!");
       router.push("/admin/publisher");
-    } catch (error: any) {
-      alert("Error: " + error.message);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Gagal menambahkan penerbit.");
     }
   };
 

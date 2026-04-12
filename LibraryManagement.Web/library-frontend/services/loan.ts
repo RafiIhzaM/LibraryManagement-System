@@ -35,7 +35,7 @@ export const borrowBook = async (bookId: number) => {
 
 export const getMyLoans = async () => {
   const token = localStorage.getItem("token");
-  if (!token) throw new Error("Unauthorized");
+  if (!token) throw new Error("Sesi Anda telah berakhir. Silakan login kembali.");
 
   const response = await fetch(`${API_BASE_URL}/loans/my-books`, {
     headers: {

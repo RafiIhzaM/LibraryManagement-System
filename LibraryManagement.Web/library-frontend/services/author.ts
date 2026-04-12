@@ -17,7 +17,7 @@ export const getAllAuthors = async (): Promise<Author[]> => {
   if (!res.ok) return [];
   const data = await res.json();
   // Mapping field backend -> frontend
-  return data.map((item: any) => ({
+  return data.map((item: Record<string, unknown>) => ({
     id: item.id,
     name: item.name || item.authorname,
     nationality: item.nationality,
@@ -36,12 +36,12 @@ export const getAuthorsPaged = async (params?: AuthorParams): Promise<PagedResul
   }
 
   const res = await fetch(`${API_BASE_URL}/author/paged?${query.toString()}`, { cache: "no-store" });
-  if (!res.ok) throw new Error("Gagal fetch authors");
+  if (!res.ok) throw new Error("Gagal memuat daftar penulis");
   
   const data = await res.json();
   
   // Kita mapping ulang items-nya
-  const mappedItems = data.items.map((item: any) => ({
+  const mappedItems = data.items.map((item: Record<string, unknown>) => ({
     id: item.id,
     name: item.authorname || item.name, // Ambil authorname dari backend, simpan ke name
     nationality: item.nationality,
@@ -59,7 +59,7 @@ export const getAuthorsPaged = async (params?: AuthorParams): Promise<PagedResul
 // 2. GET BY ID
 export const getAuthorById = async (id: number): Promise<Author> => {
   const res = await fetch(`${URL}/${id}`, { cache: "no-store" });
-  if (!res.ok) throw new Error("Gagal ambil author");
+  if (!res.ok) throw new Error("Gagal memuat data penulis");
   
   const item = await res.json(); // "item" has all the data here (nationality, profile, etc.)
   
@@ -95,7 +95,7 @@ export const updateAuthor = async (id: number, formData: FormData) => {
 // 5. DELETE
 export const deleteAuthor = async (id: number) => {
   const res = await fetch(`${URL}/${id}`, { method: "DELETE" });
-  if (!res.ok) throw new Error("Gagal hapus author");
+  if (!res.ok) throw new Error("Gagal menghapus penulis");
   return true;
 };
 

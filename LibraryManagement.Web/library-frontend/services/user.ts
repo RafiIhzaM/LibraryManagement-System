@@ -9,7 +9,14 @@ export const getProfile = async () => {
   return res.json();
 };
 
-export const updateProfile = async (data: any) => {
+interface UpdateProfileData {
+  fullName: string;
+  phoneNumber: string;
+  currentPassword: string;
+  newPassword: string;
+}
+
+export const updateProfile = async (data: UpdateProfileData) => {
   const token = localStorage.getItem("token");
   const res = await fetch(`${API_BASE_URL}/users/profile`, {
     method: "PUT",

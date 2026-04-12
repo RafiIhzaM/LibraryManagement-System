@@ -14,8 +14,8 @@ export default function GenreListPage() {
     try {
       const data = await getAllGenre();
       setGenre(data);
-    } catch (error) {
-      console.error(error);
+    } catch {
+      // error handled silently
     } finally {
       setLoading(false);
     }

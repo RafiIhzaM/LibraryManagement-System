@@ -38,9 +38,8 @@ export default function CreateAuthorPage() {
         router.push("/admin/author");
       }, 1500);
 
-    } catch (error: any) {
-      // 5. Ubah status loading menjadi error jika gagal
-      toast.error(error.message || "Gagal menambahkan author", { id: toastId });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Gagal menambahkan penulis", { id: toastId });
     }
   };
 

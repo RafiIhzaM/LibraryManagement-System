@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { CheckCircle, XCircle, Clock, Loader2, BookOpen, ArrowDownToLine, AlertCircle } from "lucide-react";
+import { CheckCircle, XCircle, Clock, Loader2, BookOpen, ArrowDownToLine, AlertCircle, Mail, Phone } from "lucide-react";
 import { getAllLoans, approveLoan, rejectLoan, markAsReturned } from "@/services/loan";
 import toast from "react-hot-toast";
 
@@ -31,8 +31,8 @@ export default function AdminPeminjamanPage() {
       await approveLoan(id);
       toast.success("Peminjaman disetujui!");
       fetchLoans();
-    } catch (error: any) {
-      toast.error(error.message || "Gagal menyetujui.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Gagal menyetujui.");
     }
   };
 
@@ -42,8 +42,8 @@ export default function AdminPeminjamanPage() {
       await rejectLoan(id);
       toast.success("Peminjaman ditolak.");
       fetchLoans();
-    } catch (error: any) {
-      toast.error(error.message || "Gagal menolak.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Gagal menolak.");
     }
   };
 
@@ -53,8 +53,8 @@ export default function AdminPeminjamanPage() {
       await markAsReturned(id);
       toast.success("Buku berhasil dikembalikan!");
       fetchLoans();
-    } catch (error: any) {
-      toast.error(error.message || "Gagal memproses pengembalian.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Gagal memproses pengembalian.");
     }
   };
 
@@ -126,7 +126,25 @@ export default function AdminPeminjamanPage() {
                   {/* Info Peminjam */}
                   <td className="p-4">
                     <div className="font-semibold text-white">{loan.userName}</div>
-                    <div className="text-xs text-zinc-500 mt-0.5">ID User: {loan.userId}</div>
+                    
+                    {/* Menampilkan ID User jika di tab Riwayat Selesai */}
+                    {activeTab === "Returned" && (
+                      <div className="text-xs text-zinc-500 mt-0.5">ID User: {loan.userId}</div>
+                    )}
+
+                    {/* Menampilkan Email & HP jika di tab Pending atau Active */}
+                    {activeTab !== "Returned" && (
+                      <div className="flex flex-col gap-1 mt-1.5">
+                        <div className="flex items-center gap-1.5 text-xs text-zinc-400">
+                          <Mail size={12} className="text-zinc-500" />
+                          <span>{loan.userEmail || "-"}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 text-xs text-zinc-400">
+                          <Phone size={12} className="text-zinc-500" />
+                          <span>{loan.userPhone || "Belum diisi"}</span>
+                        </div>
+                      </div>
+                    )}
                   </td>
                   
                   {/* Info Buku */}

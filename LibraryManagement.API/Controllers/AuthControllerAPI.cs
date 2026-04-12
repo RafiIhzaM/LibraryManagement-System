@@ -149,7 +149,8 @@ namespace LibraryManagement.API.Controllers
                 FullName = request.FullName,
                 Email = request.Email,
                 PasswordHash = passwordHash,
-                Role = "Customer" // Default role
+                Role = "Customer", // Default role
+                PhoneNumber = request.PhoneNumber
             };
 
             await _repo.AddUserAsync(newUser);

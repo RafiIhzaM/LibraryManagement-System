@@ -11,10 +11,10 @@ export default function CreateGenrePage() { // Pastikan nama fungsinya benar (bu
   const handleCreate = async (formData: FormData) => {
     try {
       await createGenre(formData);
-      alert("Genre created successfully!");
+      alert("Genre berhasil ditambahkan!");
       router.push("/admin/genre");
-    } catch (error: any) {
-      alert("Error: " + error.message);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Gagal menambahkan genre.");
     }
   };
 

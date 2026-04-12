@@ -1,23 +1,24 @@
 import type { NextConfig } from "next";
 
-/** @type {import('next').NextConfig} */
-const nextConfig = {
+const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
       {
         protocol: 'http',
         hostname: 'localhost',
         port: '5082',
-        pathname: '/uploads/**', // Mengizinkan semua gambar di dalam folder uploads
+        pathname: '/uploads/**',
       },
-      // Jika nanti Anda deploy backend ke server asli, tambahkan domainnya di sini
-      // {
-      //   protocol: 'https',
-      //   hostname: 'api.griyaliterasi.com',
-      // },
+      // Production: tambahkan domain backend saat deploy
+      ...(process.env.NEXT_PUBLIC_IMAGE_HOSTNAME
+        ? [{
+            protocol: (process.env.NEXT_PUBLIC_IMAGE_PROTOCOL || 'https') as 'http' | 'https',
+            hostname: process.env.NEXT_PUBLIC_IMAGE_HOSTNAME,
+            pathname: '/uploads/**',
+          }]
+        : []),
     ],
   },
 };
-
 
 export default nextConfig;

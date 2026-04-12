@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { Heart } from "lucide-react";
 import { API_BASE_URL } from "@/services/base";
 
@@ -45,7 +46,7 @@ export default function FeaturedBooks() {
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
       {featuredBooks.map((book) => (
-        <div key={book.id} className="bg-[#161616] p-6 rounded-2xl border border-gray-800 hover:border-[#C89B7B] transition duration-300 relative group flex flex-col items-center">
+        <Link key={book.id} href={`/koleksi/${book.id}`} className="bg-[#161616] p-6 rounded-2xl border border-gray-800 hover:border-[#C89B7B] transition duration-300 relative group flex flex-col items-center">
           <button className="absolute top-6 right-6 text-gray-500 hover:text-red-500 transition z-20">
             <Heart size={24} />
           </button>
@@ -76,7 +77,7 @@ export default function FeaturedBooks() {
               by {book.author}
             </p>
           </div>
-        </div>
+        </Link>
       ))}
     </div>
   );

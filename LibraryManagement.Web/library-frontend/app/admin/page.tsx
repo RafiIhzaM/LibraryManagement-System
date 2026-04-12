@@ -15,8 +15,7 @@ export default function DashboardPage() {
         setStats(data);
         setLoading(false);
       })
-      .catch((err) => {
-        console.error(err);
+      .catch(() => {
         setLoading(false);
       });
   }, []);

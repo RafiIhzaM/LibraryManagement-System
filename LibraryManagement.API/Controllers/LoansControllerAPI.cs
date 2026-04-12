@@ -115,6 +115,8 @@ namespace LibraryManagement.API.Controllers
                     BookTitle = loan.Book.Title,
                     UserId = loan.UserId,
                     UserName = loan.User.FullName,
+                    UserEmail = loan.User.Email,
+                    UserPhone = loan.User.PhoneNumber,
                     BorrowDate = loan.BorrowDate,
                     DueDate = loan.DueDate,
                     ReturnDate = loan.ReturnDate,

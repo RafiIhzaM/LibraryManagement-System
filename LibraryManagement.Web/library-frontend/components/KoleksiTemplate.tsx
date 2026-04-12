@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Search, Filter, ChevronDown, BookOpen, User as UserIcon, Check } from "lucide-react";
 import { getBooks } from "@/services/book"; 
 // 1. IMPORT SERVICE BARU DI SINI
@@ -17,7 +18,10 @@ interface KoleksiTemplateProps {
 
 // HAPUS Data Statis listKategori dan listGenre di sini!
 
-export default function KoleksiTemplate({ isCustomer = false }: KoleksiTemplateProps) {  const [books, setBooks] = useState<Book[]>([]);
+export default function KoleksiTemplate({ isCustomer = false }: KoleksiTemplateProps) {
+  const searchParams = useSearchParams();
+  const initialGenre = searchParams.get("genre");
+  const [books, setBooks] = useState<Book[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isFetchingMore, setIsFetchingMore] = useState(false); 
   
@@ -26,7 +30,7 @@ export default function KoleksiTemplate({ isCustomer = false }: KoleksiTemplateP
   const [listGenre, setListGenre] = useState<OptionItem[]>([]);
 
   const [selectedKategori, setSelectedKategori] = useState<string[]>([]);
-  const [selectedGenre, setSelectedGenre] = useState<string[]>([]);
+  const [selectedGenre, setSelectedGenre] = useState<string[]>(initialGenre ? [initialGenre] : []);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState("title");

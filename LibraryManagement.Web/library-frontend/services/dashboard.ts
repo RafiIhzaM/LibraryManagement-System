@@ -14,7 +14,7 @@ export const getDashboardStats = async (): Promise<DashboardStats> => {
   });
   
   if (!res.ok) {
-    throw new Error("Failed to fetch dashboard stats");
+    throw new Error("Gagal memuat data dashboard");
   }
   
   return res.json();

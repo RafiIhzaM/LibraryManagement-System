@@ -4,33 +4,29 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { 
-  LogOut, 
-  LayoutDashboard, 
-  Heart, 
-  BookMarked, 
-  User, 
+import {
+  LogOut,
+  LayoutDashboard,
+  Heart,
+  BookMarked,
+  User,
   Home,
   ChevronLeft,
   ChevronRight,
-  Library // <-- Tambahan icon Library untuk menu Koleksi
+  Library
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { clearAuth } from "@/lib/auth";
 
 export default function CustomerSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const accentColor = "text-[#C89B7B]";
-  
-  // State untuk mengontrol minimize/maximize Sidebar
+
   const [isCollapsed, setIsCollapsed] = useState(false);
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("userName");
-    localStorage.removeItem("userEmail");
-    document.cookie = "token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
-    
+    clearAuth();
     toast.success("Berhasil logout");
     router.push("/");
   };
@@ -83,7 +79,7 @@ export default function CustomerSidebar() {
         {/* ----------------------------- */}
 
         <Link 
-          href="/customer/favorites" 
+          href="/customer/favorite" 
           title="Buku Favorit"
           className={`flex items-center gap-3 py-3 rounded-xl transition ${isCollapsed ? "justify-center px-0" : "px-4"} ${pathname === '/customer/favorites' ? 'bg-[#C89B7B] text-black font-semibold' : 'hover:bg-zinc-800 text-zinc-300 hover:text-white'}`}
         >

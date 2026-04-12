@@ -18,8 +18,8 @@ export default function MyBooksPage() {
       try {
         const data = await getMyLoans();
         setLoans(data);
-      } catch (error) {
-        console.error(error);
+      } catch {
+        // error handled silently
       } finally {
         setIsLoading(false);
       }

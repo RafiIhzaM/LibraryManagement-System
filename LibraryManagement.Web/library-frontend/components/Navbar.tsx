@@ -3,51 +3,43 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Search, ShoppingBag, User, ChevronDown, LogOut, Settings, LayoutDashboard } from "lucide-react"; // Tambahkan LayoutDashboard
+import { useRouter, usePathname } from "next/navigation";
+import { User, ChevronDown, LogOut, Settings, LayoutDashboard } from "lucide-react";
 import toast from "react-hot-toast";
+import { getUserFromToken, clearAuth } from "@/lib/auth";
 
 export default function Navbar() {
   const router = useRouter();
+  const pathname = usePathname();
   const [isScrolled, setIsScrolled] = useState(false);
-  
-  // State untuk Login
+
   const [userData, setUserData] = useState<{name: string, email: string, role: string} | null>(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   useEffect(() => {
-    // Logic Scroll
     const handleScroll = () => setIsScrolled(window.scrollY > 50);
     window.addEventListener("scroll", handleScroll);
 
-    // Logic Cek Login dari LocalStorage
-    const token = localStorage.getItem("token");
-    const name = localStorage.getItem("userName");
-    const email = localStorage.getItem("userEmail");
-    const role = localStorage.getItem("userRole");
-
-    if (token && name) {
-      setUserData({ name: name, email: email || "", role: role || "Member" });
-    }
+    // Ambil data user dari JWT token
+    setUserData(getUserFromToken());
 
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("userName");
-    localStorage.removeItem("userEmail");
-    const role = localStorage.getItem("userRole");
-    document.cookie = "token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
-    
+    clearAuth();
     setUserData(null);
     setIsDropdownOpen(false);
     toast.success("Berhasil logout dari akun.");
-    
+
     setTimeout(() => {
       router.push("/");
-    }, 1500); 
+    }, 1500);
   };
+
+  if (pathname === "/login") {
+    return null;
+  }
 
   return (
     <nav className={`fixed w-full z-50 text-gray-200 transition-all duration-300 ${isScrolled ? "bg-[#0a0a0a]/95 backdrop-blur-md shadow-lg py-2 border-b border-zinc-800" : "bg-transparent py-4"}`}>
@@ -72,7 +64,7 @@ export default function Navbar() {
             </Link>
             
             {/* FIX 3: Tambahkan garis miring "/" sebelum anchor link agar bisa diakses dari halaman Koleksi */}
-            <Link href="/#tentang" className="hover:text-[#C89B7B] transition">Tentang Kami</Link>
+            <Link href="/#tentang" className="hover:text-[#C89B7B] transition">Tentang</Link>
             
             <div className="relative group">
               <Link href="/#koleksi" className="flex items-center gap-1 hover:text-[#C89B7B] transition py-2">
@@ -83,29 +75,23 @@ export default function Navbar() {
                   <Link href="/koleksi" className="px-4 py-2.5 text-sm text-zinc-300 hover:text-white hover:bg-zinc-800 hover:pl-6 transition-all duration-300 flex items-center gap-2">
                     Semua Koleksi
                   </Link>
-                  <Link href="/koleksi?kategori=novel" className="px-4 py-2.5 text-sm text-zinc-300 hover:text-white hover:bg-zinc-800 hover:pl-6 transition-all duration-300 flex items-center gap-2">
-                    Novel Fiksi
-                  </Link>
-                  <Link href="/koleksi?kategori=sains" className="px-4 py-2.5 text-sm text-zinc-300 hover:text-white hover:bg-zinc-800 hover:pl-6 transition-all duration-300 flex items-center gap-2">
-                    Sains & Teknologi
-                  </Link>
                 </div>
               </div>
             </div>
 
-            <Link href="/#buku" className="hover:text-[#C89B7B] transition">Buku</Link>
+            <Link href="/#kontak" className="hover:text-[#C89B7B] transition">Kontak</Link>
           </div>
 
-          <div className="flex space-x-5 items-center">
-            <button className="hover:text-[#C89B7B] transition"><Search size={20} /></button>
-            <button className="hover:text-[#C89B7B] transition"><ShoppingBag size={20} /></button>
-            
+          <div className="flex items-center gap-3">
             {userData ? (
               <div className="relative">
-                <button 
-                  onClick={() => setIsDropdownOpen(!isDropdownOpen)} 
+                <button
+                  onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                   className={`flex items-center gap-2 transition ${isDropdownOpen ? "text-[#C89B7B]" : "hover:text-[#C89B7B]"}`}
                 >
+                  <div className="w-8 h-8 bg-[#C89B7B] rounded-full flex items-center justify-center">
+                    <User size={16} className="text-black" />
+                  </div>
                   <span className="font-semibold text-sm tracking-wide">
                     {userData.name.split(' ')[0]}
                   </span>
@@ -118,13 +104,12 @@ export default function Navbar() {
                       <p className="text-white font-semibold truncate text-sm">{userData.name}</p>
                       <p className="text-zinc-400 text-xs truncate mt-0.5">{userData.email}</p>
                     </div>
-                    
-                    {/* FIX 4: Menu Dashboard dipindah ke dalam sini */}
-                    <Link 
-                      href={userData.role === "Admin" ? "/admin/peminjaman" : "/customer/dashboard"} 
+
+                    <Link
+                      href={userData.role === "Admin" ? "/admin/peminjaman" : "/customer/dashboard"}
                       className="flex items-center gap-3 px-4 py-2.5 text-sm text-zinc-300 hover:text-white hover:bg-zinc-800 transition text-left group"
                     >
-                      <LayoutDashboard size={16} className="text-zinc-500 group-hover:text-white transition" /> 
+                      <LayoutDashboard size={16} className="text-zinc-500 group-hover:text-white transition" />
                       {userData.role === "Admin" ? "Ruang Admin" : "Dashboard Saya"}
                     </Link>
 
@@ -135,18 +120,29 @@ export default function Navbar() {
                       <Settings size={16} className="text-zinc-500 group-hover:text-white transition" />
                       Pengaturan Akun
                     </Link>
-                    
+
                     <button onClick={handleLogout} className="flex items-center gap-3 px-4 py-2.5 text-sm text-red-400 hover:text-red-300 hover:bg-zinc-800 transition text-left group">
-                      <LogOut size={16} className="group-hover:text-red-300 transition" /> 
+                      <LogOut size={16} className="group-hover:text-red-300 transition" />
                       Keluar
                     </button>
                   </div>
                 )}
               </div>
             ) : (
-              <Link href="/login" className="hover:text-[#C89B7B] transition">
-                <User size={20} />
-              </Link>
+              <>
+                <Link
+                  href="/login"
+                  className="px-6  py-2.5 text-base font-semibold tracking-wide text-[#C89B7B] border border-[#C89B7B] rounded-full hover:bg-[#C89B7B] hover:text-black transition-all duration-300"
+                >
+                  Masuk
+                </Link>
+                <Link
+                  href="/login?mode=register"
+                  className="px-6 py-2.5 text-base font-semibold tracking-wide bg-[#C89B7B] text-black rounded-full hover:bg-white transition-all duration-300"
+                >
+                  Daftar
+                </Link>
+              </>
             )}
           </div>
         </div>

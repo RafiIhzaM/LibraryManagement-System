@@ -26,6 +26,8 @@
     import { API_BASE_URL } from "@/services/base";
     import { getBookById } from "@/services/book";
     import { borrowBook } from "@/services/loan";
+    import { toggleFavorite, checkIsFavorite } from "@/services/favorite";
+    import { BookImage } from "@/types";
 
     interface BookDetailTemplateProps {
     bookId: string;
@@ -62,6 +64,15 @@
             } else {
             setActiveImage("");
             }
+
+            const token = localStorage.getItem("token");
+
+            if (isCustomer && token) { // pastikan menggunakan cara aman cek token
+                try {
+                    const isFav = await checkIsFavorite(Number(bookId));
+                    setIsFavorite(isFav);
+                } catch (e) {}
+            }
         } catch (error) {
             console.error("Gagal mengambil detail buku:", error);
             toast.error("Buku tidak ditemukan.");
@@ -89,10 +100,34 @@
             // 2. Ubah rute ke halaman riwayat pinjam, bukan dashboard
             router.push("/customer/buku-saya"); 
         
-        } catch (error: any) {
-            toast.error(error.message);
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : "Terjadi kesalahan.");
         } finally {
             setIsBorrowing(false);
+        }
+    };
+
+    const handleFavoriteClick = async () => {
+        // Cek token saat tombol diklik
+        const token = localStorage.getItem("token");
+        
+        if (!isCustomer || !token) {
+            toast.error("Silakan login untuk menyimpan favorit.");
+            router.push("/login");
+            return;
+        }
+        
+        try {
+            const data = await toggleFavorite(Number(bookId));
+            setIsFavorite(data.isFavorite); // Update warna hati (Merah/Abu-abu)
+            
+            if (data.isFavorite) {
+                toast.success("Buku ditambahkan ke favorit!");
+            } else {
+                toast.success("Buku dihapus dari favorit.");
+            }
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : "Terjadi kesalahan.");
         }
     };
     
@@ -119,7 +154,7 @@
         allImages.push({ id: "main", url: getFullImageUrl(book.mainCoverUrl) });
     }
     if (book.bookImages?.length > 0) {
-        book.bookImages.forEach((img: any) => {
+        book.bookImages.forEach((img: BookImage) => {
         const url = getFullImageUrl(img.imageUrl);
         if (url !== getFullImageUrl(book.mainCoverUrl)) {
             allImages.push({ id: img.id, url });
@@ -268,7 +303,7 @@
                 {/* Secondary row: favorite + share */}
                 <div className="flex gap-2">
                     <button
-                    onClick={() => setIsFavorite(!isFavorite)}
+                    onClick={handleFavoriteClick}
                     className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl border text-xs font-semibold transition-all duration-200 ${
                         isFavorite
                         ? "border-red-500 bg-red-500/10 text-red-400"

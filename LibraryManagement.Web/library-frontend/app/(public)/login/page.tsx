@@ -1,24 +1,46 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { Mail, Lock, User, ArrowRight, Loader2, KeyRound, ArrowLeft, CheckCircle, Eye, EyeOff } from "lucide-react";
+// ---> TAMBAHKAN IKON 'Phone' DI SINI <---
+import { Mail, Lock, User, ArrowRight, Loader2, KeyRound, ArrowLeft, CheckCircle, Eye, EyeOff, Phone } from "lucide-react";
 import toast from "react-hot-toast";
 
-// --- IMPORT API_BASE_URL DARI SERVICES ---
 import { API_BASE_URL } from "@/services/base";
 
 export default function LoginPage() {
+  return (
+    <div className="min-h-screen bg-[#0a0a0a] flex items-start justify-center pt-32 pb-4 px-6 relative overflow-y-auto">
+      
+      <div className="absolute inset-0 z-0 opacity-20 pointer-events-none fixed">
+        <Image src="/images/hero-bg.jpg" fill className="object-cover grayscale" alt="Background" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-[#0a0a0a]/80 to-transparent"></div>
+      </div>
+
+      <Suspense fallback={<Loader2 className="animate-spin text-[#C89B7B] w-12 h-12 relative z-20 mt-32" />}>
+        <LoginContent />
+      </Suspense>
+    </div>
+  );
+}
+
+function LoginContent() {
   const router = useRouter();
-  
-  // State Navigasi UI
+  const searchParams = useSearchParams();
+
   const [isLogin, setIsLogin] = useState(true);
+
+  useEffect(() => {
+    if (searchParams.get("mode") === "register") {
+      setIsLogin(false);
+    }
+  }, [searchParams]);
+  
   const [isOtpStep, setIsOtpStep] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   
-  // State Lupa Password
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [isResetStep, setIsResetStep] = useState(false);
 
@@ -26,7 +48,8 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState("");
 
-  const [formData, setFormData] = useState({ fullName: "", email: "", password: "" });
+  // ---> 1. UPDATE STATE FORMDATA: Tambahkan phoneNumber <---
+  const [formData, setFormData] = useState({ fullName: "", email: "", password: "", phoneNumber: "" });
   const [otpCode, setOtpCode] = useState("");
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -42,9 +65,24 @@ export default function LoginPage() {
     return null;
   };
 
+  const validatePhone = (phone: string) => {
+    if (!phone) return null; // opsional
+    if (!/^08[0-9]{8,13}$/.test(phone)) return "Nomor HP harus diawali 08 dan berisi 10-15 digit angka.";
+    return null;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setAuthError(""); 
+    setAuthError("");
+
+    // Validasi nomor HP saat register (sebelum kirim OTP)
+    if (!isLogin && !isOtpStep && !isForgotPassword) {
+      const phoneError = validatePhone(formData.phoneNumber);
+      if (phoneError) {
+        setAuthError(phoneError);
+        return;
+      }
+    }
 
     if ((!isLogin && !isOtpStep && !isForgotPassword) || (isForgotPassword && isResetStep)) {
       const passwordError = validatePassword(formData.password);
@@ -57,12 +95,8 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      // ==========================================
-      // ALUR LUPA PASSWORD
-      // ==========================================
       if (isForgotPassword) {
         if (!isResetStep) {
-          // 1. Minta OTP Reset Password (Gunakan API_BASE_URL)
           const response = await fetch(`${API_BASE_URL}/auth/forgot-password`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -74,7 +108,6 @@ export default function LoginPage() {
           toast.success("Jika email terdaftar, OTP telah dikirim.");
           setIsResetStep(true);
         } else {
-          // 2. Submit OTP + Password Baru (Gunakan API_BASE_URL)
          const response = await fetch(`${API_BASE_URL}/auth/reset-password`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -82,7 +115,7 @@ export default function LoginPage() {
               email: formData.email, 
               otp: otpCode, 
               newPassword: formData.password, 
-              password: formData.password     
+              password: formData.password    
             }),
           });
           const textResponse = await response.text();
@@ -102,11 +135,7 @@ export default function LoginPage() {
           setFormData({ ...formData, password: "" });
         }
       } 
-      // ==========================================
-      // ALUR LOGIN & REGISTER
-      // ==========================================
       else if (isLogin) {
-        // --- LOGIN (Gunakan API_BASE_URL) ---
         const response = await fetch(`${API_BASE_URL}/auth/login`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -117,24 +146,20 @@ export default function LoginPage() {
 
         toast.success("Login berhasil! Selamat datang.");
         
-        // Simpan ke localStorage untuk kebutuhan UI Client-side
         localStorage.setItem("token", data.token);
         localStorage.setItem("userName", data.fullName);
         localStorage.setItem("userEmail", data.email);
         localStorage.setItem("userRole", data.role);
         
-        // TAMBAHAN: Simpan token ke Cookie agar bisa dibaca oleh Middleware!
-        // Path=/ memastikan cookie ini bisa diakses di seluruh rute aplikasi
-        document.cookie = `token=${data.token}; path=/; max-age=3600; Secure; SameSite=Lax`; // max-age=3600 berarti cookie valid 1 jam
+        document.cookie = `token=${data.token}; path=/; max-age=86400; Secure; SameSite=Lax`; // 24 jam
         
         if (data.role === "Admin") {
-          router.push("/admin/peminjaman"); // Arahkan Admin ke halamannya
+          router.push("/admin/peminjaman"); 
         } else {
-          router.push("/customer/dashboard"); // Arahkan Customer ke halamannya
+          router.push("/customer/dashboard"); 
         }
 
       } else if (!isOtpStep) {
-        // --- MINTA OTP REGISTER (Gunakan API_BASE_URL) ---
         const response = await fetch(`${API_BASE_URL}/auth/send-otp`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -147,12 +172,16 @@ export default function LoginPage() {
         setIsOtpStep(true); 
 
       } else {
-        // --- VERIFIKASI OTP REGISTER (Gunakan API_BASE_URL) ---
+        // ---> 2. UPDATE PAYLOAD REGISTER: Kirim phoneNumber <---
         const response = await fetch(`${API_BASE_URL}/auth/verify-register`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ 
-            fullName: formData.fullName, email: formData.email, password: formData.password, otp: otpCode 
+            fullName: formData.fullName, 
+            email: formData.email, 
+            password: formData.password, 
+            otp: otpCode,
+            phoneNumber: formData.phoneNumber // Dikirim ke Backend
           }), 
         });
         const data = await response.json();
@@ -164,8 +193,8 @@ export default function LoginPage() {
         setFormData({ ...formData, password: "" }); 
       }
       
-    } catch (error: any) {
-      setAuthError(error.message);
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : "Terjadi kesalahan.");
     } finally {
       setIsLoading(false);
     }
@@ -175,13 +204,7 @@ export default function LoginPage() {
   const bgAccentColor = "bg-[#C89B7B]";
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center p-6 relative overflow-hidden">
-      <div className="absolute inset-0 z-0 opacity-20 pointer-events-none">
-        <Image src="/images/hero-bg.jpg" fill className="object-cover grayscale" alt="Background" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-[#0a0a0a]/80 to-transparent"></div>
-      </div>
-
-      <div className="w-full max-w-md bg-[#111111] border border-zinc-800 rounded-3xl shadow-2xl z-10 p-8 md:p-10 relative backdrop-blur-sm">
+      <div className="w-full max-w-md bg-[#111111] border border-zinc-800 rounded-3xl shadow-2xl z-10 px-8 pt-8 pb-6 md:px-10 md:pt-10 md:pb-6 relative backdrop-blur-sm mb-10">
         
         {isSuccess ? (
           <div className="text-center space-y-6 animate-in zoom-in duration-500 py-6">
@@ -225,7 +248,7 @@ export default function LoginPage() {
 
             <form onSubmit={handleSubmit} className="space-y-5">
               
-              {/* --- TAMPILAN KHUSUS INPUT OTP (REGISTER & RESET PASSWORD) --- */}
+              {/* --- KHUSUS INPUT OTP --- */}
               {(isOtpStep || (isForgotPassword && isResetStep)) && (
                 <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
                   <label className="text-sm font-medium text-zinc-400">Kode OTP</label>
@@ -243,19 +266,30 @@ export default function LoginPage() {
                 </div>
               )}
 
-              {/* --- TAMPILAN EMAIL & PASSWORD LENGKAP --- */}
+              {/* --- TAMPILAN EMAIL, WA, & PASSWORD LENGKAP --- */}
               {(!isOtpStep && !(isForgotPassword && isResetStep)) && (
                 <div className="space-y-5 animate-in fade-in zoom-in-95 duration-300">
                   
-                  {/* Nama (Hanya Register) */}
+                  {/* Nama Lengkap & Nomor HP (Hanya Register) */}
                   {!isLogin && !isForgotPassword && (
-                    <div className="space-y-1">
-                      <label className="text-sm font-medium text-zinc-400">Nama Lengkap</label>
-                      <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"><User size={18} className="text-zinc-500" /></div>
-                        <input type="text" name="fullName" value={formData.fullName} onChange={handleChange} required className="w-full bg-zinc-900 border border-zinc-800 text-white rounded-xl py-3 pl-11 pr-4 focus:outline-none focus:border-[#C89B7B] transition" placeholder="Rakha Maulana" />
+                    <>
+                      <div className="space-y-1">
+                        <label className="text-sm font-medium text-zinc-400">Nama Lengkap</label>
+                        <div className="relative">
+                          <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"><User size={18} className="text-zinc-500" /></div>
+                          <input type="text" name="fullName" value={formData.fullName} onChange={handleChange} required className="w-full bg-zinc-900 border border-zinc-800 text-white rounded-xl py-3 pl-11 pr-4 focus:outline-none focus:border-[#C89B7B] transition" placeholder="Rakha Maulana" />
+                        </div>
                       </div>
-                    </div>
+
+                      {/* ---> 3. TAMBAHKAN KOLOM INPUT NOMOR HP <--- */}
+                      <div className="space-y-1">
+                        <label className="text-sm font-medium text-zinc-400">Nomor WhatsApp</label>
+                        <div className="relative">
+                          <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"><Phone size={18} className="text-zinc-500" /></div>
+                          <input type="tel" name="phoneNumber" value={formData.phoneNumber} onChange={(e) => { const val = e.target.value.replace(/\D/g, ''); setFormData({ ...formData, phoneNumber: val }); if (authError) setAuthError(""); }} maxLength={15} className="w-full bg-zinc-900 border border-zinc-800 text-white rounded-xl py-3 pl-11 pr-4 focus:outline-none focus:border-[#C89B7B] transition" placeholder="081234567890" />
+                        </div>
+                      </div>
+                    </>
                   )}
 
                   {/* Email */}
@@ -267,7 +301,7 @@ export default function LoginPage() {
                     </div>
                   </div>
 
-                  {/* Password (Hanya Login & Register) */}
+                  {/* Password */}
                   {!isForgotPassword && (
                     <div className="space-y-1">
                       <div className="flex justify-between items-center">
@@ -306,7 +340,6 @@ export default function LoginPage() {
                 </div>
               )}
 
-              {/* --- KOTAK INFO ERROR --- */}
               {authError && (
                 <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm py-2 px-3 rounded-lg text-center animate-in fade-in slide-in-from-top-2 duration-300">
                   {authError}
@@ -323,7 +356,6 @@ export default function LoginPage() {
               </button>
             </form>
 
-            {/* --- TOMBOL KEMBALI DI BAWAH FORM --- */}
             <div className="mt-8 text-center text-sm text-zinc-500">
               {isForgotPassword || isOtpStep ? (
                 <button type="button" onClick={() => { setIsForgotPassword(false); setIsResetStep(false); setIsOtpStep(false); setIsLogin(true); setAuthError(""); setOtpCode(""); }} className={`flex items-center justify-center gap-1 mx-auto hover:text-white transition`}>
@@ -332,7 +364,7 @@ export default function LoginPage() {
               ) : (
                 <>
                   {isLogin ? "Belum punya akun? " : "Sudah punya akun? "}
-                  <button type="button" onClick={() => { setIsLogin(!isLogin); setFormData({ fullName: "", email: "", password: "" }); setAuthError(""); setShowPassword(false); }} className={`font-semibold ${accentColor} hover:text-white transition underline underline-offset-4`}>
+                  <button type="button" onClick={() => { setIsLogin(!isLogin); setFormData({ fullName: "", email: "", password: "", phoneNumber: "" }); setAuthError(""); setShowPassword(false); router.replace(isLogin ? "/login?mode=register" : "/login"); }} className={`font-semibold ${accentColor} hover:text-white transition underline underline-offset-4`}>
                     {isLogin ? "Daftar di sini" : "Login di sini"}
                   </button>
                 </>
@@ -342,6 +374,5 @@ export default function LoginPage() {
           </>
         )}
       </div>
-    </div>
   );
 }

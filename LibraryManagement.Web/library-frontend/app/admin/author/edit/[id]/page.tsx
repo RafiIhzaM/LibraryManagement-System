@@ -53,8 +53,8 @@ export default function EditAuthorPage({ params }: { params: Promise<{ id: strin
       setTimeout(() => {
         router.push("/admin/author");
       }, 1500);
-    } catch (error: any) {
-      toast.error("Error: " + error.message, {id: toastId});
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Gagal memperbarui penulis", {id: toastId});
     }
   };
 

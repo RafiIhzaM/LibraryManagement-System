@@ -39,8 +39,33 @@ export default function AdminProfilePage() {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
+  const validatePassword = (pass: string) => {
+    if (pass.length < 6) return "Password baru minimal 6 karakter.";
+    if (!/[A-Z]/.test(pass)) return "Password baru harus mengandung minimal satu huruf besar.";
+    if (!/[0-9]/.test(pass)) return "Password baru harus mengandung minimal satu angka.";
+    if (!/[.\/%$*@#]/.test(pass)) return "Password baru harus mengandung karakter spesial ( . / % $ * @ # ).";
+    return null;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (formData.newPassword) {
+      if (!formData.currentPassword) {
+        toast.error("Masukkan password saat ini untuk mengganti password baru.");
+        return;
+      }
+      
+      const passwordError = validatePassword(formData.newPassword);
+      if (passwordError) {
+        toast.error(passwordError); // Tampilkan error ke toast
+        return; // Hentikan proses jika tidak valid
+      }
+    } else if (formData.currentPassword && !formData.newPassword) {
+        toast.error("Masukkan password baru jika ingin mengganti password.");
+        return;
+    }
+
     setIsSaving(true);
     try {
       const res = await updateProfile({
@@ -53,8 +78,8 @@ export default function AdminProfilePage() {
       toast.success(res.message);
       localStorage.setItem("userName", formData.fullName);
       setFormData(prev => ({ ...prev, currentPassword: "", newPassword: "" }));
-    } catch (error: any) {
-      toast.error(error.message);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Gagal memperbarui profil.");
     } finally {
       setIsSaving(false);
     }
