@@ -17,7 +17,10 @@
         public string? PublisherName { get; set; }
 
         public List<SimpleItem> Authors { get; set; } = new();
-        public List<SimpleItem> Genres { get; set; } = new();   
+        public List<SimpleItem> Genres { get; set; } = new();
+
+        public decimal AverageRating { get; set; }
+        public int ReviewCount { get; set; }
     }
 
     public class CreateBookRequest

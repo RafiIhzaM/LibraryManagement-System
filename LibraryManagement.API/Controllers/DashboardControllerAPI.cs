@@ -1,5 +1,6 @@
 ﻿using Library.Infrastructure.Models;
 using LibraryManagement.API.DTOs;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -8,6 +9,7 @@ namespace LibraryManagement.API.Controllers
 {
     [Route("api/dashboard")]
     [ApiController]
+    [Authorize(Roles = "Admin")]
     public class DashboardControllerAPI : ControllerBase
     {
         private readonly LibraryDbContext _context;

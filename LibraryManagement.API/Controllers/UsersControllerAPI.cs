@@ -11,7 +11,7 @@ namespace LibraryManagement.API.Controllers
 {
     [Route("api/users")]
     [ApiController]
-    [Authorize] 
+    [Authorize]
     public class UsersControllerAPI : ControllerBase
     {
         private readonly IUserRepo _repo;
@@ -24,8 +24,8 @@ namespace LibraryManagement.API.Controllers
         }
 
         // GET: api/users
-        // Idealnya ini diberi [Authorize(Roles = "Admin")] agar member biasa tidak bisa melihat list semua user
         [HttpGet]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> GetAllUsers()
         {
             var users = await _repo.GetAllUsersAsync();
@@ -43,6 +43,7 @@ namespace LibraryManagement.API.Controllers
 
         // GET: api/users/{id}
         [HttpGet("{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> GetUserById(int id)
         {
             var user = await _repo.GetUserByIdAsync(id);
@@ -62,6 +63,7 @@ namespace LibraryManagement.API.Controllers
 
         // PUT: api/users/{id}
         [HttpPut("{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> UpdateUser(int id, [FromBody] UpdateUserRequest request)
         {
             var user = await _repo.GetUserByIdAsync(id);
@@ -88,8 +90,8 @@ namespace LibraryManagement.API.Controllers
         }
 
         // DELETE: api/users/{id}
-        // [Authorize(Roles = "Admin")]
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> DeleteUser(int id)
         {
             var user = await _repo.GetUserByIdAsync(id);
@@ -131,30 +133,32 @@ namespace LibraryManagement.API.Controllers
             if (string.IsNullOrEmpty(userIdStr) || !int.TryParse(userIdStr, out int userId))
                 return Unauthorized();
 
-            var user = await _repo.GetUserByIdAsync(userId);
-            if (user == null) return NotFound("User tidak ditemukan.");
-
-            // 1. Update Data Dasar
-            user.FullName = request.FullName;
-            user.PhoneNumber = request.PhoneNumber;
-
-            // 2. Update Password (Jika diisi)
-            if (!string.IsNullOrEmpty(request.CurrentPassword) && !string.IsNullOrEmpty(request.NewPassword))
+            try
             {
-                // Catatan: Pastikan Anda menggunakan fungsi Hash yang sama dengan saat Register.
-                // Logika di bawah ini menyesuaikan jika Anda menggunakan BCrypt.
-                bool isPasswordValid = BCrypt.Net.BCrypt.Verify(request.CurrentPassword, user.PasswordHash);
-                if (!isPasswordValid)
+                var user = await _repo.GetUserByIdAsync(userId);
+                if (user == null) return NotFound("User tidak ditemukan.");
+
+                user.FullName = request.FullName;
+                user.PhoneNumber = request.PhoneNumber;
+
+                if (!string.IsNullOrEmpty(request.CurrentPassword) && !string.IsNullOrEmpty(request.NewPassword))
                 {
-                    return BadRequest(new { message = "Password saat ini salah." });
+                    bool isPasswordValid = BCrypt.Net.BCrypt.Verify(request.CurrentPassword, user.PasswordHash);
+                    if (!isPasswordValid)
+                        return BadRequest(new { message = "Password saat ini salah." });
+
+                    user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
                 }
 
-                user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
+                await _repo.UpdateUserAsync(user);
+
+                return Ok(new { message = "Profil berhasil diperbarui!", fullName = user.FullName });
             }
-
-            await _repo.UpdateUserAsync(user);
-
-            return Ok(new { message = "Profil berhasil diperbarui!", fullName = user.FullName });
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error updating profile for user ID: {UserId}", userId);
+                return StatusCode(500, new { message = "Gagal memperbarui profil. Silakan coba lagi." });
+            }
         }
     }
 }

@@ -38,4 +38,10 @@ public partial class Book
 
     [JsonIgnore]
     public ICollection<Loan> Loans { get; set; } = new List<Loan>();
+
+    public decimal AverageRating { get; set; } = 0;
+    public int ReviewCount { get; set; } = 0;
+
+    [JsonIgnore]
+    public ICollection<Review> Reviews { get; set; } = new List<Review>();
 }

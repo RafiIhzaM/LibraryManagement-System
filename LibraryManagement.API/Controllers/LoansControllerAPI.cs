@@ -9,7 +9,7 @@ namespace LibraryManagement.API.Controllers
     [Route("api/[controller]")]
     [ApiController]
     // Wajib login untuk meminjam buku
-    [Authorize(Roles = "Customer,Admin")] // Sesuaikan dengan Role yang Anda gunakan (Mungkin 'Member')
+    [Authorize]
     public class LoansController : ControllerBase
     {
         private readonly ILoanRepo _loanRepo;
@@ -20,6 +20,7 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpPost("borrow")]
+        [Authorize(Roles = "Customer")]
         public async Task<IActionResult> BorrowBook([FromBody] BorrowBookRequest request)
         {
             if (!ModelState.IsValid)
@@ -68,6 +69,7 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpGet("my-books")]
+        [Authorize(Roles = "Customer")]
         public async Task<IActionResult> GetMyBooks()
         {
             try

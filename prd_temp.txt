@@ -1,0 +1,374 @@
+PRODUCT REQUIREMENTS DOCUMENT (PRD)
+Griya Literasi Kemirahan — Library Management System
+
+Versi        : 1.0
+Tanggal      : 12 April 2026
+Author       : Rafi Ihza Maulana
+Status       : Active — Pre-Production
+====================================================================
+
+
+1. RINGKASAN EKSEKUTIF
+====================================================================
+
+Griya Literasi Kemirahan adalah sistem manajemen perpustakaan berbasis web yang memungkinkan pengelolaan koleksi buku, proses peminjaman, dan interaksi anggota secara digital. Sistem ini dirancang untuk menggantikan proses manual (pencatatan fisik) dengan platform terpusat yang dapat diakses oleh publik, anggota terdaftar (Member), dan administrator perpustakaan.
+
+Tujuan utama:
+- Mempermudah masyarakat menemukan dan meminjam buku
+- Memberi admin alat untuk mengelola koleksi, penulis, penerbit, genre, dan peminjaman
+- Menyediakan anggota pengalaman perpustakaan digital yang intuitif
+
+
+====================================================================
+2. LATAR BELAKANG DAN MASALAH YANG DISELESAIKAN
+====================================================================
+
+Masalah Saat Ini:
+- Pencatatan peminjaman dilakukan manual (buku/kertas), rentan kehilangan data
+- Anggota tidak bisa mengetahui stok buku tersedia tanpa datang langsung
+- Admin kesulitan melacak siapa yang meminjam buku apa dan kapan tenggat waktunya
+- Import data buku dari katalog luar membutuhkan waktu lama jika satu per satu
+
+Solusi yang Dibangun:
+- Platform web full-stack dengan antarmuka publik, panel admin, dan portal anggota
+- Sistem peminjaman digital dengan alur: Request ke Approve/Reject ke Active ke Return
+- Import massal buku via file Excel (.xlsx)
+- Fitur pencarian dan filter koleksi secara real-time
+
+
+====================================================================
+3. USER ROLES DAN PERSONAS
+====================================================================
+
+3.1 Guest (Pengunjung Publik)
+- Belum memiliki akun
+- Dapat menjelajahi landing page, melihat katalog, dan detail buku
+- Tidak dapat meminjam buku; diarahkan ke login saat mencoba meminjam
+
+3.2 Member (Anggota/Customer)
+- Memiliki akun terdaftar dengan role "Member"
+- Dapat meminjam buku, menyimpan favorit, melihat riwayat peminjaman, dan mengelola profil
+
+3.3 Admin (Administrator Perpustakaan)
+- Memiliki akun dengan role "Admin"
+- Akses penuh ke manajemen buku, penulis, penerbit, genre, peminjaman, dan import data
+- Tidak dapat mengakses portal Customer (redirect otomatis ke panel admin)
+
+
+====================================================================
+4. ARSITEKTUR SISTEM
+====================================================================
+
+Komponen:
+- Frontend  : Next.js 16 (App Router), TypeScript, Tailwind CSS v4, lucide-react
+- Backend   : ASP.NET Core Web API
+- Auth      : JWT (JSON Web Token), role-based (Admin / Member)
+- Storage   : Server-side image upload untuk cover buku
+
+Routing:
+- /                      --> Landing Page (publik)
+- /koleksi               --> Katalog Buku (publik)
+- /koleksi/[id]          --> Detail Buku (publik)
+- /login                 --> Login dan Registrasi (publik)
+- /admin/*               --> Panel Admin (role: Admin)
+- /customer/*            --> Portal Anggota (role: Member)
+
+Proteksi Route:
+- Middleware Next.js memeriksa JWT dari cookie pada setiap request
+- Admin yang mencoba akses /customer diarahkan ke /admin/dashboard
+- Member yang mencoba akses /admin diarahkan ke /customer/dashboard
+- Guest yang mencoba akses rute terproteksi diarahkan ke /login
+
+
+====================================================================
+5. FITUR PER MODUL
+====================================================================
+
+------------------------------------------------------------------
+5.1 MODUL PUBLIK
+------------------------------------------------------------------
+
+5.1.1 Landing Page (/)
+  Bagian-bagian:
+  - Hero Section     : Judul, deskripsi, tombol "Mulai Baca" yang mengarah ke /koleksi
+  - Tentang Kami     : Foto dan narasi perpustakaan
+  - Koleksi Kami     : 8 kategori genre (klik mengarah ke /koleksi?genre=X)
+    Mapping genre ke gambar:
+    > SOSIAL-RELIGI    -- gambar islamic-book
+    > NATURAL SCIENCE  -- gambar science-book
+    > KUMPULAN CERITA  -- gambar classic-book
+    > NOVEL            -- gambar indonovel-book
+    > Biografi         -- gambar bio-book
+    > Fantasi          -- gambar mystery-book
+    > SELF IMPROVEMENT -- gambar economic-book
+    > SEJARAH          -- gambar classic-book
+  - Buku Pilihan Hari Ini : 3 buku acak harian dari API /book/daily-picks (klik mengarah ke detail buku)
+  - Kontak           : Link WhatsApp, Email, Instagram, Telepon dan peta visual
+
+5.1.2 Katalog Buku (/koleksi)
+  - Daftar semua buku dengan pagination (12 buku per halaman)
+  - Sidebar filter: Kategori (Fiksi/Non-Fiksi) dan Genre (dari database)
+  - Pencarian berdasarkan judul
+  - Sorting: judul A-Z / Z-A
+  - Pre-select genre dari query param ?genre= (saat datang dari landing page)
+  - Tombol Load More untuk halaman berikutnya
+
+5.1.3 Detail Buku (/koleksi/[id])
+  - Cover buku, judul, penulis, penerbit, genre, kategori, bahasa, ISBN
+  - Sinopsis buku
+  - Tombol "Pinjam Buku" (redirect ke login jika belum login)
+
+5.1.4 Autentikasi (/login)
+  - Mode Login dan Daftar (beralih via query param ?mode=register)
+  - Validasi format nomor HP Indonesia: 08XXXXXXXXXX (8-13 digit setelah 08)
+  - Token JWT disimpan di localStorage dan cookie
+  - Redirect otomatis ke dashboard sesuai role setelah berhasil login
+
+------------------------------------------------------------------
+5.2 MODUL ADMIN (/admin)
+------------------------------------------------------------------
+
+5.2.1 Dashboard Admin (/admin)
+  Statistik yang ditampilkan:
+  - Total Buku
+  - Total Penulis
+  - Total Penerbit
+  - Total Genre
+  Semua card statistik dapat diklik dan mengarah ke halaman manajemen masing-masing.
+
+5.2.2 Manajemen Buku (/admin/book)
+  - List semua buku dengan gambar, judul, penulis, dan stok
+  - Tambah buku baru (form: judul, synopsis, ISBN, bahasa, kategori, penerbit, penulis, genre, cover)
+  - Edit buku (semua field + ganti gambar cover)
+  - Hapus buku (dengan dialog konfirmasi)
+
+5.2.3 Import Buku dari Excel (/admin/importBook)
+  - Upload file .xlsx atau .csv
+  - Kolom yang didukung: Judul, Penulis, Penerbit, Kategori, Genre, Bahasa, ISBN
+  - Deteksi duplikat otomatis (berdasarkan judul, tidak case-sensitive)
+  - Auto-create penulis/penerbit/genre jika belum ada di database
+  - Log proses secara real-time di konsol UI (buku dilewati, data baru dibuat, error)
+  - Notifikasi hasil akhir: jumlah sukses dan gagal
+
+5.2.4 Manajemen Penulis (/admin/author)
+  - List, tambah, edit, dan hapus penulis
+
+5.2.5 Manajemen Penerbit (/admin/publisher)
+  - List, tambah, edit, dan hapus penerbit
+
+5.2.6 Manajemen Genre (/admin/genre)
+  - List, tambah, edit, dan hapus genre
+
+5.2.7 Manajemen Peminjaman (/admin/peminjaman)
+  Tab Menunggu Persetujuan (Pending):
+  - Menampilkan nama peminjam, email, nomor HP, judul buku, dan tanggal request
+  - Aksi Setujui: status berubah ke Active, stok buku berkurang 1
+  - Aksi Tolak: status berubah ke Rejected, stok buku tidak berubah
+  - Badge counter menampilkan jumlah pending
+
+  Tab Sedang Dipinjam (Active):
+  - Menampilkan nama, email, HP peminjam, judul buku, dan tenggat waktu pengembalian
+  - Aksi: Tandai Dikembalikan (status berubah ke Returned)
+
+  Tab Riwayat Selesai (Returned + Rejected):
+  - Menampilkan semua transaksi yang sudah selesai
+  - Status ditampilkan: tanggal kembali atau label "Ditolak"
+
+5.2.8 Profil Admin (/admin/profile)
+  - Lihat dan edit nama lengkap serta nomor HP
+  - Ganti password (membutuhkan password saat ini sebagai verifikasi)
+  - Avatar profil berupa placeholder inisial nama
+
+------------------------------------------------------------------
+5.3 MODUL CUSTOMER/MEMBER (/customer)
+------------------------------------------------------------------
+
+5.3.1 Dashboard Member (/customer/dashboard)
+  - Sambutan personal dengan nama member
+  - Ringkasan status peminjaman aktif
+
+5.3.2 Katalog Buku Member (/customer/koleksi)
+  - Fitur sama dengan katalog publik
+  - Tambahan: tombol "Pinjam" dan "Tambah ke Favorit" pada setiap buku
+
+5.3.3 Buku Saya (/customer/buku-saya)
+  Tab Sedang Dipinjam (Active):
+  - Gambar cover, judul buku, tanggal pinjam, tenggat waktu (ditampilkan merah jika mendekati)
+
+  Tab Menunggu Persetujuan (Pending):
+  - Buku yang sudah direquest, menunggu konfirmasi dari admin
+
+  Tab Riwayat Selesai (Returned):
+  - Buku yang sudah dikembalikan beserta tanggal pengembalian
+
+5.3.4 Favorit (/customer/favorite)
+  - Daftar buku yang disimpan sebagai favorit
+  - Dapat menghapus buku dari daftar favorit
+
+5.3.5 Profil Member (/customer/profile)
+  - Lihat dan edit nama lengkap serta nomor HP
+  - Ganti password (membutuhkan password saat ini)
+  - Email bersifat read-only dan tidak dapat diubah
+
+
+====================================================================
+6. ALUR BISNIS UTAMA
+====================================================================
+
+ALUR PEMINJAMAN BUKU (End-to-End):
+
+  Langkah 1 : Member menemukan buku di katalog
+  Langkah 2 : Klik "Pinjam Buku" di halaman detail buku
+  Langkah 3 : Sistem membuat entri loan dengan status "Pending"
+  Langkah 4 : Admin melihat notifikasi di tab Menunggu Persetujuan
+  Langkah 5 : Admin memeriksa data peminjam (email, HP) dan mengambil keputusan:
+              a. Setujui --> status berubah ke "Active", stok buku berkurang 1
+              b. Tolak   --> status berubah ke "Rejected", stok tidak berubah
+  Langkah 6 : Member dapat memantau status di halaman "Buku Saya"
+  Langkah 7 : Saat buku dikembalikan secara fisik, admin klik "Tandai Dikembalikan"
+  Langkah 8 : Status berubah ke "Returned", stok buku bertambah 1
+
+
+====================================================================
+7. MODEL DATA (RINGKASAN)
+====================================================================
+
+Entitas Book:
+  id, title, synopsis, isbn, languages, stock
+  categoryId (FK ke Category)
+  publisherId (FK ke Publisher)
+  authorIds[] (FK ke Author, relasi many-to-many)
+  genreIds[] (FK ke Genre, relasi many-to-many)
+  coverImagePath
+
+Entitas Author    : id, name
+Entitas Publisher : id, name
+Entitas Genre     : id, name, slug
+Entitas Category  : id, name (Fiksi atau Non-Fiksi)
+
+Entitas Loan:
+  loanId, borrowDate, dueDate, returnDate
+  status: Pending | Active | Returned | Rejected
+  userId (FK ke User)
+  bookId (FK ke Book)
+
+Entitas User:
+  id, fullName, email (unique), phoneNumber
+  role: Admin | Member
+  passwordHash
+
+
+====================================================================
+8. API ENDPOINTS (DIKONSUMSI FRONTEND)
+====================================================================
+
+Books:
+  GET    /api/book              -- daftar buku dengan filter dan paginasi
+  GET    /api/book/:id          -- detail satu buku
+  GET    /api/book/daily-picks  -- 3 buku pilihan acak harian
+  POST   /api/book              -- tambah buku (Admin, multipart/form-data)
+  PUT    /api/book/:id          -- edit buku (Admin, multipart/form-data)
+  DELETE /api/book/:id          -- hapus buku (Admin)
+
+Authors    : GET / POST / PUT / DELETE /api/author/:id
+Publishers : GET / POST / PUT / DELETE /api/publisher/:id
+Genres     : GET / POST / PUT / DELETE /api/genre/:id
+Categories : GET /api/categories
+
+Loans:
+  POST /api/loans/borrow         -- request pinjam (Member)
+  GET  /api/loans/my-books       -- daftar pinjaman saya (Member)
+  GET  /api/loans/all            -- semua pinjaman (Admin)
+  PUT  /api/loans/approve/:id    -- setujui pinjaman (Admin)
+  PUT  /api/loans/reject/:id     -- tolak pinjaman (Admin)
+  PUT  /api/loans/return/:id     -- tandai dikembalikan (Admin)
+
+Users:
+  GET /api/users/profile         -- ambil data profil
+  PUT /api/users/profile         -- update profil (nama, HP, password)
+
+Dashboard:
+  GET /api/dashboard             -- statistik total (Admin)
+
+
+====================================================================
+9. NON-FUNCTIONAL REQUIREMENTS
+====================================================================
+
+Performa:
+  - Halaman katalog load pertama kurang dari 2 detik (12 item per halaman)
+  - Import Excel 500 buku selesai dalam waktu kurang dari 5 menit
+
+Keamanan:
+  - Semua endpoint Admin dan Member dilindungi JWT Bearer Token
+  - Middleware Next.js memvalidasi token sebelum render halaman
+  - Tidak ada hardcoded API URL; semua menggunakan NEXT_PUBLIC_API_URL env var
+  - Role-based redirect mencegah akses lintas role
+
+Kompatibilitas:
+  - Responsif: Mobile (360px ke atas), Tablet, dan Desktop
+  - Browser modern: Chrome, Firefox, Edge, Safari
+
+Bahasa Antarmuka:
+  - Seluruh UI menggunakan Bahasa Indonesia
+  - Pesan error dan notifikasi dalam Bahasa Indonesia
+
+
+====================================================================
+10. DAFTAR GENRE YANG TERSEDIA (SAAT INI)
+====================================================================
+
+  Fantasi, Historical, Biografi, SOSIAL SCIENCE, SOSIAL-RELIGI,
+  SEJARAH, SOCIAL SCIENCE, SOSIAL HUMANIORA, FILOSOFI, POLITIK,
+  NATURAL SCIENCE, SOSIAL, SELF IMPROVEMENT, NOVEL,
+  KUMPULAN CERITA, PARENTING
+
+
+====================================================================
+11. BATASAN VERSI 1.0 (OUT OF SCOPE)
+====================================================================
+
+Yang TIDAK termasuk di versi ini:
+  - Notifikasi email atau WhatsApp otomatis ke member
+  - Perpanjangan masa pinjam secara mandiri oleh member
+  - Fitur rating dan ulasan buku
+  - E-book atau baca buku secara online
+  - Laporan statistik peminjaman dengan grafik dan export
+  - Dukungan multi-cabang perpustakaan
+  - Sistem denda keterlambatan otomatis
+  - Progressive Web App (PWA) atau aplikasi mobile native
+
+
+====================================================================
+12. ROADMAP MASA DEPAN (v2.0 dan seterusnya)
+====================================================================
+
+  - Notifikasi tenggat waktu otomatis (H-3 dan H-1 sebelum jatuh tempo)
+  - Dashboard statistik peminjaman dengan grafik interaktif
+  - Sistem poin atau reward untuk anggota yang aktif membaca
+  - Fitur perpanjangan masa pinjam secara mandiri
+  - Filter pencarian berdasarkan penulis dan penerbit
+  - Toggle tema gelap dan terang (Dark/Light mode)
+  - Export laporan ke format Excel dan PDF
+
+
+====================================================================
+13. GLOSARIUM
+====================================================================
+
+  Member    : Anggota perpustakaan terdaftar (role: Member)
+  Admin     : Staf atau pengelola perpustakaan (role: Admin)
+  Loan      : Transaksi peminjaman buku
+  Pending   : Status pinjaman yang menunggu persetujuan admin
+  Active    : Buku sedang dipinjam oleh member
+  Returned  : Buku telah dikembalikan ke perpustakaan
+  Rejected  : Permintaan pinjam ditolak oleh admin
+  JWT       : JSON Web Token, digunakan untuk autentikasi stateless
+  PRD       : Product Requirements Document
+
+
+====================================================================
+Dokumen ini dibuat berdasarkan analisis kode sumber aplikasi
+Griya Literasi Kemirahan — Library Management System.
+Versi terakhir diperbarui: 12 April 2026
+====================================================================

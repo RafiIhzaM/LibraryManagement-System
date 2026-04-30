@@ -1,4 +1,4 @@
-import { OptionItem } from "@/types"; 
+import { OptionItem } from "@/types";
 import { API_BASE_URL } from "./base";
 
 export interface Publisher {
@@ -8,15 +8,21 @@ export interface Publisher {
 
 const URL = `${API_BASE_URL}/publisher`;
 
+const getAuthHeaders = (): HeadersInit => {
+  const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+  return token ? { "Authorization": `Bearer ${token}` } : {};
+};
+
+// AllowAnonymous - no token needed
 export const getAllPublishers = async (): Promise<Publisher[]> => {
   const res = await fetch(URL, { cache: "no-store" });
   if (!res.ok) return [];
   return res.json();
 };
 
-// Fungsi Dropdown (Khusus untuk form buku)
+// Fungsi Dropdown (Khusus untuk form buku - Admin only)
 export const getPublishersDropdown = async (): Promise<OptionItem[]> => {
-  const res = await fetch(`${URL}/dropdown`);
+  const res = await fetch(`${URL}/dropdown`, { headers: getAuthHeaders() });
   if (!res.ok) return [];
   return res.json();
 };
@@ -28,19 +34,20 @@ export const createPublisher = async (formData: FormData) => {
 
   const res = await fetch(URL, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data), // Kirim sebagai JSON
+    headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+    body: JSON.stringify(data),
   });
 
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 };
 
+// AllowAnonymous - no token needed
 export const getPublisherById = async (id: number): Promise<Publisher> => {
   const res = await fetch(`${URL}/${id}`, { cache: "no-store" });
   if (!res.ok) throw new Error("Gagal mengambil data publisher");
   return res.json();
-};  
+};
 
 export const updatePublisher = async (id: number, formData: FormData) => {
   const data = {
@@ -50,7 +57,7 @@ export const updatePublisher = async (id: number, formData: FormData) => {
 
   const res = await fetch(`${URL}/${id}`, {
     method: "PUT",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...getAuthHeaders() },
     body: JSON.stringify(data),
   });
   if (!res.ok) throw new Error(await res.text());
@@ -58,7 +65,10 @@ export const updatePublisher = async (id: number, formData: FormData) => {
 };
 
 export const deletePublisher = async (id: number) => {
-  const res = await fetch(`${URL}/${id}`, { method: "DELETE" });
+  const res = await fetch(`${URL}/${id}`, {
+    method: "DELETE",
+    headers: getAuthHeaders(),
+  });
   if (!res.ok) throw new Error("Gagal menghapus publisher");
   return true;
 };

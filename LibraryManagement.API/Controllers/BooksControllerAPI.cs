@@ -13,7 +13,7 @@ namespace LibraryManagement.API.Controllers
 {
     [Route("api/book")]
     [ApiController]
-    [Authorize]
+    [Authorize(Roles = "Admin")]
     public class BooksControllerAPI : ControllerBase
     {
         private readonly IBookRepo _repo;
@@ -65,6 +65,8 @@ namespace LibraryManagement.API.Controllers
                     }).ToList(),
                     Authors = b.Authors.Select(a => new SimpleItem { Id = a.Id, Name = a.Authorname }).ToList(),
                     Genres = b.Genres.Select(g => new SimpleItem { Id = g.Id, Name = g.Name }).ToList(),
+                    AverageRating = b.AverageRating,
+                    ReviewCount = b.ReviewCount,
                 }).ToList();
 
                 // Return PagedResult berisi DTO
@@ -137,6 +139,9 @@ namespace LibraryManagement.API.Controllers
                         Id = g.Id,
                         Name = g.Name
                     }).ToList(),
+
+                    AverageRating = book.AverageRating,
+                    ReviewCount = book.ReviewCount,
                 };
 
                 return Ok(response);

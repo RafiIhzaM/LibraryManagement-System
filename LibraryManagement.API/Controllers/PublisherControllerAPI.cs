@@ -1,6 +1,7 @@
 ﻿using Library.Infrastructure.Repo;
 using Library.Infrastructure.Repo.Interfaces;
 using LibraryManagement.API.DTOs;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
@@ -9,6 +10,7 @@ namespace LibraryManagement.API.Controllers
 {
     [Route("api/publisher")]
     [ApiController]
+    [Authorize(Roles = "Admin")]
     public class PublisherControllerAPI : ControllerBase
     {
         private readonly IPublisherRepo _repo;
@@ -21,6 +23,7 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpGet]
+        [AllowAnonymous]
         public async Task<IActionResult> GetPublisher()
         {
             var publishers = await _repo.GetAllPublisherAsync();
@@ -51,6 +54,7 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpGet("{id}")]
+        [AllowAnonymous]
         public async Task<IActionResult> GetPublisherById(int id)
         {
             try

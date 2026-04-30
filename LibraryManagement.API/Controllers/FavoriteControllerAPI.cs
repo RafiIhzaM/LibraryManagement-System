@@ -23,6 +23,7 @@ namespace LibraryManagement.API.Controllers
         // POST: api/favorites/toggle
         // Fungsi ini akan Menambah jika belum ada, atau Menghapus jika sudah ada
         [HttpPost("toggle")]
+        [Authorize(Roles = "Customer")]
         public async Task<IActionResult> ToggleFavorite([FromBody] BorrowBookRequest request)
         {
             try
@@ -79,6 +80,7 @@ namespace LibraryManagement.API.Controllers
 
         // GET: api/favorites/my-favorites
         [HttpGet("my-favorites")]
+        [Authorize(Roles = "Customer")]
         public async Task<IActionResult> GetMyFavorites()
         {
             try

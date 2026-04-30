@@ -24,14 +24,37 @@ export interface Book {
   isbn: string;
   edition: string;
   languages: string;
-  categoryId: number; 
+  categoryId: number;
   publisherId: number;
   categoryName: string;
   publisherName: string;
-  authors: OptionItem[]; 
+  authors: OptionItem[];
   genres: OptionItem[];
   mainCoverUrl: string;
   bookImages: BookImage[];
+  averageRating: number;
+  reviewCount: number;
+}
+
+export interface Review {
+  id: number;
+  userId: number;
+  userName: string;
+  bookId: number;
+  rating: number;
+  comment?: string;
+  createdAt: string;
+}
+
+export interface LoanItem {
+  loanId: number;
+  bookId: number;
+  bookTitle: string;
+  bookCoverUrl: string;
+  borrowDate: string;
+  dueDate: string;
+  returnDate: string;
+  status: string;
 }
 
 export interface OptionItem {

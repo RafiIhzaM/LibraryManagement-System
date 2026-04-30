@@ -3,6 +3,7 @@ using Library.Infrastructure.Models;
 using Library.Infrastructure.Repo;
 using Library.Infrastructure.Repo.Interfaces;
 using LibraryManagement.API.DTOs;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -12,6 +13,7 @@ namespace LibraryManagement.API.Controllers
 {
     [Route("api/author")]
     [ApiController]
+    [Authorize(Roles = "Admin")]
     public class AuthorControllerAPI : ControllerBase
     {
         private readonly IAuthorRepo _repo;
@@ -28,6 +30,7 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpGet]
+        [AllowAnonymous]
         public async Task<IActionResult> GetAuthors()
         {
             var authors = await _repo.GetAllAuthorsAsync();
@@ -92,6 +95,7 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpGet("{id}")]
+        [AllowAnonymous]
         public async Task<IActionResult> GetAuthorById(int id)
         {
             try

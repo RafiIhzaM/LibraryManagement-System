@@ -7,6 +7,7 @@ namespace LibraryManagement.API.Controllers
 {
     [Route("api/categories")]
     [ApiController]
+    [Authorize(Roles = "Admin")]
     public class CategoriesControllerAPI : ControllerBase
     {
         private readonly CategoriesRepo _repo;

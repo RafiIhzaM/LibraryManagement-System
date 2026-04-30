@@ -29,6 +29,8 @@ public partial class LibraryDbContext : DbContext
 
     public virtual DbSet<Favorite> Favorites { get; set; }
 
+    public DbSet<Review> Reviews { get; set; }
+
     //protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     //    => optionsBuilder.UseNpgsql("Host=localhost;Database=LibraryDB;Username=postgres;Password=.");
 
@@ -86,6 +88,15 @@ public partial class LibraryDbContext : DbContext
             entity.Property(e => e.AvailableStock)
                 .HasDefaultValue(0)
                 .HasColumnName("available_stock");
+
+            entity.Property(e => e.AverageRating)
+                .HasDefaultValue(0m)
+                .HasColumnType("decimal(3,2)")
+                .HasColumnName("average_rating");
+
+            entity.Property(e => e.ReviewCount)
+                .HasDefaultValue(0)
+                .HasColumnName("review_count");
 
             entity.HasOne(d => d.Category).WithMany(p => p.Books)
                 .HasForeignKey(d => d.CategoryId)
@@ -331,6 +342,38 @@ public partial class LibraryDbContext : DbContext
                 .HasForeignKey(d => d.BookId)
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("favorites_book_id_fkey");
+        });
+
+        modelBuilder.Entity<Review>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("reviews_pkey");
+            entity.ToTable("reviews");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.UserId).HasColumnName("user_id");
+            entity.Property(e => e.BookId).HasColumnName("book_id");
+            entity.Property(e => e.Rating).HasColumnName("rating");
+            entity.Property(e => e.Comment).HasMaxLength(500).HasColumnName("comment");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp with time zone")
+                .HasColumnName("created_at");
+
+            entity.HasIndex(e => new { e.UserId, e.BookId })
+                .IsUnique()
+                .HasDatabaseName("reviews_user_book_unique");
+
+            entity.HasOne(d => d.User)
+                .WithMany()
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_review_user");
+
+            entity.HasOne(d => d.Book)
+                .WithMany(b => b.Reviews)
+                .HasForeignKey(d => d.BookId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_review_book");
         });
 
         OnModelCreatingPartial(modelBuilder);

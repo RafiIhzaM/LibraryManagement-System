@@ -10,6 +10,7 @@ namespace LibraryManagement.API.Controllers
 {
     [Route("api/genre")]
     [ApiController]
+    [Authorize(Roles = "Admin")]
     public class GenreControllerAPI : ControllerBase
     {
         private readonly IGenreRepo _repo;
@@ -43,6 +44,7 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpGet("{id}")]
+        [AllowAnonymous]
         public async Task<IActionResult> GetGenreById(int id)
         {
             try

@@ -8,14 +8,16 @@ export interface DashboardStats {
 }
 
 export const getDashboardStats = async (): Promise<DashboardStats> => {
-  // Ensure your backend route matches this (api/dashboard/stats)
-  const res = await fetch(`${API_BASE_URL}/dashboard/stats`, { 
-    cache: "no-store" 
+  const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+
+  const res = await fetch(`${API_BASE_URL}/dashboard/stats`, {
+    cache: "no-store",
+    headers: token ? { "Authorization": `Bearer ${token}` } : {},
   });
-  
+
   if (!res.ok) {
     throw new Error("Gagal memuat data dashboard");
   }
-  
+
   return res.json();
 };

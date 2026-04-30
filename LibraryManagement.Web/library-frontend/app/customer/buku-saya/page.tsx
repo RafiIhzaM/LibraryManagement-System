@@ -2,14 +2,21 @@
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
-import { BookOpen, Clock, CheckCircle, Loader2, AlertCircle } from "lucide-react";
+import { BookOpen, Clock, CheckCircle, Loader2, AlertCircle, Star } from "lucide-react";
 import { getMyLoans } from "@/services/loan";
 import { API_BASE_URL } from "@/services/base";
+import ReviewModal from "@/components/ReviewModal";
+
+interface ReviewModal {
+  bookId: number;
+  bookTitle: string;
+}
 
 export default function MyBooksPage() {
   const [loans, setLoans] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  
+  const [reviewModal, setReviewModal] = useState<ReviewModal | null>(null);
+
   // State untuk Tab yang aktif: 'Active', 'Pending', atau 'Returned'
   const [activeTab, setActiveTab] = useState<"Active" | "Pending" | "Returned">("Active");
 
@@ -125,11 +132,31 @@ export default function MyBooksPage() {
                     </div>
                   )}
                 </div>
+
+                {activeTab === "Returned" && (
+                  <button
+                    onClick={() => setReviewModal({ bookId: loan.bookId, bookTitle: loan.bookTitle })}
+                    className="mt-3 w-full flex items-center justify-center gap-1.5 py-2 rounded-lg border border-[#C89B7B]/40 text-[#C89B7B] text-xs font-semibold hover:bg-[#C89B7B]/10 transition-colors"
+                  >
+                    <Star size={12} />
+                    Berikan Ulasan
+                  </button>
+                )}
               </div>
 
             </div>
           ))}
         </div>
+      )}
+
+      {/* Review Modal */}
+      {reviewModal && (
+        <ReviewModal
+          bookId={reviewModal.bookId}
+          bookTitle={reviewModal.bookTitle}
+          onClose={() => setReviewModal(null)}
+          onSuccess={() => setReviewModal(null)}
+        />
       )}
     </div>
   );

@@ -20,6 +20,8 @@
     Book as BookIcon,
     ChevronDown,
     ChevronUp,
+    Star,
+    MessageSquare,
     } from "lucide-react";
     import toast from "react-hot-toast";
     import { Loader2 } from "lucide-react";
@@ -27,7 +29,9 @@
     import { getBookById } from "@/services/book";
     import { borrowBook } from "@/services/loan";
     import { toggleFavorite, checkIsFavorite } from "@/services/favorite";
+    import { getBookReviews, ReviewResponse, ReviewPagedResponse } from "@/services/review";
     import { BookImage } from "@/types";
+    import ReviewModal from "@/components/ReviewModal";
 
     interface BookDetailTemplateProps {
     bookId: string;
@@ -45,6 +49,13 @@
     const [isExpanded, setIsExpanded] = useState(false);
     const [isBorrowing, setIsBorrowing] = useState(false);
     const [isFavorite, setIsFavorite] = useState(false);
+    const [isSharing, setIsSharing] = useState(false);
+    const [reviews, setReviews] = useState<ReviewResponse[]>([]);
+    const [reviewsPage, setReviewsPage] = useState(1);
+    const [reviewsTotalPages, setReviewsTotalPages] = useState(1);
+    const [reviewsTotalCount, setReviewsTotalCount] = useState(0);
+    const [isLoadingReviews, setIsLoadingReviews] = useState(false);
+    const [showReviewModal, setShowReviewModal] = useState(false);
 
     const carouselRef = useRef<HTMLDivElement>(null);
 
@@ -87,6 +98,26 @@
         }
     }, [bookId, router, isCustomer]);
 
+    const fetchReviews = async (page: number) => {
+        setIsLoadingReviews(true);
+        try {
+        const data = await getBookReviews(Number(bookId), page);
+        setReviews(data.items);
+        setReviewsPage(data.pageNumber);
+        setReviewsTotalPages(data.totalPages);
+        setReviewsTotalCount(data.totalCount);
+        } catch {
+        // silent
+        } finally {
+        setIsLoadingReviews(false);
+        }
+    };
+
+    useEffect(() => {
+        if (bookId) fetchReviews(1);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [bookId]);
+
     const handleBorrow = async () => {
         if (!book) return;
         
@@ -104,6 +135,36 @@
             toast.error(error instanceof Error ? error.message : "Terjadi kesalahan.");
         } finally {
             setIsBorrowing(false);
+        }
+    };
+
+    const handleShare = async () => {
+        if (!book) return;
+        setIsSharing(true);
+
+        // Share the public URL so non-logged-in recipients can open it
+        const shareUrl = `${window.location.origin}/koleksi/${bookId}`;
+        const shareData = {
+            title: book.title,
+            text: `Lihat buku "${book.title}" oleh ${authorName} di Griya Literasi Kemirahan`,
+            url: shareUrl,
+        };
+
+        try {
+            if (navigator.share) {
+                await navigator.share(shareData);
+            } else {
+                await navigator.clipboard.writeText(shareUrl);
+                toast.success("Link berhasil disalin!");
+            }
+        } catch (error) {
+            // AbortError means user dismissed the share sheet — not an error
+            if (error instanceof Error && error.name !== "AbortError") {
+                await navigator.clipboard.writeText(shareUrl).catch(() => {});
+                toast.success("Link berhasil disalin!");
+            }
+        } finally {
+            setIsSharing(false);
         }
     };
 
@@ -316,7 +377,11 @@
                     />
                     Favorit
                     </button>
-                    <button className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-zinc-700 bg-zinc-900 text-zinc-400 hover:border-[#C89B7B]/60 hover:text-[#C89B7B] text-xs font-semibold transition-all duration-200">
+                    <button
+                    onClick={handleShare}
+                    disabled={isSharing}
+                    className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-zinc-700 bg-zinc-900 text-zinc-400 hover:border-[#C89B7B]/60 hover:text-[#C89B7B] text-xs font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
                     <Share2 size={14} />
                     Bagikan
                     </button>
@@ -356,6 +421,38 @@
                     <span className="inline-flex items-center gap-1.5 text-xs bg-zinc-900 border border-zinc-800 text-zinc-400 px-3 py-1.5 rounded-full">
                     {book.categoryName}
                     </span>
+                )}
+                </div>
+
+                {/* Rating summary */}
+                <div className="flex items-center gap-3 mt-4">
+                <div className="flex items-center gap-1">
+                    {[1, 2, 3, 4, 5].map((s) => (
+                    <Star
+                        key={s}
+                        size={16}
+                        className={
+                        s <= Math.round(book.averageRating ?? 0)
+                            ? "fill-[#C89B7B] text-[#C89B7B]"
+                            : "text-zinc-700"
+                        }
+                    />
+                    ))}
+                </div>
+                <span className="text-white font-bold text-sm">
+                    {book.averageRating > 0 ? Number(book.averageRating).toFixed(1) : "—"}
+                </span>
+                <span className="text-zinc-500 text-xs">
+                    ({book.reviewCount ?? 0} ulasan)
+                </span>
+                {isCustomer && (
+                    <button
+                    onClick={() => setShowReviewModal(true)}
+                    className="ml-auto flex items-center gap-1.5 text-xs text-[#C89B7B] font-semibold border border-[#C89B7B]/40 px-3 py-1.5 rounded-full hover:bg-[#C89B7B]/10 transition-colors"
+                    >
+                    <MessageSquare size={12} />
+                    Tulis Ulasan
+                    </button>
                 )}
                 </div>
             </div>
@@ -426,8 +523,98 @@
                 ))}
                 </div>
             </div>
+
+            {/* ── Divider ── */}
+            <div className="h-px bg-zinc-800/60" />
+
+            {/* ── Reviews Section ── */}
+            <div>
+                <h2 className="flex items-center gap-2 text-sm font-bold text-white uppercase tracking-widest mb-5">
+                <MessageSquare size={15} className="text-[#C89B7B]" />
+                Ulasan Pembaca
+                <span className="text-zinc-600 font-normal normal-case tracking-normal text-xs">
+                    ({reviewsTotalCount})
+                </span>
+                </h2>
+
+                {isLoadingReviews ? (
+                <div className="flex justify-center py-8">
+                    <Loader2 size={28} className="animate-spin text-[#C89B7B]" />
+                </div>
+                ) : reviews.length === 0 ? (
+                <div className="text-center py-10 text-zinc-600 text-sm">
+                    Belum ada ulasan untuk buku ini.
+                </div>
+                ) : (
+                <div className="space-y-4">
+                    {reviews.map((review) => (
+                    <div key={review.id} className="bg-zinc-900/60 border border-zinc-800 rounded-xl p-4">
+                        <div className="flex items-center justify-between mb-2">
+                        <span className="text-white font-semibold text-sm">{review.userName}</span>
+                        <span className="text-zinc-600 text-xs">
+                            {new Date(review.createdAt).toLocaleDateString("id-ID", {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                            })}
+                        </span>
+                        </div>
+                        <div className="flex items-center gap-0.5 mb-2">
+                        {[1, 2, 3, 4, 5].map((s) => (
+                            <Star
+                            key={s}
+                            size={13}
+                            className={s <= review.rating ? "fill-[#C89B7B] text-[#C89B7B]" : "text-zinc-700"}
+                            />
+                        ))}
+                        </div>
+                        {review.comment && (
+                        <p className="text-zinc-400 text-sm leading-relaxed">{review.comment}</p>
+                        )}
+                    </div>
+                    ))}
+
+                    {/* Pagination */}
+                    {reviewsTotalPages > 1 && (
+                    <div className="flex items-center justify-center gap-2 pt-2">
+                        <button
+                        onClick={() => fetchReviews(reviewsPage - 1)}
+                        disabled={reviewsPage <= 1}
+                        className="px-3 py-1.5 text-xs rounded-lg border border-zinc-700 text-zinc-400 hover:border-zinc-500 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                        >
+                        Sebelumnya
+                        </button>
+                        <span className="text-zinc-500 text-xs">
+                        {reviewsPage} / {reviewsTotalPages}
+                        </span>
+                        <button
+                        onClick={() => fetchReviews(reviewsPage + 1)}
+                        disabled={reviewsPage >= reviewsTotalPages}
+                        className="px-3 py-1.5 text-xs rounded-lg border border-zinc-700 text-zinc-400 hover:border-zinc-500 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                        >
+                        Berikutnya
+                        </button>
+                    </div>
+                    )}
+                </div>
+                )}
+            </div>
             </div>
         </div>
+
+        {/* Review Modal */}
+        {showReviewModal && book && (
+            <ReviewModal
+            bookId={Number(bookId)}
+            bookTitle={book.title}
+            onClose={() => setShowReviewModal(false)}
+            onSuccess={() => {
+                fetchReviews(1);
+                // Reload book to get updated averageRating/reviewCount
+                getBookById(Number(bookId)).then(setBook).catch(() => {});
+            }}
+            />
+        )}
         </div>
     );
     }
