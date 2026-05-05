@@ -16,5 +16,6 @@ namespace Library.Infrastructure.Repositories // Sesuaikan namespace
         Task<Loan> ApproveLoanAsync(int loanId);
         Task<Loan> RejectLoanAsync(int loanId);
         Task<Loan> ReturnLoanAsync(int loanId);
+        Task<Loan> ExtendLoanAsync(int loanId, int userId);
     }
 }

@@ -434,7 +434,7 @@
                         className={
                         s <= Math.round(book.averageRating ?? 0)
                             ? "fill-[#C89B7B] text-[#C89B7B]"
-                            : "text-zinc-700"
+                            : "fill-zinc-700 text-zinc-700"
                         }
                     />
                     ))}
@@ -564,7 +564,7 @@
                             <Star
                             key={s}
                             size={13}
-                            className={s <= review.rating ? "fill-[#C89B7B] text-[#C89B7B]" : "text-zinc-700"}
+                            className={s <= review.rating ? "fill-[#C89B7B] text-[#C89B7B]" : "fill-zinc-700 text-zinc-700"}
                             />
                         ))}
                         </div>

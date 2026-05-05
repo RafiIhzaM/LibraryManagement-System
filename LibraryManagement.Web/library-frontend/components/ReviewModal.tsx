@@ -91,7 +91,7 @@ export default function ReviewModal({ bookId, bookTitle, onClose, onSuccess }: R
                     className={`transition-colors ${
                       star <= (hovered || rating)
                         ? "fill-[#C89B7B] text-[#C89B7B]"
-                        : "text-zinc-700"
+                        : "fill-zinc-700 text-zinc-700"
                     }`}
                   />
                 </button>

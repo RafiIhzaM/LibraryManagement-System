@@ -31,6 +31,7 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpGet("dropdown")]
+        [AllowAnonymous]
         public async Task<IActionResult> GetAllPublisherForBook()
         {
             try

@@ -17,6 +17,7 @@
         public DateTime? ReturnDate { get; set; }
 
         public string Status { get; set; } = string.Empty; // Active, Returned, Overdue
+        public int ExtensionCount { get; set; }
 
         // Pesan opsional untuk menampilkan info (misal: "Buku berhasil dipinjam!")
         public string Message { get; set; } = string.Empty;

@@ -46,6 +46,20 @@ export interface Review {
   createdAt: string;
 }
 
+export interface FineItem {
+  id: number;
+  loanId: number;
+  userId: number;
+  userName: string;
+  userEmail?: string;
+  userPhone?: string;
+  bookTitle: string;
+  amount: number;
+  status: "Unpaid" | "Paid";
+  createdAt: string;
+  paidAt?: string;
+}
+
 export interface LoanItem {
   loanId: number;
   bookId: number;
@@ -55,6 +69,7 @@ export interface LoanItem {
   dueDate: string;
   returnDate: string;
   status: string;
+  extensionCount: number;
 }
 
 export interface OptionItem {

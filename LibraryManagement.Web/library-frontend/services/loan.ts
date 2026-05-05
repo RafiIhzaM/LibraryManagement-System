@@ -85,3 +85,16 @@ export const markAsReturned = async (loanId: number) => {
   if (!response.ok) throw new Error(await response.text());
   return await response.json();
 };
+
+export const extendLoan = async (loanId: number) => {
+  const token = localStorage.getItem("token");
+  const response = await fetch(`${API_BASE_URL}/loans/${loanId}/extend`, {
+    method: "PUT",
+    headers: { "Authorization": `Bearer ${token}` }
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ message: "Gagal memperpanjang peminjaman." }));
+    throw new Error(error.message);
+  }
+  return await response.json();
+};

@@ -31,6 +31,8 @@ public partial class LibraryDbContext : DbContext
 
     public DbSet<Review> Reviews { get; set; }
 
+    public DbSet<Fine> Fines { get; set; }
+
     //protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     //    => optionsBuilder.UseNpgsql("Host=localhost;Database=LibraryDB;Username=postgres;Password=.");
 
@@ -284,6 +286,10 @@ public partial class LibraryDbContext : DbContext
                 .HasDefaultValueSql("'Active'::character varying")
                 .HasColumnName("status");
 
+            entity.Property(e => e.ExtensionCount)
+                .HasDefaultValue(0)
+                .HasColumnName("extension_count");
+
             // Relasi User -> Loan (1 to Many)
             entity.HasOne(d => d.User)
                 .WithMany(p => p.Loans)
@@ -374,6 +380,46 @@ public partial class LibraryDbContext : DbContext
                 .HasForeignKey(d => d.BookId)
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_review_book");
+        });
+
+        modelBuilder.Entity<Fine>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("fines_pkey");
+            entity.ToTable("fines");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.LoanId).HasColumnName("loan_id");
+            entity.Property(e => e.UserId).HasColumnName("user_id");
+            entity.Property(e => e.Amount)
+                .HasColumnType("numeric(10,2)")
+                .HasColumnName("amount");
+            entity.Property(e => e.Status)
+                .HasMaxLength(20)
+                .HasDefaultValue("Unpaid")
+                .HasColumnName("status");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp with time zone")
+                .HasColumnName("created_at");
+            entity.Property(e => e.PaidAt)
+                .HasColumnType("timestamp with time zone")
+                .HasColumnName("paid_at");
+
+            entity.HasIndex(e => e.LoanId)
+                .IsUnique()
+                .HasDatabaseName("fines_loan_id_unique");
+
+            entity.HasOne(d => d.Loan)
+                .WithOne(l => l.Fine)
+                .HasForeignKey<Fine>(d => d.LoanId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_fine_loan");
+
+            entity.HasOne(d => d.User)
+                .WithMany()
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_fine_user");
         });
 
         OnModelCreatingPartial(modelBuilder);

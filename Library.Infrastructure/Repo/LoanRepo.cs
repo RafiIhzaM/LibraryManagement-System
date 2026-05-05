@@ -133,12 +133,61 @@ namespace Library.Infrastructure.Repositories
             if (loan == null) throw new Exception("Data peminjaman tidak ditemukan.");
             if (loan.Status != "Active") throw new Exception("Buku ini tidak sedang dalam status dipinjam.");
 
-            // Ubah status dan catat tanggal kembali
-            loan.Status = "Returned";
-            loan.ReturnDate = DateTime.UtcNow;
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                var returnTime = DateTime.UtcNow;
+                var dueDate = loan.DueDate.ToUniversalTime();
+                var gracePeriod = TimeSpan.FromHours(2);
 
-            // Kembalikan stok buku ke rak
-            loan.Book.AvailableStock += 1;
+                loan.Status = "Returned";
+                loan.ReturnDate = returnTime;
+                loan.Book.AvailableStock += 1;
+
+                // Only charge a fine when the user is more than 2 hours past the due date
+                if (returnTime > dueDate + gracePeriod)
+                {
+                    var overdueSpan = returnTime - dueDate;
+                    var daysLate = (int)Math.Ceiling(overdueSpan.TotalDays);
+                    _context.Fines.Add(new Fine
+                    {
+                        LoanId = loan.Id,
+                        UserId = loan.UserId,
+                        Amount = daysLate * 1000m,
+                        Status = "Unpaid",
+                        CreatedAt = returnTime
+                    });
+                }
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+                return loan;
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+        }
+
+        public async Task<Loan> ExtendLoanAsync(int loanId, int userId)
+        {
+            var loan = await _context.Loans.FindAsync(loanId);
+
+            if (loan == null || loan.UserId != userId)
+                throw new Exception("Data peminjaman tidak ditemukan.");
+
+            if (loan.Status != "Active")
+                throw new Exception("Hanya peminjaman aktif yang bisa diperpanjang.");
+
+            if (DateTime.UtcNow > loan.DueDate)
+                throw new Exception("Tidak bisa memperpanjang buku yang sudah terlambat.");
+
+            if (loan.ExtensionCount >= 1)
+                throw new Exception("Batas perpanjangan sudah habis. Setiap buku hanya bisa diperpanjang 1 kali.");
+
+            loan.DueDate = loan.DueDate.AddDays(7);
+            loan.ExtensionCount += 1;
 
             await _context.SaveChangesAsync();
             return loan;

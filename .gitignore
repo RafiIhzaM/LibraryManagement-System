@@ -13,11 +13,15 @@ obj/
 .vscode/
 
 # --- Secrets & Environment (PENTING) ---
-# Ignore file development yang berisi password DB lokal
+# These files contain real credentials — never commit them
 appsettings.Development.json
+appsettings.Production.json
 
-# Tapi JANGAN ignore file setting utama (agar struktur config tetap ada)
-!appsettings.json
+# .env files
+.env
+.env.local
+.env.production
+.env.*.local
 
 # --- OS Generated Files ---
 .DS_Store

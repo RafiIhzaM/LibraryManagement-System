@@ -277,6 +277,57 @@ namespace Library.Infrastructure.Migrations
                     b.ToTable("favorites", (string)null);
                 });
 
+            modelBuilder.Entity("Library.Infrastructure.Models.Fine", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<int>("LoanId")
+                        .HasColumnType("integer")
+                        .HasColumnName("loan_id");
+
+                    b.Property<DateTime?>("PaidAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paid_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Unpaid")
+                        .HasColumnName("status");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("fines_pkey");
+
+                    b.HasIndex("LoanId")
+                        .IsUnique()
+                        .HasDatabaseName("fines_loan_id_unique");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("fines", (string)null);
+                });
+
             modelBuilder.Entity("Library.Infrastructure.Models.Genre", b =>
                 {
                     b.Property<int>("Id")
@@ -329,6 +380,12 @@ namespace Library.Infrastructure.Migrations
                     b.Property<DateTime>("DueDate")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("due_date");
+
+                    b.Property<int>("ExtensionCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("extension_count");
 
                     b.Property<DateTime?>("ReturnDate")
                         .HasColumnType("timestamp with time zone")
@@ -569,6 +626,27 @@ namespace Library.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Library.Infrastructure.Models.Fine", b =>
+                {
+                    b.HasOne("Library.Infrastructure.Models.Loan", "Loan")
+                        .WithOne("Fine")
+                        .HasForeignKey("Library.Infrastructure.Models.Fine", "LoanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_fine_loan");
+
+                    b.HasOne("Library.Infrastructure.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_fine_user");
+
+                    b.Navigation("Loan");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Library.Infrastructure.Models.Loan", b =>
                 {
                     b.HasOne("Library.Infrastructure.Models.Book", "Book")
@@ -623,6 +701,11 @@ namespace Library.Infrastructure.Migrations
             modelBuilder.Entity("Library.Infrastructure.Models.Category", b =>
                 {
                     b.Navigation("Books");
+                });
+
+            modelBuilder.Entity("Library.Infrastructure.Models.Loan", b =>
+                {
+                    b.Navigation("Fine");
                 });
 
             modelBuilder.Entity("Library.Infrastructure.Models.Publisher", b =>

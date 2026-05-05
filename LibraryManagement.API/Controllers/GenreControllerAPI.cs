@@ -31,6 +31,7 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpGet("dropdown")]
+        [AllowAnonymous]
         public async Task<IActionResult> GetAllGenreForBook()
         {
             var data = await _repo.GetAllGenreAsync();

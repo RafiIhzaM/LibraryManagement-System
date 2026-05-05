@@ -25,11 +25,15 @@ namespace Library.Infrastructure.Models // Sesuaikan namespace Anda
         [MaxLength(50)]
         public string Status { get; set; } = "Active"; // Status: Pending, Active, Returned, Overdue
 
+        public int ExtensionCount { get; set; } = 0;
+
         // Navigation Properties (Relasi)
         [ForeignKey("UserId")]
         public User User { get; set; }
 
         [ForeignKey("BookId")]
         public Book Book { get; set; }
+
+        public Fine? Fine { get; set; }
     }
 }

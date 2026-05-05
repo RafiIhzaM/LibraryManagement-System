@@ -90,7 +90,8 @@ namespace LibraryManagement.API.Controllers
                     BorrowDate = loan.BorrowDate,
                     DueDate = loan.DueDate,
                     ReturnDate = loan.ReturnDate,
-                    Status = loan.Status
+                    Status = loan.Status,
+                    ExtensionCount = loan.ExtensionCount
                 }).ToList();
 
                 return Ok(response);
@@ -173,6 +174,31 @@ namespace LibraryManagement.API.Controllers
             {
                 var result = await _loanRepo.ReturnLoanAsync(id);
                 return Ok(new { message = "Buku berhasil dikembalikan. Stok bertambah.", status = result.Status });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        // PUT: api/loans/{id}/extend
+        [HttpPut("{id}/extend")]
+        [Authorize(Roles = "Customer")]
+        public async Task<IActionResult> ExtendLoan(int id)
+        {
+            try
+            {
+                var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
+                    return Unauthorized(new { message = "Sesi tidak valid." });
+
+                var result = await _loanRepo.ExtendLoanAsync(id, userId);
+                return Ok(new
+                {
+                    message = "Peminjaman berhasil diperpanjang 7 hari.",
+                    dueDate = result.DueDate,
+                    extensionCount = result.ExtensionCount
+                });
             }
             catch (Exception ex)
             {

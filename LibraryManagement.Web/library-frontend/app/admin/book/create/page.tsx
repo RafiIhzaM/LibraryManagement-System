@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createBook } from "@/services/book";
+import { API_BASE_URL } from "@/services/base";
 import { getPublishersDropdown } from "@/services/publisher";
 import { getAuthorsDropdown } from "@/services/author";
 import { getCategoriesDropdown } from "@/services/categories";
@@ -299,7 +300,7 @@ export default function CreateBookPage() {
 
       imageFiles.forEach(file => data.append("ImageFiles", file));
 
-      const res = await fetch("http://localhost:5082/api/book", {
+      const res = await fetch(`${API_BASE_URL}/book`, {
         method: "POST",
         body: data,
       });

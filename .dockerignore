@@ -1,0 +1,14 @@
+**/bin/
+**/obj/
+**/.vs/
+**/.vscode/
+**/node_modules/
+**/.next/
+**/appsettings.Development.json
+**/appsettings.Production.json
+**/.env
+**/.env.local
+**/.env.production
+.git/
+.gitignore
+*.md
