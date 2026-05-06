@@ -129,17 +129,19 @@ app.MapHealthChecks("/health");
 // Eksekusi migrasi database otomatis saat aplikasi start up di Docker
 using (var scope = app.Services.CreateScope())
 {
-    var services = scope.ServiceProvider;
+    var context = scope.ServiceProvider.GetRequiredService<LibraryDbContext>();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+
     try
     {
-        var context = services.GetRequiredService<LibraryDbContext>();
-        // Perintah ini akan mengeksekusi migrasi yang belum teraplikasi ke database production
+        logger.LogInformation("Applying database migrations...");
         context.Database.Migrate();
+        logger.LogInformation("Database migrations applied successfully.");
     }
     catch (Exception ex)
     {
-        var logger = services.GetRequiredService<ILogger<Program>>();
-        logger.LogError(ex, "Terjadi kesalahan saat melakukan migrasi database otomatis.");
+        logger.LogError(ex, "Database migration failed. Application will not start.");
+        throw; // Re-throw to crash the app - container will be unhealthy/restarted
     }
 }
 

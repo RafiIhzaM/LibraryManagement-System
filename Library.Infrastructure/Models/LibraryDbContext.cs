@@ -305,20 +305,6 @@ public partial class LibraryDbContext : DbContext
                 .HasConstraintName("fk_loan_book");
         });
 
-        // Relasi User -> Loan (1 to Many)
-        modelBuilder.Entity<Loan>()
-            .HasOne(l => l.User)
-            .WithMany(u => u.Loans)
-            .HasForeignKey(l => l.UserId)
-            .OnDelete(DeleteBehavior.Cascade);
-
-        // Relasi Book -> Loan (1 to Many)
-        modelBuilder.Entity<Loan>()
-            .HasOne(l => l.Book)
-            .WithMany(b => b.Loans)
-            .HasForeignKey(l => l.BookId)
-            .OnDelete(DeleteBehavior.Restrict);
-
         modelBuilder.Entity<Favorite>(entity =>
         {
             // Nama tabel dan Primary Key
