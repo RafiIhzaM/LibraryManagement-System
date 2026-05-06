@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Map, Phone, Mail, Instagram, MessageCircle } from "lucide-react";
+import { Phone, Mail, Instagram, MessageCircle } from "lucide-react";
 import FeaturedBooks from "@/components/FeaturedBooks";
 
 export default function LandingPage() {
@@ -128,18 +128,22 @@ export default function LandingPage() {
           </div>
 
           <div className="bg-[#161616] border border-gray-800 rounded-3xl p-8 md:p-12 grid grid-cols-1 md:grid-cols-2 gap-12 items-center shadow-2xl">
-            <div className="bg-zinc-800 h-64 md:h-full min-h-[300px] rounded-2xl flex items-center justify-center relative overflow-hidden group border border-zinc-700">
-               <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center z-10 group-hover:bg-black/60 transition cursor-pointer backdrop-blur-[2px]">
-                  <Map size={48} className="text-white mb-3 drop-shadow-lg" />
-                  <span className="text-white font-bold tracking-widest uppercase text-lg drop-shadow-md">Lihat Peta</span>
-               </div>
-               <Image
-                 src="/images/hero-bg.jpg"
-                 fill
-                 className="opacity-40 object-cover grayscale"
-                 alt="Map bg"
-               />
-            </div>
+            <a
+              href="https://www.google.com/maps/search/?api=1&query=GriyaLiterasi+Kemirahan+Damarwulan+Kepung+Kediri"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block h-64 md:h-full min-h-[300px] rounded-2xl overflow-hidden border border-zinc-700 hover:border-[#C89B7B] transition duration-300"
+              aria-label="Buka lokasi GriyaLiterasi di Google Maps"
+            >
+              <iframe
+                title="Lokasi GriyaLiterasi Kemirahan"
+                src="https://maps.google.com/maps?q=GriyaLiterasi+Kemirahan+Damarwulan+Kepung+Kediri&z=18&output=embed"
+                className="w-full h-full border-0 grayscale-[20%] hover:grayscale-0 transition duration-500"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                allowFullScreen
+              />
+            </a>
 
             <div className="grid grid-cols-2 gap-8 place-items-center">
                <a href="#" className="flex flex-col items-center gap-4 hover:text-[#C89B7B] transition group">
@@ -148,7 +152,10 @@ export default function LandingPage() {
                   </div>
                   <span className="text-sm font-medium tracking-wide">WhatsApp</span>
                </a>
-               <a href="#" className="flex flex-col items-center gap-4 hover:text-[#C89B7B] transition group">
+               <a
+                 href="mailto:titikpandang.kemirahan@gmail.com"
+                 className="flex flex-col items-center gap-4 hover:text-[#C89B7B] transition group"
+               >
                   <div className="w-16 h-16 rounded-full bg-zinc-900 border border-gray-700 flex items-center justify-center group-hover:border-[#C89B7B] group-hover:shadow-[0_0_15px_rgba(200,155,123,0.3)] transition duration-300">
                     <Mail size={28} />
                   </div>

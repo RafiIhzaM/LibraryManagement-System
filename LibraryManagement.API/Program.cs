@@ -104,6 +104,9 @@ builder.Services.AddRateLimiter(options =>
 
 builder.Services.AddMemoryCache();
 
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<LibraryDbContext>();
+
 var app = builder.Build();
 
 app.UseCors("AllowNextJs");
@@ -115,11 +118,29 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-if (!app.Environment.IsDevelopment()) app.UseHttpsRedirection();;
+if (!app.Environment.IsDevelopment()) app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHealthChecks("/health");
+
+// Eksekusi migrasi database otomatis saat aplikasi start up di Docker
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    try
+    {
+        var context = services.GetRequiredService<LibraryDbContext>();
+        // Perintah ini akan mengeksekusi migrasi yang belum teraplikasi ke database production
+        context.Database.Migrate();
+    }
+    catch (Exception ex)
+    {
+        var logger = services.GetRequiredService<ILogger<Program>>();
+        logger.LogError(ex, "Terjadi kesalahan saat melakukan migrasi database otomatis.");
+    }
+}
 
 app.Run();

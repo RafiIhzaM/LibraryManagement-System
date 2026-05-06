@@ -21,9 +21,10 @@ namespace LibraryManagement.API.Controllers
         private readonly IMemoryCache _cache;
 
         // image validation
-        private const long MaxFileSize = 1024 * 1024; // 1mb
+        private const long MaxFileSize = 2 * 1024 * 1024; // 2 MB (frontend sudah kompres ke ~0.3 MB; ini safety net)
         private const int MaxFileCount = 10;
         private static readonly string[] AllowedExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
+        private static readonly string[] AllowedMimeTypes = { "image/jpeg", "image/png", "image/webp" };
 
         public BooksControllerAPI(IBookRepo repo, ILogger<BooksControllerAPI> logger, IMemoryCache cache)
         {
@@ -160,7 +161,7 @@ namespace LibraryManagement.API.Controllers
             {
                 _logger.LogInformation("Adding new book with title: {BookTitle}", request.Title);
 
-                var validationResult = ValidateImageFiles(request.ImageFiles);
+                var validationResult = await ValidateImageFilesAsync(request.ImageFiles);
                 if (validationResult != null)
                 {
                     return validationResult;
@@ -290,7 +291,7 @@ namespace LibraryManagement.API.Controllers
             {
                 _logger.LogInformation("Updating book with ID: {BookId}", id);
 
-                var validationResult = ValidateImageFiles(request.ImageFiles);
+                var validationResult = await ValidateImageFilesAsync(request.ImageFiles);
                 if (validationResult != null)
                 {
                     return validationResult;
@@ -431,7 +432,7 @@ namespace LibraryManagement.API.Controllers
             {
                 _logger.LogInformation("Partially updating book with ID: {BookId}", id);
 
-                var validationResult = ValidateImageFiles(request.ImageFiles);
+                var validationResult = await ValidateImageFilesAsync(request.ImageFiles);
                 if (validationResult != null)
                 {
                     return validationResult;
@@ -519,23 +520,65 @@ namespace LibraryManagement.API.Controllers
             }
         }
 
-        private IActionResult? ValidateImageFiles(List<IFormFile>? files)
+        private async Task<IActionResult?> ValidateImageFilesAsync(List<IFormFile>? files)
         {
             if (files == null || files.Count == 0) return null;
 
             if (files.Count > MaxFileCount)
-                return BadRequest(new { message = $"Max {MaxFileCount} images allowed" });
+                return BadRequest(new { message = $"Maksimal {MaxFileCount} gambar per buku." });
 
             foreach (var file in files)
             {
+                if (file.Length == 0)
+                    return BadRequest(new { message = $"File '{file.FileName}' kosong atau rusak." });
+
                 if (file.Length > MaxFileSize)
-                    return BadRequest(new { message = $"{file.FileName} exceeds 15MB" });
+                    return BadRequest(new { message = $"File '{file.FileName}' melebihi batas {MaxFileSize / (1024 * 1024)} MB." });
 
                 var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
-                if (!AllowedExtensions.Contains(ext))
-                    return BadRequest(new { message = $"Invalid type: {ext}. Allowed: {string.Join(", ", AllowedExtensions)}" });
+                if (string.IsNullOrEmpty(ext) || !AllowedExtensions.Contains(ext))
+                    return BadRequest(new { message = $"Ekstensi tidak diizinkan: '{ext}'. Hanya {string.Join(", ", AllowedExtensions)} yang diperbolehkan." });
+
+                var mime = file.ContentType?.ToLowerInvariant() ?? "";
+                if (!AllowedMimeTypes.Contains(mime))
+                    return BadRequest(new { message = $"Tipe MIME tidak diizinkan: '{mime}'. Hanya {string.Join(", ", AllowedMimeTypes)} yang diperbolehkan." });
+
+                //if (!await HasValidImageSignatureAsync(file, ext))
+                //    return BadRequest(new { message = $"File '{file.FileName}' bukan gambar yang valid (signature tidak cocok dengan ekstensi)." });
             }
             return null;
+        }
+
+        // Magic-bytes check: bandingkan ekstensi/MIME dengan signature asli file.
+        // Mencegah upload payload berbahaya yang di-rename .jpg / .webp.
+        private static async Task<bool> HasValidImageSignatureAsync(IFormFile file, string ext)
+        {
+            using var stream = file.OpenReadStream();
+            var buffer = new byte[12];
+            var read = await stream.ReadAsync(buffer.AsMemory(0, 12));
+            if (read < 4) return false;
+            // Tambahkan log sementara untuk mengintip 4 byte pertama dari file yang gagal
+            var hexSignature = BitConverter.ToString(buffer.Take(4).ToArray());
+            Console.WriteLine($"Ekstensi File: {ext} | Magic Bytes Asli: {hexSignature}");
+
+            return ext switch
+            {
+                // JPEG: FF D8 FF
+                ".jpg" or ".jpeg" =>
+                    buffer[0] == 0xFF && buffer[1] == 0xD8 && buffer[2] == 0xFF,
+
+                // PNG: 89 50 4E 47 0D 0A 1A 0A
+                ".png" => read >= 8
+                    && buffer[0] == 0x89 && buffer[1] == 0x50 && buffer[2] == 0x4E && buffer[3] == 0x47
+                    && buffer[4] == 0x0D && buffer[5] == 0x0A && buffer[6] == 0x1A && buffer[7] == 0x0A,
+
+                // WebP: "RIFF" .... "WEBP"
+                ".webp" => read >= 12
+                    && buffer[0] == 0x52 && buffer[1] == 0x49 && buffer[2] == 0x46 && buffer[3] == 0x46
+                    && buffer[8] == 0x57 && buffer[9] == 0x45 && buffer[10] == 0x42 && buffer[11] == 0x50,
+
+                _ => false,
+            };
         }
 
         [HttpGet("daily-picks")]

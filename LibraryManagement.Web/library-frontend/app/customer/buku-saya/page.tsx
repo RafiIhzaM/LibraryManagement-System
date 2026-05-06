@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
-import { BookOpen, Clock, CheckCircle, Loader2, AlertCircle, Star, Receipt, RefreshCw } from "lucide-react";
+import { BookOpen, Clock, CheckCircle, Loader2, AlertCircle, Star, Receipt, RefreshCw, Info, MapPin } from "lucide-react";
 import toast from "react-hot-toast";
 import { getMyLoans, extendLoan } from "@/services/loan";
 import { getMyFines, formatRupiah } from "@/services/fine";
@@ -190,8 +190,23 @@ export default function MyBooksPage() {
             <p className="text-zinc-500 text-sm">Anda belum memiliki buku dengan status ini.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredLoans.map((loan) => (
+          <>
+            {activeTab === "Active" && (
+              <div className="mb-6 bg-[#161616] border border-[#C89B7B]/30 rounded-2xl p-5 flex gap-4 items-start">
+                <div className="shrink-0 w-10 h-10 rounded-full bg-[#C89B7B]/10 border border-[#C89B7B]/30 flex items-center justify-center">
+                  <Info size={18} className="text-[#C89B7B]" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-white font-semibold text-sm mb-1">Cara Mengembalikan Buku</h3>
+                  <p className="text-zinc-400 text-xs leading-relaxed">
+                    Pengembalian dilakukan secara langsung di perpustakaan. Silakan datang ke{" "}
+                    <span className="text-[#C89B7B] font-medium">Griya Literasi Kemirahan</span> dan serahkan buku kepada petugas. Pengembalian akan diproses oleh petugas, dan jika melewati tenggat waktu akan dikenakan denda otomatis Rp 1.000/hari.
+                  </p>
+                </div>
+              </div>
+            )}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredLoans.map((loan) => (
               <div key={loan.loanId} className="bg-[#111111] border border-zinc-800 rounded-2xl p-5 flex gap-5 hover:border-zinc-600 transition group">
                 <div className="w-24 h-36 shrink-0 relative rounded-lg overflow-hidden bg-zinc-900 border border-zinc-800">
                   <Image
@@ -238,13 +253,14 @@ export default function MyBooksPage() {
                     const isOverdue = new Date() > new Date(loan.dueDate);
                     const isMaxed = loan.extensionCount >= 1;
                     const isDisabled = isOverdue || isMaxed || extendingLoanId === loan.loanId;
+                    const dueDateText = new Date(loan.dueDate).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
                     return (
                       <button
                         onClick={() => handleExtend(loan.loanId)}
                         disabled={isDisabled}
                         title={
-                          isOverdue ? "Tidak bisa diperpanjang karena sudah terlambat"
-                          : isMaxed ? "Batas perpanjangan sudah habis"
+                          isOverdue ? `Sudah melewati tenggat waktu. Segera kembalikan buku ke perpustakaan.`
+                          : isMaxed ? `Perpanjangan sudah habis. Kembalikan buku ke perpustakaan sebelum ${dueDateText}.`
                           : "Perpanjang peminjaman 7 hari"
                         }
                         className={`mt-3 w-full flex items-center justify-center gap-1.5 py-2 rounded-lg border text-xs font-semibold transition-colors ${
@@ -255,10 +271,16 @@ export default function MyBooksPage() {
                       >
                         {extendingLoanId === loan.loanId ? (
                           <Loader2 size={12} className="animate-spin" />
+                        ) : isMaxed || isOverdue ? (
+                          <MapPin size={12} />
                         ) : (
                           <RefreshCw size={12} />
                         )}
-                        {isMaxed ? "Sudah Diperpanjang" : "Perpanjang (7 Hari)"}
+                        {isOverdue
+                          ? "Kembalikan ke Perpustakaan"
+                          : isMaxed
+                          ? "Kembalikan ke Perpustakaan"
+                          : "Perpanjang (7 Hari)"}
                       </button>
                     );
                   })()}
@@ -274,8 +296,9 @@ export default function MyBooksPage() {
                   )}
                 </div>
               </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          </>
         )
       )}
 
