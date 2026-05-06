@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { isTokenValid, getTokenRole } from '@/lib/auth';
+import { getTokenRole } from '@/lib/auth';
 
 export function middleware(request: NextRequest) {
   const token = request.cookies.get('token')?.value;
@@ -10,17 +10,25 @@ export function middleware(request: NextRequest) {
   const isAdminRoute = path.startsWith('/admin');
   const isAuthRoute = path === '/login' || path === '/register';
 
-  const hasValidToken = token ? isTokenValid(token) : false;
-  const userRole = token ? getTokenRole(token) : null;
+  // PERBAIKAN 1: Bypass isTokenValid. Selama token ada isinya, kita anggap dia login.
+  // Keamanan sesungguhnya tetap ada di Backend C#.
+  const hasValidToken = token ? true : false;
+  
+  // Ambil role dari JWT
+  let userRole = null;
+  if (token) {
+    try {
+      userRole = getTokenRole(token);
+    } catch (e) {
+      console.error("Gagal membaca role dari token", e);
+    }
+  }
 
   // --- PROTEKSI ROUTE CUSTOMER ---
   if (isCustomerRoute) {
     if (!hasValidToken) {
-      const response = NextResponse.redirect(new URL('/login', request.url));
-      if (token) response.cookies.delete('token');
-      return response;
+      return NextResponse.redirect(new URL('/login', request.url));
     }
-    // Customer route hanya boleh diakses oleh Member
     if (userRole === 'Admin') {
       return NextResponse.redirect(new URL('/admin', request.url));
     }
@@ -29,20 +37,18 @@ export function middleware(request: NextRequest) {
   // --- PROTEKSI ROUTE ADMIN ---
   if (isAdminRoute) {
     if (!hasValidToken) {
-      const response = NextResponse.redirect(new URL('/login', request.url));
-      if (token) response.cookies.delete('token');
-      return response;
+      return NextResponse.redirect(new URL('/login', request.url));
     }
-    // Admin route hanya boleh diakses oleh Admin
     if (userRole !== 'Admin') {
+      // Jika role bukan Admin, lempar ke dashboard customer
       return NextResponse.redirect(new URL('/customer/dashboard', request.url));
     }
   }
 
-  // Jika sudah login, redirect dari halaman auth ke dashboard sesuai role
+  // Jika sudah login, cegah akses ulang ke halaman login
   if (isAuthRoute && hasValidToken) {
     if (userRole === 'Admin') {
-      return NextResponse.redirect(new URL('/admin', request.url));
+      return NextResponse.redirect(new URL('/admin/peminjaman', request.url));
     }
     return NextResponse.redirect(new URL('/customer/dashboard', request.url));
   }

@@ -83,7 +83,7 @@ namespace LibraryManagement.API.Controllers
                 issuer: _config["Jwt:Issuer"],
                 audience: _config["Jwt:Audience"],
                 claims: claims,
-                expires: DateTime.UtcNow.AddMinutes(60), // Token berlaku 1 jam
+                expires: DateTime.UtcNow.AddHours(24), // Token berlaku 1 jam
                 signingCredentials: credentials);
 
             return new JwtSecurityTokenHandler().WriteToken(token);
