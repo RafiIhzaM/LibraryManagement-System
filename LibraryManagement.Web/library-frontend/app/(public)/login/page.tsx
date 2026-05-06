@@ -151,7 +151,7 @@ function LoginContent() {
         localStorage.setItem("userEmail", data.email);
         localStorage.setItem("userRole", data.role);
         
-        document.cookie = `token=${data.token}; path=/; max-age=86400; Secure; SameSite=Lax`; // 24 jam
+        document.cookie = `token=${data.token}; path=/; max-age=86400; SameSite=Lax`; // 24 jam
         
         if (data.role === "Admin") {
           router.push("/admin/peminjaman"); 
