@@ -126,9 +126,11 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health");
 
-// Eksekusi migrasi database otomatis saat aplikasi start up di Docker
-using (var scope = app.Services.CreateScope())
+// Eksekusi migrasi database otomatis hanya di Production (Docker).
+// Di Development, kelola schema secara manual via `dotnet ef database update`.
+if (!app.Environment.IsDevelopment())
 {
+    using var scope = app.Services.CreateScope();
     var context = scope.ServiceProvider.GetRequiredService<LibraryDbContext>();
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
 

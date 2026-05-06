@@ -3,7 +3,8 @@
     "allow": [
       "Bash(Get-ChildItem -Path \"C:\\\\MyProject\\\\LibraryManagement-System\" -Force)",
       "Bash(Select-Object Name, PSIsContainer)",
-      "Bash(dotnet ef *)"
+      "Bash(dotnet ef *)",
+      "Bash(node *)"
     ]
   }
 }
