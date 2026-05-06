@@ -173,7 +173,7 @@ export default function ImportBookPage() {
         }
 
         setFile(selectedFile);
-        setExcelData(cleanData);
+        setExcelData(cleanData as any);
     };
     reader.readAsBinaryString(selectedFile);
   };

@@ -30,7 +30,7 @@ export const submitReview = async (
 ): Promise<ReviewResponse> => {
   const res = await fetch(`${API_BASE_URL}/reviews`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+    headers: { "Content-Type": "application/json", ...getAuthHeaders() } as any,
     body: JSON.stringify({ bookId, rating, comment }),
   });
   if (!res.ok) {
@@ -55,7 +55,7 @@ export const getBookReviews = async (
 
 export const getMyReview = async (bookId: number): Promise<ReviewResponse | null> => {
   const res = await fetch(`${API_BASE_URL}/reviews/my-review/${bookId}`, {
-    headers: getAuthHeaders(),
+    headers: getAuthHeaders() as any,
   });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error("Gagal memuat ulasan Anda.");
