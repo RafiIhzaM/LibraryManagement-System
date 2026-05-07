@@ -10,7 +10,7 @@ import { getBooks } from "@/services/book";
 import { getAllCategories } from "@/services/categories"; // Sesuaikan path jika berbeda
 import { getAllGenre } from "@/services/genre";
 import { Book, PagedResult, OptionItem } from "@/types"; 
-import { API_BASE_URL } from "@/services/base";
+import { getFullImageUrl } from "@/services/base";
 
 interface KoleksiTemplateProps {
   isCustomer?: boolean; // Untuk membedakan tombol aksi
@@ -39,12 +39,6 @@ export default function KoleksiTemplate({ isCustomer = false }: KoleksiTemplateP
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
-
-  const getFullImageUrl = (urlPath: string) => {
-    if (!urlPath) return "";
-    if (urlPath.startsWith("http")) return urlPath;
-    return `${API_BASE_URL}${urlPath}`;
-  };
 
   // 3. FETCH DATA FILTER DARI BACKEND SAAT HALAMAN DIMUAT
   useEffect(() => {
@@ -238,7 +232,7 @@ export default function KoleksiTemplate({ isCustomer = false }: KoleksiTemplateP
                   type="text" 
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Cari judul, penulis, atau ISBN..." 
+                  placeholder="Cari judul, penulis, atau Penerbit..." 
                   className="w-full bg-[#111111] border border-zinc-800 text-white rounded-xl py-3 pl-11 pr-4 focus:outline-none focus:border-[#C89B7B] transition"
                 />
               </form>

@@ -4,7 +4,23 @@
       "Bash(Get-ChildItem -Path \"C:\\\\MyProject\\\\LibraryManagement-System\" -Force)",
       "Bash(Select-Object Name, PSIsContainer)",
       "Bash(dotnet ef *)",
-      "Bash(node *)"
+      "Bash(node *)",
+      "Bash(git -C C:/MyProject/LibraryManagement-System log --oneline -- LibraryManagement.Web/library-frontend/app/admin/book/create/page.tsx)",
+      "Bash(git -C C:/MyProject/LibraryManagement-System diff HEAD -- LibraryManagement.Web/library-frontend/app/admin/book/create/page.tsx)",
+      "Bash(git -C C:/MyProject/LibraryManagement-System show 4f25b0b:LibraryManagement.Web/library-frontend/app/admin/book/create/page.tsx)",
+      "Bash(git -C C:/MyProject/LibraryManagement-System checkout HEAD -- LibraryManagement.Web/library-frontend/app/admin/book/create/page.tsx)",
+      "Bash(git -C C:/MyProject/LibraryManagement-System status --short)",
+      "PowerShell(Join-Path *)",
+      "Bash(npx tsc *)",
+      "Bash(echo \"EXIT: $?\")",
+      "Bash(curl -s \"http://localhost:3000/_next/static/chunks/%5Broot-of-the-server%5D__36b083e1._.css\")",
+      "Bash(grep -nE \"md\\\\\\\\\\\\\\\\:\")",
+      "Bash(curl -s \"http://localhost:3000/_next/static/chunks/%5Broot-of-the-server%5D__36b083e1._.css\" -o /tmp/served.css)",
+      "Read(//tmp/**)",
+      "Bash(grep -oE \"\\\\.md\\\\\\\\\\\\\\\\:w-[a-zA-Z0-9/_]+\" /tmp/served.css)",
+      "Bash(grep -oE \"md..[a-zA-Z0-9_/:.\\\\\\\\\\\\\\\\!-]+\" /tmp/served.css)",
+      "Bash(curl -s \"http://localhost:3000/_next/static/chunks/%5Broot-of-the-server%5D__36b083e1._.css\" -o /tmp/served2.css)",
+      "Bash(xargs grep *)"
     ]
   }
 }

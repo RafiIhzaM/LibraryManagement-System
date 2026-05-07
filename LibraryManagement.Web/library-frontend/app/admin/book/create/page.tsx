@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createBook } from "@/services/book";
-import { API_BASE_URL } from "@/services/base";
 import { getPublishersDropdown } from "@/services/publisher";
 import { getAuthorsDropdown } from "@/services/author";
 import { getCategoriesDropdown } from "@/services/categories";
@@ -167,6 +166,7 @@ export default function CreateBookPage() {
 
   const [imageFiles, setImageFiles] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  const [primaryIndex, setPrimaryIndex] = useState<number>(0);
 
   const [showSynopsisModal, setShowSynopsisModal] = useState(false);
   const [tempSynopsis, setTempSynopsis] = useState("");
@@ -263,6 +263,11 @@ export default function CreateBookPage() {
         URL.revokeObjectURL(prev[index]);
         return prev.filter((_, i) => i !== index);
     });
+    setPrimaryIndex(prev => {
+        if (index === prev) return 0;
+        if (index < prev) return prev - 1;
+        return prev;
+    });
   };
 
   const openSynopsisModal = () => {
@@ -298,17 +303,12 @@ export default function CreateBookPage() {
       formData.authorIds.forEach(id => data.append("AuthorIds", id.toString()));
       formData.genreIds.forEach(id => data.append("GenreIds", id.toString()));
 
-      imageFiles.forEach(file => data.append("ImageFiles", file));
+      const orderedFiles = primaryIndex > 0 && primaryIndex < imageFiles.length
+          ? [imageFiles[primaryIndex], ...imageFiles.filter((_, i) => i !== primaryIndex)]
+          : imageFiles;
+      orderedFiles.forEach(file => data.append("ImageFiles", file));
 
-      const res = await fetch(`${API_BASE_URL}/book`, {
-        method: "POST",
-        body: data,
-      });
-
-      if (!res.ok) {
-          const errorText = await res.json();
-          throw new Error(errorText.message || "Gagal menyimpan buku");
-      }
+      await createBook(data);
 
       toast.success("Buku berhasil disimpan!", { id: loadingToast });
       setTimeout(() => {
@@ -373,17 +373,33 @@ export default function CreateBookPage() {
                         </p>
                     </div>
 
+                    {imagePreviews.length > 0 && (
+                        <p className="text-xs text-zinc-500 mb-2">Klik gambar untuk dijadikan Cover Utama.</p>
+                    )}
                     <div className="grid grid-cols-2 gap-2">
-                        {imagePreviews.map((src, index) => (
-                            <div key={index} className="relative group border border-zinc-700 rounded-xl overflow-hidden h-32 bg-zinc-900">
-                                <img src={src} alt="Preview" className="w-full h-full object-cover" />
-                                <button type="button" onClick={() => removeImage(index)}
-                                    className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition">
-                                    <X size={12}/>
-                                </button>
-                                {index === 0 && <span className="absolute bottom-0 left-0 right-0 bg-[#C89B7B] text-black text-[10px] text-center py-0.5 font-semibold">Cover Utama</span>}
-                            </div>
-                        ))}
+                        {imagePreviews.map((src, index) => {
+                            const isPrimary = index === primaryIndex;
+                            return (
+                                <div
+                                    key={index}
+                                    onClick={() => setPrimaryIndex(index)}
+                                    className={`relative group border rounded-xl overflow-hidden h-32 bg-zinc-900 cursor-pointer transition ${isPrimary ? 'border-[#C89B7B] ring-2 ring-[#C89B7B]' : 'border-zinc-700 hover:border-zinc-500'}`}
+                                >
+                                    <img src={src} alt="Preview" className="w-full h-full object-cover" />
+                                    <div className={`absolute top-1 left-1 w-5 h-5 rounded-full flex items-center justify-center border-2 ${isPrimary ? 'bg-[#C89B7B] border-[#C89B7B]' : 'bg-black/40 border-white/70'}`}>
+                                        {isPrimary && <Check size={12} className="text-black" strokeWidth={3} />}
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={(e) => { e.stopPropagation(); removeImage(index); }}
+                                        className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition"
+                                    >
+                                        <X size={12}/>
+                                    </button>
+                                    {isPrimary && <span className="absolute bottom-0 left-0 right-0 bg-[#C89B7B] text-black text-[10px] text-center py-0.5 font-semibold">Cover Utama</span>}
+                                </div>
+                            );
+                        })}
                     </div>
                 </div>
             </div>

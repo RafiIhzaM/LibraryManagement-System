@@ -1,66 +1,129 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
-import { User } from "lucide-react";
-import CustomerSidebar from "@/components/CustomerSidebar"; 
+import Link from "next/link";
+import { useRouter, usePathname } from "next/navigation";
+import { ChevronDown, Settings, LogOut, Home, Menu } from "lucide-react";
+import toast from "react-hot-toast";
+import CustomerSidebar from "@/components/CustomerSidebar";
+import { getUserFromToken, clearAuth } from "@/lib/auth";
 
 export default function CustomerLayout({ children }: { children: React.ReactNode }) {
-  // State untuk menyimpan nama user
-  const [userName, setUserName] = useState("Pembaca");
+  const router = useRouter();
+  const pathname = usePathname();
+
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const [userData, setUserData] = useState<{ name: string; email: string } | null>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // Ambil nama dari localStorage saat komponen di-mount
-    const storedName = localStorage.getItem("userName");
-    if (storedName) {
-      // Ambil nama panggilan (kata pertama saja) agar tidak terlalu panjang
-      setUserName(storedName.split(" ")[0]);
+    const user = getUserFromToken();
+    if (user) {
+      setUserData({ name: user.name, email: user.email });
+    } else {
+      const storedName = localStorage.getItem("userName");
+      const storedEmail = localStorage.getItem("userEmail");
+      if (storedName) {
+        setUserData({ name: storedName, email: storedEmail || "" });
+      }
     }
   }, []);
 
-  return (
-    <div className="flex h-screen bg-[#0a0a0a] text-white overflow-hidden">
-      
-      {/* Memanggil Komponen Sidebar */}
-      <CustomerSidebar />
+  useEffect(() => {
+    setIsDropdownOpen(false);
+    setIsMobileNavOpen(false);
+  }, [pathname]);
 
-      {/* --- KONTEN UTAMA (CHILDREN) --- */}
-      <div className="flex-1 flex flex-col overflow-hidden">
-        
-        {/* Topbar Dashboard */}
-        <header className="h-16 bg-[#111111] border-b border-zinc-800 flex items-center px-6 justify-between">
-            {/* Bagian Kiri: Logo dan Judul */}
-            <div className="flex items-center gap-3">
-              <Image 
-                src="/images/logo.png" 
-                alt="Logo Griya Literasi" 
-                width={36} 
-                height={36} 
-                className="object-contain"
-              />
-              <h1 className="font-semibold text-zinc-300 hidden sm:block tracking-wide">
-                Griya Literasi Kemirahan
-              </h1>
-            </div>
-            
-            {/* Bagian Kanan: Profil Customer Dinamis */}
-            <div className="flex items-center gap-3">
-              <span className="text-sm text-zinc-400 hidden sm:block">
-                Halo, <span className="text-[#C89B7B] font-medium">{userName}</span>
-              </span>
-              {/* Avatar bulat (Menampilkan Inisial Huruf Pertama) */}
-              <div className="w-8 h-8 bg-[#C89B7B] rounded-full flex items-center justify-center text-black font-bold uppercase">
-                {userName.charAt(0)}
+  useEffect(() => {
+    if (!isDropdownOpen) return;
+    const handler = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setIsDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [isDropdownOpen]);
+
+  const handleLogout = () => {
+    clearAuth();
+    toast.success("Berhasil logout");
+    router.push("/");
+  };
+
+  const shortName = userData?.name ? userData.name.split(" ")[0] : "Pembaca";
+
+  return (
+    // Wrapper Utama: Wajib h-screen w-full dan overflow-hidden agar tidak scrolling ganda
+    <div className="flex h-screen w-full bg-[#0a0a0a] text-white overflow-hidden font-sans">
+      
+      <CustomerSidebar
+        isMobileOpen={isMobileNavOpen}
+        onMobileClose={() => setIsMobileNavOpen(false)}
+      />
+
+      {/* Konten Utama */}
+      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden relative">
+        {/* Header */}
+        <header className="h-16 bg-[#111111] border-b border-zinc-800 flex items-center px-4 md:px-6 justify-between shrink-0 z-20">
+            <div className="flex items-center gap-4 min-w-0">
+              <button
+                onClick={() => setIsMobileNavOpen(true)}
+                className="md:hidden text-zinc-400 hover:text-[#C89B7B] transition shrink-0 p-1"
+              >
+                <Menu size={22} />
+              </button>
+              <div className="flex items-center gap-3 truncate">
+                <Image src="/images/logo.png" alt="Logo" width={32} height={32} className="object-contain shrink-0" />
+                <h1 className="font-semibold text-zinc-300 hidden sm:block tracking-wide truncate">
+                  Griya Literasi
+                </h1>
               </div>
+            </div>
+
+            <div className="relative shrink-0" ref={dropdownRef}>
+              <button
+                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                className={`flex items-center gap-2 md:gap-3 transition ${isDropdownOpen ? "text-[#C89B7B]" : "hover:text-[#C89B7B]"}`}
+              >
+                <span className="text-sm text-zinc-400 hidden sm:block">
+                  Halo, <span className="text-[#C89B7B] font-medium">{shortName}</span>
+                </span>
+                <div className="w-8 h-8 md:w-9 md:h-9 bg-[#C89B7B] rounded-full flex items-center justify-center text-black font-bold uppercase text-sm">
+                  {shortName.charAt(0)}
+                </div>
+                <ChevronDown size={14} className={`text-zinc-400 transition duration-300 ${isDropdownOpen ? "rotate-180" : ""}`} />
+              </button>
+
+              {isDropdownOpen && (
+                <div className="absolute right-0 top-full mt-3 w-56 bg-[#161616] border border-zinc-800 rounded-xl shadow-2xl py-2 flex flex-col z-50">
+                  {userData && (
+                    <div className="px-4 py-3 border-b border-zinc-800 mb-1">
+                      <p className="text-white font-semibold truncate text-sm">{userData.name}</p>
+                      <p className="text-zinc-400 text-xs truncate mt-0.5">{userData.email}</p>
+                    </div>
+                  )}
+                  <Link href="/" className="flex items-center gap-3 px-4 py-2.5 text-sm text-zinc-300 hover:text-white hover:bg-zinc-800 transition group">
+                    <Home size={16} className="text-zinc-500 group-hover:text-white transition" /> Beranda
+                  </Link>
+                  <Link href="/customer/profile" className="flex items-center gap-3 px-4 py-2.5 text-sm text-zinc-300 hover:text-white hover:bg-zinc-800 transition group">
+                    <Settings size={16} className="text-zinc-500 group-hover:text-white transition" /> Pengaturan Akun
+                  </Link>
+                  <button onClick={handleLogout} className="flex items-center gap-3 px-4 py-2.5 text-sm text-red-400 hover:text-red-300 hover:bg-zinc-800 transition w-full text-left group">
+                    <LogOut size={16} className="group-hover:text-red-300 transition" /> Keluar
+                  </button>
+                </div>
+              )}
             </div>
         </header>
 
-        {/* Halaman konten (page.tsx) akan masuk ke sini */}
-        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-[#0a0a0a] relative">
+        {/* Scrollable Main Area */}
+        <main className="flex-1 overflow-y-auto bg-[#0a0a0a] p-4 md:p-6 w-full custom-scrollbar">
           {children}
         </main>
       </div>
-
     </div>
   );
 }

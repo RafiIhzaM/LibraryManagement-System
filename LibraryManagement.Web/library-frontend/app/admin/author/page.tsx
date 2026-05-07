@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Author } from "@/services/author";
 import { getAuthorsPaged, deleteAuthor } from "@/services/author";
+import { getFullImageUrl } from "@/services/base";
 import { Trash2, Plus, Pencil, Search, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 
@@ -104,7 +105,7 @@ export default function AuthorPage() {
                   <td className="p-4 text-zinc-400">{author.nationality || "-"}</td>
                   <td className="p-4">
                     {author.CoverImageUrl ? (
-                      <img src={author.CoverImageUrl} alt={author.name} className="w-10 h-10 rounded-full object-cover" />
+                      <img src={getFullImageUrl(author.CoverImageUrl)} alt={author.name} className="w-10 h-10 rounded-full object-cover" />
                     ) : (
                       <div className="w-10 h-10 rounded-full bg-zinc-700 flex items-center justify-center text-zinc-400 text-xs">N/A</div>
                     )}

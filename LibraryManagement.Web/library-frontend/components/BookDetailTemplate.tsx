@@ -25,7 +25,7 @@
     } from "lucide-react";
     import toast from "react-hot-toast";
     import { Loader2 } from "lucide-react";
-    import { API_BASE_URL } from "@/services/base";
+    import { getFullImageUrl } from "@/services/base";
     import { getBookById } from "@/services/book";
     import { borrowBook } from "@/services/loan";
     import { toggleFavorite, checkIsFavorite } from "@/services/favorite";
@@ -58,12 +58,6 @@
     const [showReviewModal, setShowReviewModal] = useState(false);
 
     const carouselRef = useRef<HTMLDivElement>(null);
-
-    const getFullImageUrl = (urlPath: string) => {
-        if (!urlPath) return "";
-        if (urlPath.startsWith("http")) return urlPath;
-        return `${API_BASE_URL}${urlPath}`;
-    };
 
     useEffect(() => {
         const fetchBookDetail = async () => {

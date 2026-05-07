@@ -1,24 +1,21 @@
-// components/CustomerSidebar.tsx
 "use client";
 
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  LogOut,
-  LayoutDashboard,
-  Heart,
-  BookMarked,
-  User,
-  Home,
-  ChevronLeft,
-  ChevronRight,
-  Library
+  LogOut, LayoutDashboard, Heart, BookMarked, User,
+  ChevronLeft, ChevronRight, Library, X
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { clearAuth } from "@/lib/auth";
 
-export default function CustomerSidebar() {
+interface CustomerSidebarProps {
+  isMobileOpen?: boolean;
+  onMobileClose?: () => void;
+}
+
+export default function CustomerSidebar({ isMobileOpen = false, onMobileClose }: CustomerSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const accentColor = "text-[#C89B7B]";
@@ -31,90 +28,69 @@ export default function CustomerSidebar() {
     router.push("/");
   };
 
-  return (
-    <aside 
-      className={`bg-[#111111] border-r border-zinc-800 flex-col hidden md:flex transition-all duration-300 relative ${
-        isCollapsed ? "w-20" : "w-64"
-      }`}
-    >
-      {/* Tombol Toggle Collapse (Di tepi kanan sidebar) */}
-      <button 
-        onClick={() => setIsCollapsed(!isCollapsed)}
-        className="absolute -right-3 top-6 bg-[#C89B7B] text-black rounded-full p-1 z-10 hover:scale-110 transition shadow-lg"
-      >
-        {isCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-      </button>
+  const labelClass = isCollapsed ? "hidden md:hidden" : "block";
+  const itemPadding = isCollapsed ? "px-4 justify-center" : "px-4";
 
-      {/* Header Sidebar */}
-      <div className={`p-6 border-b border-zinc-800 flex items-center ${isCollapsed ? "justify-center px-0" : ""}`}>
-        {isCollapsed ? (
-          <User className={accentColor} size={24} /> // Icon pengganti logo saat di-minimize
-        ) : (
-          <h2 className={`text-xl font-bold font-serif ${accentColor} whitespace-nowrap overflow-hidden`}>
+  const linkClass = (active: boolean) =>
+    `flex items-center gap-3 py-3 rounded-xl transition-all duration-200 ${itemPadding} ${
+      active
+        ? "bg-[#C89B7B] text-black font-semibold shadow-md"
+        : "hover:bg-zinc-800 text-zinc-300 hover:text-white"
+    }`;
+
+  return (
+    <>
+      {/* 1. Backdrop Mobile */}
+      {isMobileOpen && (
+        <div className="md:hidden fixed inset-0 bg-black/70 z-40 backdrop-blur-sm transition-opacity" onClick={onMobileClose} />
+      )}
+
+      {/* 2. THE SPACER (Penyelamat Layout): Hanya aktif di Desktop, tugasnya mendorong konten di kanannya */}
+      <div className={`hidden md:block shrink-0 transition-all duration-300 ease-in-out ${isCollapsed ? "w-20" : "w-64"}`} />
+
+      {/* 3. The Real Sidebar: Selalu FIXED agar aman dari bug Flexbox */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 h-screen flex flex-col bg-[#111111] border-r border-zinc-800 transition-all duration-300 ease-in-out
+          ${isMobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
+          ${isCollapsed ? "w-64 md:w-20" : "w-64"}
+        `}
+      >
+        {/* Toggle Button */}
+        <button
+          onClick={() => setIsCollapsed(!isCollapsed)}
+          className="hidden md:flex absolute -right-3 top-6 w-6 h-6 bg-[#C89B7B] border border-[#111111] text-black rounded-full items-center justify-center z-50 hover:scale-110 shadow-lg transition-transform"
+        >
+          {isCollapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+        </button>
+
+        {/* Header */}
+        <div className={`h-16 flex items-center border-b border-zinc-800 shrink-0 ${isCollapsed ? 'justify-center px-0' : 'justify-between px-6'}`}>
+          <h2 className={`text-xl font-bold font-serif ${accentColor} truncate ${isCollapsed ? 'hidden' : 'block'}`}>
             Ruang Anggota
           </h2>
-        )}
-      </div>
-      
-      {/* Menu Utama */}
-      <nav className="flex-1 p-4 space-y-2 overflow-y-auto overflow-x-hidden">
-        <Link 
-          href="/customer/dashboard" 
-          title="Dashboard"
-          className={`flex items-center gap-3 py-3 rounded-xl transition ${isCollapsed ? "justify-center px-0" : "px-4"} ${pathname === '/customer/dashboard' ? 'bg-[#C89B7B] text-black font-semibold' : 'hover:bg-zinc-800 text-zinc-300 hover:text-white'}`}
-        >
-          <LayoutDashboard size={20} className="shrink-0" /> 
-          {!isCollapsed && <span className="whitespace-nowrap">Dashboard</span>}
-        </Link>
-        
-        {/* --- TAMBAHAN MENU KOLEKSI --- */}
-        <Link 
-        href="/customer/koleksi" // <-- MENJADI SEPERTI INI
-        title="Semua Koleksi"
-        className={`flex items-center gap-3 py-3 rounded-xl transition ${isCollapsed ? "justify-center px-0" : "px-4"} ${pathname === '/customer/koleksi' ? 'bg-[#C89B7B] text-black font-semibold' : 'hover:bg-zinc-800 text-zinc-300 hover:text-white'}`}
-        >
-          <Library size={20} className="shrink-0" /> 
-          {!isCollapsed && <span className="whitespace-nowrap">Semua Koleksi</span>}
-        </Link>
-        {/* ----------------------------- */}
+          {isCollapsed && <User className={`hidden md:block ${accentColor} shrink-0`} size={24} />}
+          <button onClick={onMobileClose} className="md:hidden text-zinc-400 hover:text-white p-1">
+            <X size={20} />
+          </button>
+        </div>
 
-        <Link 
-          href="/customer/favorite" 
-          title="Buku Favorit"
-          className={`flex items-center gap-3 py-3 rounded-xl transition ${isCollapsed ? "justify-center px-0" : "px-4"} ${pathname === '/customer/favorites' ? 'bg-[#C89B7B] text-black font-semibold' : 'hover:bg-zinc-800 text-zinc-300 hover:text-white'}`}
-        >
-          <Heart size={20} className="shrink-0" /> 
-          {!isCollapsed && <span className="whitespace-nowrap">Buku Favorit</span>}
-        </Link>
-        <Link 
-          href="/customer/buku-saya" 
-          title="Riwayat Pinjam"
-          className={`flex items-center gap-3 py-3 rounded-xl transition ${isCollapsed ? "justify-center px-0" : "px-4"} ${pathname === '/customer/history' ? 'bg-[#C89B7B] text-black font-semibold' : 'hover:bg-zinc-800 text-zinc-300 hover:text-white'}`}
-        >
-          <BookMarked size={20} className="shrink-0" /> 
-          {!isCollapsed && <span className="whitespace-nowrap">Riwayat Pinjam</span>}
-        </Link>
-        <Link 
-          href="/customer/profile" 
-          title="Profil Saya"
-          className={`flex items-center gap-3 py-3 rounded-xl transition ${isCollapsed ? "justify-center px-0" : "px-4"} ${pathname === '/customer/profile' ? 'bg-[#C89B7B] text-black font-semibold' : 'hover:bg-zinc-800 text-zinc-300 hover:text-white'}`}
-        >
-          <User size={20} className="shrink-0" /> 
-          {!isCollapsed && <span className="whitespace-nowrap">Profil Saya</span>}
-        </Link>
-      </nav>
+        {/* Navigation */}
+        <nav className="flex-1 p-3 space-y-1.5 overflow-y-auto overflow-x-hidden custom-scrollbar">
+          <Link href="/customer/dashboard" className={linkClass(pathname === "/customer/dashboard")}><LayoutDashboard size={20} className="shrink-0" /><span className={`whitespace-nowrap ${labelClass}`}>Dashboard</span></Link>
+          <Link href="/customer/koleksi" className={linkClass(pathname === "/customer/koleksi")}><Library size={20} className="shrink-0" /><span className={`whitespace-nowrap ${labelClass}`}>Semua Koleksi</span></Link>
+          <Link href="/customer/favorite" className={linkClass(pathname === "/customer/favorite")}><Heart size={20} className="shrink-0" /><span className={`whitespace-nowrap ${labelClass}`}>Buku Favorit</span></Link>
+          <Link href="/customer/buku-saya" className={linkClass(pathname === "/customer/buku-saya")}><BookMarked size={20} className="shrink-0" /><span className={`whitespace-nowrap ${labelClass}`}>Riwayat Pinjam</span></Link>
+          <Link href="/customer/profile" className={linkClass(pathname === "/customer/profile")}><User size={20} className="shrink-0" /><span className={`whitespace-nowrap ${labelClass}`}>Profil Saya</span></Link>
+        </nav>
 
-      {/* Menu Bawah (Keluar & Home) */}
-      <div className="p-4 border-t border-zinc-800 space-y-2">
-        <button 
-          onClick={handleLogout}
-          title="Keluar"
-          className={`flex items-center gap-3 py-3 w-full rounded-xl text-red-400 hover:bg-red-950/30 hover:text-red-300 transition ${isCollapsed ? "justify-center px-0" : "px-4"}`}
-        >
-          <LogOut size={20} className="shrink-0" /> 
-          {!isCollapsed && <span className="whitespace-nowrap">Keluar</span>}
-        </button>
-      </div>
-    </aside>
+        {/* Footer */}
+        <div className="p-3 border-t border-zinc-800 shrink-0">
+          <button onClick={handleLogout} className={`flex items-center gap-3 py-3 w-full rounded-xl text-red-400 hover:bg-red-950/30 hover:text-red-300 transition ${itemPadding}`}>
+            <LogOut size={20} className="shrink-0" />
+            <span className={`whitespace-nowrap ${labelClass}`}>Keluar</span>
+          </button>
+        </div>
+      </aside>
+    </>
   );
 }

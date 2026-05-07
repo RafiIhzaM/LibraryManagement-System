@@ -216,7 +216,7 @@ namespace LibraryManagement.API.Controllers
             user.PasswordHash = passwordHash;
 
             // ASUMSI: Pastikan Anda memiliki fungsi UpdateUserAsync di IUserRepo
-            await _repo.UpdatePasswordUserAsync(user);
+            await _repo.UpdateUserAsync(user);
 
             return Ok(new { message = "Password berhasil diubah. Silakan login." });
         }

@@ -3,6 +3,7 @@
 import { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
 import { getBookById, updateBook } from "@/services/book";
+import { getFullImageUrl } from "@/services/base";
 import { getPublishersDropdown } from "@/services/publisher";
 import { getAuthorsDropdown } from "@/services/author";
 import { getCategoriesDropdown } from "@/services/categories";
@@ -474,7 +475,7 @@ export default function EditBookPage({ params }: { params: Promise<{ id: string 
                         {existingImages.length === 0 && <p className="text-zinc-500 text-sm italic">Tidak ada gambar tersimpan.</p>}
                         {existingImages.map((img) => (
                             <div key={img.id} className={`relative border rounded-xl p-2 flex gap-3 items-center bg-zinc-900 ${img.isPrimary ? 'ring-2 ring-[#C89B7B] bg-[#C89B7B]/5' : 'border-zinc-700'}`}>
-                                <img src={img.imageUrl} alt="Cover" className="w-16 h-20 object-cover rounded-lg border border-zinc-700" />
+                                <img src={getFullImageUrl(img.imageUrl)} alt="Cover" className="w-16 h-20 object-cover rounded-lg border border-zinc-700" />
 
                                 <div className="flex-1">
                                     <label className="flex items-center gap-2 cursor-pointer select-none">

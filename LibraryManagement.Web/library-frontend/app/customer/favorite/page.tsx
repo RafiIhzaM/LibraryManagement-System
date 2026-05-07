@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Heart, Loader2, BookOpen, AlertCircle } from "lucide-react";
 import { getMyFavorites, toggleFavorite } from "@/services/favorite";
-import { API_BASE_URL } from "@/services/base";
+import { getFullImageUrl } from "@/services/base";
 import toast from "react-hot-toast";
 
 export default function FavoritesPage() {
@@ -38,12 +38,6 @@ export default function FavoritesPage() {
     }
   };
 
-  const getFullImageUrl = (urlPath: string) => {
-    if (!urlPath) return "/images/booknotfound.jpg";
-    if (urlPath.startsWith("http")) return urlPath;
-    return `${API_BASE_URL}${urlPath}`;
-  };
-
   if (isLoading) {
     return <div className="p-10 flex justify-center min-h-[60vh] items-center"><Loader2 className="animate-spin text-[#C89B7B] w-10 h-10" /></div>;
   }
@@ -74,7 +68,7 @@ export default function FavoritesPage() {
               {/* Gambar Buku */}
               <Link href={`/customer/koleksi/${book.id}`} className="relative aspect-[3/4] overflow-hidden bg-zinc-900 block">
                 <Image 
-                  src={getFullImageUrl(book.image)} 
+                  src={getFullImageUrl(book.image) || "/images/booknotfound.jpg"}
                   alt={book.title} 
                   fill 
                   className="object-cover group-hover:scale-105 transition duration-500" 

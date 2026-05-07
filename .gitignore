@@ -26,3 +26,6 @@ appsettings.Production.json
 # --- OS Generated Files ---
 .DS_Store
 Thumbs.db
+/LibraryManagement.API/wwwroot/uploads/4358343a-2eeb-440c-b7a2-265c5a5e7487.jpg
+/LibraryManagement.API/wwwroot/uploads/53bff6e4-cf6f-4a6d-9cae-137d904bb041.png
+/LibraryManagement.API/wwwroot/uploads/b66b7330-cc62-4ecf-a315-bdd6f5f2c95a.png

@@ -7,7 +7,7 @@ import toast from "react-hot-toast";
 import { getMyLoans, extendLoan } from "@/services/loan";
 import { getMyFines, formatRupiah } from "@/services/fine";
 import { getMyReview } from "@/services/review";
-import { API_BASE_URL } from "@/services/base";
+import { getFullImageUrl } from "@/services/base";
 import ReviewModal from "@/components/ReviewModal";
 import { FineItem, LoanItem } from "@/types";
 
@@ -72,12 +72,6 @@ export default function MyBooksPage() {
     } finally {
       setExtendingLoanId(null);
     }
-  };
-
-  const getFullImageUrl = (urlPath: string) => {
-    if (!urlPath) return "/images/booknotfound.jpg";
-    if (urlPath.startsWith("http")) return urlPath;
-    return `${API_BASE_URL}${urlPath}`;
   };
 
   if (isLoading) {
@@ -210,7 +204,7 @@ export default function MyBooksPage() {
               <div key={loan.loanId} className="bg-[#111111] border border-zinc-800 rounded-2xl p-5 flex gap-5 hover:border-zinc-600 transition group">
                 <div className="w-24 h-36 shrink-0 relative rounded-lg overflow-hidden bg-zinc-900 border border-zinc-800">
                   <Image
-                    src={getFullImageUrl(loan.bookCoverUrl)}
+                    src={getFullImageUrl(loan.bookCoverUrl) || "/images/booknotfound.jpg"}
                     alt={loan.bookTitle}
                     fill
                     className="object-cover group-hover:scale-105 transition duration-500"

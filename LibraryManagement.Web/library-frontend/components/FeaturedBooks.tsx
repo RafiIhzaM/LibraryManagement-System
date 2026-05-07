@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Heart } from "lucide-react";
-import { API_BASE_URL } from "@/services/base";
+import { API_BASE_URL, getFullImageUrl } from "@/services/base";
 
 interface DailyBook {
   id: number;
@@ -54,7 +54,7 @@ export default function FeaturedBooks() {
           <div className="relative w-full h-72 mb-6 overflow-hidden rounded-lg bg-zinc-900 border border-zinc-800 p-2 shadow-xl">
             {book.image ? (
               <Image
-                src={`${API_BASE_URL}${book.image}`}
+                src={getFullImageUrl(book.image)}
                 alt={book.title}
                 fill
                 className="object-contain p-2 z-10 group-hover:scale-105 transition duration-500"

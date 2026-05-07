@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/*
+  Safelist class responsive untuk sidebar drawer/collapse.
+  Tailwind v4 + Turbopack kadang gagal scan class di dalam template-literal conditional,
+  mengakibatkan utility hilang dari output CSS. Force-include di sini.
+*/
+@source inline("md:w-20 md:w-64 md:translate-x-0 md:relative md:z-auto md:transition-all md:!w-20 md:!w-64 -translate-x-full translate-x-0");
+
 :root {
   --foreground-rgb: 237, 237, 237;
   --background: #0a0a0a;

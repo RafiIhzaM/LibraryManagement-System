@@ -209,7 +209,7 @@ namespace LibraryManagement.API.Controllers
                             }
 
                             // Buat URL String (http://localhost:5082/uploads/unik.jpg)
-                            var fileUrl = $"{Request.Scheme}://{Request.Host}/uploads/{fileName}";
+                            var fileUrl = $"/uploads/{fileName}";
 
                             // Masukkan string ini ke list
                             processedImageUrls.Add(fileUrl);
@@ -377,7 +377,7 @@ namespace LibraryManagement.API.Controllers
                                 await file.CopyToAsync(stream);
                             }
 
-                            var fileUrl = $"{Request.Scheme}://{Request.Host}/uploads/{fileName}";
+                            var fileUrl = $"/uploads/{fileName}";
 
                             // Tambahkan ke list yang sudah ada (Append)
                             book.BookImages.Add(new BookImage

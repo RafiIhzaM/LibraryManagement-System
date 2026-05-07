@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Book } from "@/types";
 import { deleteBook, getBooks } from "@/services/book";
+import { getFullImageUrl } from "@/services/base";
 import { Trash2, Plus, Pencil, Search, ChevronLeft, ChevronRight, ArrowUpDown } from "lucide-react";
 import Link from "next/link";
 
@@ -127,7 +128,7 @@ export default function Home() {
             {books.map((book) => (
               <div key={book.id} className="bg-[#111111] border border-zinc-800 rounded-2xl p-4 relative group hover:border-zinc-600 transition">
                 <img
-                  src={book.mainCoverUrl || "https://via.placeholder.com/150"}
+                  src={book.mainCoverUrl ? getFullImageUrl(book.mainCoverUrl) : "/images/booknotfound.jpg"}
                   alt={book.title}
                   className="h-48 w-full object-cover rounded-xl mb-4"
                 />

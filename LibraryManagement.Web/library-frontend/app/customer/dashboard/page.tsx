@@ -16,7 +16,7 @@ export default function CustomerDashboardPage() {
       
       <div className="mt-10 p-4 border border-zinc-800 bg-[#111111] rounded-2xl max-w-sm">
         <p className="text-sm text-zinc-500">
-          Silakan gunakan menu di sebelah kiri untuk melihat fitur yang sudah tersedia seperti <strong className="text-zinc-300">Buku Favorit</strong> dan <strong className="text-zinc-300">Profil Saya</strong>.
+          Gunakan menu yang tersedia untuk melihat fitur seperti <strong className="text-zinc-300">Buku Favorit</strong> dan <strong className="text-zinc-300">Profil Saya</strong>.
         </p>
       </div>
     </div>
