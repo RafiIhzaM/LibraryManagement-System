@@ -149,7 +149,7 @@ namespace LibraryManagement.API.Controllers
                 // Logic Upload Gambar (Jika ada)
                 if (request.ImageFile != null)
                 {
-                    var uploadFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "authors");
+                    var uploadFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads");
 
                     // Buat folder jika belum ada
                     if (!Directory.Exists(uploadFolder)) Directory.CreateDirectory(uploadFolder);
@@ -164,7 +164,7 @@ namespace LibraryManagement.API.Controllers
                         await request.ImageFile.CopyToAsync(stream);
                     }
 
-                    newAuthor.CoverImageUrl = $"{Request.Scheme}://{Request.Host}/authors/{fileName}";
+                    newAuthor.CoverImageUrl = $"{Request.Scheme}://{Request.Host}/uploads/{fileName}";
                 }
 
                 var createdAuthor = await _repo.AddAuthorAsync(newAuthor);
@@ -220,7 +220,7 @@ namespace LibraryManagement.API.Controllers
 
                 if (request.ImageFile != null)
                 {
-                    var uploadFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "authors");
+                    var uploadFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads");
 
                     // Buat folder jika belum ada
                     if (!Directory.Exists(uploadFolder)) Directory.CreateDirectory(uploadFolder);
@@ -235,7 +235,7 @@ namespace LibraryManagement.API.Controllers
                         await request.ImageFile.CopyToAsync(stream);
                     }
 
-                    author.CoverImageUrl = $"{Request.Scheme}://{Request.Host}/authors/{fileName}";
+                    author.CoverImageUrl = $"{Request.Scheme}://{Request.Host}/uploads/{fileName}";
                 }
 
                 await _repo.UpdateAuthorAsync(author);

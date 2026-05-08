@@ -7,16 +7,15 @@ import imageCompression from 'browser-image-compression';
 import toast from "react-hot-toast";
 import { getFullImageUrl } from "@/services/base";
 
-// Asumsi interface Author berdasarkan DTO C# Anda
 export interface Author {
   id?: number;
   authorname?: string;
-  name?: string; // Fallback
+  name?: string; 
   nationality?: string;
   Profile?: string;
-  profile?: string; // Fallback
+  profile?: string; 
   CoverImageUrl?: string;
-  coverImageUrl?: string; // Fallback
+  coverImageUrl?: string; 
 }
 
 interface AuthorFormProps {
@@ -44,17 +43,18 @@ export default function AuthorForm({
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [existingImage, setExistingImage] = useState<string | null>(null);
+  
+  // FIX: State baru untuk mendeteksi apakah gambar benar-benar dikosongkan
+  const [isImageCleared, setIsImageCleared] = useState(false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (initialData) {
-      // Sesuaikan dengan property dari API C#
       setAuthorName(initialData.authorname || initialData.name || "");
       setNationality(initialData.nationality || "");
       setProfile(initialData.Profile || initialData.profile || "");
       
-      // Ambil foto lama dan bungkus dengan getFullImageUrl
       const coverUrl = initialData.CoverImageUrl || initialData.coverImageUrl;
       if (coverUrl) {
         setExistingImage(getFullImageUrl(coverUrl));
@@ -62,13 +62,12 @@ export default function AuthorForm({
     }
   }, [initialData]);
 
-  // LOGIKA KOMPRESI OTOMATIS (Sama seperti Buku)
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       const file = e.target.files[0];
 
       const options = {
-        maxSizeMB: 0.3, // Maksimal 300KB
+        maxSizeMB: 0.3, 
         maxWidthOrHeight: 800,
         useWebWorker: true,
         fileType: "image/webp"
@@ -85,7 +84,8 @@ export default function AuthorForm({
 
         setImageFile(compressedFile);
         setImagePreview(URL.createObjectURL(compressedFile));
-        setExistingImage(null); // Sembunyikan foto lama saat foto baru dipilih
+        setExistingImage(null); 
+        setIsImageCleared(false); // Reset state clear
 
         toast.dismiss(compressToast);
       } catch (error) {
@@ -93,19 +93,16 @@ export default function AuthorForm({
         toast.error("Gagal memproses foto.");
       }
     }
-    e.target.value = ''; // Reset input agar bisa pilih file yang sama lagi jika perlu
+    e.target.value = ''; 
   };
 
+  // FIX: Sekarang ini benar-benar menghapus gambar sampai kosong
   const removeImage = () => {
     setImageFile(null);
     if (imagePreview) URL.revokeObjectURL(imagePreview);
     setImagePreview(null);
-    
-    // Jika sedang edit, kembalikan ke foto lama
-    const coverUrl = initialData?.CoverImageUrl || initialData?.coverImageUrl;
-    if (isEdit && coverUrl) {
-        setExistingImage(getFullImageUrl(coverUrl));
-    }
+    setExistingImage(null); // Paksa hapus gambar lama dari preview
+    setIsImageCleared(true); // Tandai bahwa user sengaja mengosongkan gambar
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -121,16 +118,17 @@ export default function AuthorForm({
     try {
       const fd = new FormData();
       
-      // Property HARUS SAMA PERSIS dengan CreateAuthorRequest / UpdateAuthorRequest di C#
       fd.append("authorname", authorName);
       fd.append("nationality", nationality);
       fd.append("Profile", profile);
       
       if (imageFile) {
         fd.append("ImageFile", imageFile);
+      } else if (isImageCleared) {
+        // FIX: Kirim string kosong ke backend agar backend tahu gambar dihapus
+        fd.append("CoverImageUrl", ""); 
       }
 
-      // Biarkan Parent (CreatePage/EditPage) yang meng-handle API request-nya
       await onSubmit(fd);
     } catch (error) {
        // Error di-handle oleh Parent
@@ -155,7 +153,6 @@ export default function AuthorForm({
       <form onSubmit={handleSubmit}>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           
-          {/* --- KOLOM KIRI: UPLOAD FOTO --- */}
           <div className="md:col-span-1 space-y-4">
             <label className="block text-sm font-medium text-white mb-1 flex items-center gap-2">
               <User size={18} className={accentColor}/> Foto Penulis
@@ -172,7 +169,7 @@ export default function AuthorForm({
                   type="button"
                   onClick={removeImage}
                   className="absolute top-1 right-1 bg-red-500/10 text-red-400 p-1.5 rounded-full opacity-0 group-hover:opacity-100 hover:bg-red-500 hover:text-white transition-all shadow-sm"
-                  title="Hapus Foto"
+                  title="Hapus Foto Permanen"
                 >
                   <X size={16}/>
                 </button>
@@ -197,54 +194,28 @@ export default function AuthorForm({
             )}
           </div>
 
-          {/* --- KOLOM KANAN: FORM INPUT --- */}
           <div className="md:col-span-2 space-y-5">
             <div>
                <label className="block text-sm font-medium text-zinc-300 mb-1">Nama Penulis <span className="text-red-400">*</span></label>
-               <input 
-                 required 
-                 type="text" 
-                 className="w-full bg-zinc-900 border border-zinc-700 p-3 rounded-xl text-white placeholder-zinc-500 focus:ring-2 focus:ring-[#C89B7B] outline-none transition shadow-inner"
-                 value={authorName} 
-                 onChange={(e) => setAuthorName(e.target.value)} 
-                 placeholder="Cth: Tere Liye" 
-               />
+               <input required type="text" className="w-full bg-zinc-900 border border-zinc-700 p-3 rounded-xl text-white placeholder-zinc-500 focus:ring-2 focus:ring-[#C89B7B] outline-none transition shadow-inner" value={authorName} onChange={(e) => setAuthorName(e.target.value)} placeholder="Cth: Tere Liye" />
             </div>
 
             <div>
                <label className="block text-sm font-medium text-zinc-300 mb-1">Kebangsaan</label>
-               <input 
-                 type="text" 
-                 className="w-full bg-zinc-900 border border-zinc-700 p-3 rounded-xl text-white placeholder-zinc-500 focus:ring-2 focus:ring-[#C89B7B] outline-none transition shadow-inner"
-                 value={nationality} 
-                 onChange={(e) => setNationality(e.target.value)} 
-                 placeholder="Cth: Indonesia, British" 
-               />
+               <input type="text" className="w-full bg-zinc-900 border border-zinc-700 p-3 rounded-xl text-white placeholder-zinc-500 focus:ring-2 focus:ring-[#C89B7B] outline-none transition shadow-inner" value={nationality} onChange={(e) => setNationality(e.target.value)} placeholder="Cth: Indonesia, British" />
             </div>
 
             <div>
                <label className="block text-sm font-medium text-zinc-300 mb-1">Biografi Singkat</label>
-               <textarea 
-                 className="w-full bg-zinc-900 border border-zinc-700 p-3 rounded-xl text-white placeholder-zinc-500 h-32 focus:ring-2 focus:ring-[#C89B7B] outline-none resize-none transition shadow-inner custom-scrollbar"
-                 value={profile} 
-                 onChange={(e) => setProfile(e.target.value)} 
-                 placeholder="Tulis biografi atau profil singkat penulis..." 
-               />
+               <textarea className="w-full bg-zinc-900 border border-zinc-700 p-3 rounded-xl text-white placeholder-zinc-500 h-32 focus:ring-2 focus:ring-[#C89B7B] outline-none resize-none transition shadow-inner custom-scrollbar" value={profile} onChange={(e) => setProfile(e.target.value)} placeholder="Tulis biografi atau profil singkat penulis..." />
             </div>
           </div>
         </div>
 
-        {/* --- TOMBOL SUBMIT --- */}
         <div className="mt-8 border-t border-zinc-800 pt-6 flex justify-end gap-4">
-            <button type="button" onClick={() => router.back()} disabled={isSubmitting} className="px-6 py-2.5 border border-zinc-700 rounded-xl text-zinc-300 hover:bg-zinc-800 transition font-medium disabled:opacity-50">
-              Batal
-            </button>
+            <button type="button" onClick={() => router.back()} disabled={isSubmitting} className="px-6 py-2.5 border border-zinc-700 rounded-xl text-zinc-300 hover:bg-zinc-800 transition font-medium disabled:opacity-50">Batal</button>
             <button type="submit" disabled={isSubmitting} className="px-6 py-2.5 bg-[#C89B7B] text-black rounded-xl hover:bg-white transition flex items-center gap-2 font-semibold shadow-lg disabled:bg-zinc-600 disabled:text-zinc-400">
-              {isSubmitting ? (
-                <>Menyimpan...</>
-              ) : (
-                <><CheckCircle size={20}/> {isEdit ? "Update Penulis" : "Simpan Penulis"}</>
-              )}
+              {isSubmitting ? <>Menyimpan...</> : <><CheckCircle size={20}/> {isEdit ? "Update Penulis" : "Simpan Penulis"}</>}
             </button>
         </div>
       </form>
