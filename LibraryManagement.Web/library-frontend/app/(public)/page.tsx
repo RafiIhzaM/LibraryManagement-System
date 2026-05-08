@@ -41,13 +41,13 @@ export default function LandingPage() {
             <span className={accentColor}>Seribu Petualangan Menunggumu!</span>
           </h1>
           <p className="text-gray-300 text-lg md:text-xl mb-8 leading-relaxed max-w-2xl">
-            Selamat datang di Griya Literasi Kemirahan. Temukan ribuan koleksi buku inspiratif, wawasan baru, dan cerita tak terlupakan. Mulailah petualangan membacamu hari ini.
+            Selamat datang di Titik Pandang. Temukan ribuan koleksi buku inspiratif, wawasan baru, dan cerita tak terlupakan. Mulailah petualangan membacamu hari ini.
           </p>
           <Link
             href="/koleksi"
             className={`${bgAccentColor} inline-block text-black font-bold uppercase tracking-wider py-3 px-10 rounded hover:bg-white hover:scale-105 transition duration-300 shadow-lg`}
           >
-            Mulai Baca
+            Pinjam Buku
           </Link>
         </div>
       </section>
@@ -67,7 +67,7 @@ export default function LandingPage() {
             <h2 className={`text-3xl font-serif font-bold ${accentColor}`}>Tentang Kami</h2>
             <h3 className="text-2xl text-white font-semibold">Kenapa harus mengunjungi kami?</h3>
             <p className="text-gray-400 leading-relaxed text-justify">
-              Griya Literasi Kemirahan bukan sekadar tempat membaca, melainkan rumah bagi para pencari ilmu dan imajinasi. Kami mendedikasikan diri untuk menyediakan akses ke berbagai macam literatur berkualitas tinggi.
+              Titik Pandang bukan sekadar tempat membaca, melainkan rumah bagi para pencari ilmu dan imajinasi. Kami mendedikasikan diri untuk menyediakan akses ke berbagai macam literatur berkualitas tinggi.
             </p>
             <p className="text-gray-400 leading-relaxed text-justify">
               Dengan suasana yang tenang, nyaman, dan koleksi yang selalu diperbarui, kami berharap dapat menjadi oase bagi masyarakat yang haus akan pengetahuan dan inspirasi.

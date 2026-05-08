@@ -56,7 +56,7 @@ export default function Navbar() {
               height={100}
               className="object-contain w-12 h-12 sm:w-16 sm:h-16 md:w-20 md:h-20 lg:w-24 lg:h-24 group-hover:scale-110 transition duration-300 drop-shadow-xl"
             />
-            <span className="hidden sm:inline truncate">Griya Literasi</span>
+            <span className="hidden sm:inline truncate">Titik Pandang</span>
           </Link>
           
           <div className="hidden md:flex space-x-8 text-sm uppercase tracking-widest font-medium items-center">

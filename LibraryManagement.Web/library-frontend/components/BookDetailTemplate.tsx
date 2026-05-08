@@ -393,7 +393,7 @@
             <div>
                 {/* Author */}
                 <Link
-                href="#"
+                href={book.authors?.[0]?.id ? (isCustomer ? `/customer/author/${book.authors[0].id}` : `/author/${book.authors[0].id}`) : "#"}
                 className="inline-flex items-center gap-1.5 text-[#C89B7B] text-sm font-semibold tracking-wide hover:underline mb-2"
                 >
                 <Bookmark size={13} />

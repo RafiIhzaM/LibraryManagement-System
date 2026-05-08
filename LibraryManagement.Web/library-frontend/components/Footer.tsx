@@ -15,7 +15,7 @@ export default function Footer() {
             <Link href="#kontak" className="hover:text-white transition">Kontak Kami</Link>
             </div>
             <p className="font-semibold text-sm text-black/80">
-            Created by @griyaliterasikemirahan. | © 2026.
+            Created by @TitikPandang. | © 2026.
             </p>
         </div>
     </footer>
