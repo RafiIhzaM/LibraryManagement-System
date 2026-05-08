@@ -3,7 +3,7 @@
 import { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
 import { getBookById, updateBook } from "@/services/book";
-import { getFullImageUrl } from "@/services/base";
+import { API_BASE_URL, getFullImageUrl } from "@/services/base";
 import { getPublishersDropdown } from "@/services/publisher";
 import { getAuthorsDropdown } from "@/services/author";
 import { getCategoriesDropdown } from "@/services/categories";

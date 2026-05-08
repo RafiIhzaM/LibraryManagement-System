@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Book } from "@/types";
 import { deleteBook, getBooks } from "@/services/book";
-import { getFullImageUrl } from "@/services/base";
+import { API_BASE_URL, getFullImageUrl } from "@/services/base";
 import { Trash2, Plus, Pencil, Search, ChevronLeft, ChevronRight, ArrowUpDown } from "lucide-react";
 import Link from "next/link";
 
