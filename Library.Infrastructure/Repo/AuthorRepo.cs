@@ -2,11 +2,6 @@
 using Library.Infrastructure.Models;
 using Library.Infrastructure.Repo.Interfaces;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Library.Infrastructure.Repo
 {
@@ -35,7 +30,6 @@ namespace Library.Infrastructure.Repo
         {
             var query = _context.Authors.AsQueryable();
 
-            // 1. FILTERING (Search by Name or Nationality)
             if (!string.IsNullOrWhiteSpace(Params.Search))
             {
                 var searchLower = Params.Search.ToLower();
@@ -45,13 +39,9 @@ namespace Library.Infrastructure.Repo
                 );
             }
 
-            // 2. SORTING (Default by Name)
             query = query.OrderBy(a => a.Authorname);
-
-            // 3. TOTAL COUNT
             var totalCount = await query.CountAsync();
 
-            // 4. PAGING
             var items = await query
                 .Skip((Params.PageNumber - 1) * Params.PageSize)
                 .Take(Params.PageSize)
@@ -68,8 +58,7 @@ namespace Library.Infrastructure.Repo
 
         public async Task<Author?> GetAuthorByIdAsync(int id)
         {
-            return await _context.Authors
-                .FirstOrDefaultAsync(b => b.Id == id);
+            return await _context.Authors.FirstOrDefaultAsync(b => b.Id == id);
         }
 
         public async Task UpdateAuthorAsync(Author author)
@@ -86,15 +75,16 @@ namespace Library.Infrastructure.Repo
 
         public async Task<bool> IsAuthorExistsAsync(string name, int? excludeId = null)
         {
-            var query = _context.Publishers.AsQueryable();
+            // FIX FATAL BUG: Sebelumnya "_context.Publishers" sekarang "_context.Authors"
+            var query = _context.Authors.AsQueryable();
 
             if (excludeId.HasValue)
             {
                 query = query.Where(p => p.Id != excludeId.Value);
             }
 
-            // Cek apakah ada nama yang sama
-            return await query.AnyAsync(p => p.Name.ToLower() == name.ToLower());
+            // FIX: Sebelumnya memeriksa p.Name, untuk tabel Author harus p.Authorname
+            return await query.AnyAsync(p => p.Authorname.ToLower() == name.ToLower());
         }
     }
 }
