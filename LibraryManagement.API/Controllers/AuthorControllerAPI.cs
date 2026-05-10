@@ -237,7 +237,12 @@ namespace LibraryManagement.API.Controllers
                 var author = await _repo.GetAuthorByIdAsync(id);
                 if (author == null) return NotFound($"Author with ID {id} not found.");
 
+                var imageToDelete = author.CoverImageUrl;
+
                 await _repo.DeleteAuthorAsync(author);
+
+                DeletePhysicalFile(imageToDelete);
+
                 return Ok($"Author with ID {id} has been deleted.");
             }
             catch (Exception ex)

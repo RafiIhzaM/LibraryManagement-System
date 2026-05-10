@@ -509,8 +509,17 @@ namespace LibraryManagement.API.Controllers
                     return NotFound($"Book with ID {id} not found.");
                 }
 
-                // Hapus
+                var imagesToDelete = book.BookImages?.Select(img => img.ImageUrl).ToList() ?? new List<string>();
+
                 await _repo.DeleteBookAsync(book);
+
+                foreach (var imageUrl in imagesToDelete)
+                {
+                    if (string.IsNullOrEmpty(imageUrl)) continue;
+                    var path = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", Path.GetFileName(imageUrl));
+                    try { if (System.IO.File.Exists(path)) System.IO.File.Delete(path); }
+                    catch (Exception ex) { _logger.LogWarning("Failed to delete file {Path}: {Message}", path, ex.Message); }
+                }
 
                 return Ok($"Book with ID {id} has been deleted.");
             }
