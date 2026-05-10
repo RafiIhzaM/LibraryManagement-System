@@ -24,5 +24,7 @@ namespace Library.Infrastructure.Repo.Interfaces
 
         Task<bool> IsBookExistsAsync(string isbn, string title, int? excludeId = null);
         Task<List<Book>> GetRandomBooksAsync(int count);
+        Task<List<Book>> GetSimilarBooksAsync(int bookId);
+        Task<List<Book>> GetPersonalRecommendationsAsync(int userId);
     }
 }

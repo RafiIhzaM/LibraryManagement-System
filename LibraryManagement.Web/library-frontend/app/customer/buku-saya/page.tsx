@@ -194,7 +194,7 @@ export default function MyBooksPage() {
                   <h3 className="text-white font-semibold text-sm mb-1">Cara Mengembalikan Buku</h3>
                   <p className="text-zinc-400 text-xs leading-relaxed">
                     Pengembalian dilakukan secara langsung di perpustakaan. Silakan datang ke{" "}
-                    <span className="text-[#C89B7B] font-medium">Griya Literasi Kemirahan</span> dan serahkan buku kepada petugas. Pengembalian akan diproses oleh petugas, dan jika melewati tenggat waktu akan dikenakan denda otomatis Rp 1.000/hari.
+                    <span className="text-[#C89B7B] font-medium">Titik Pandang</span> dan serahkan buku kepada petugas. Pengembalian akan diproses oleh petugas, dan jika melewati tenggat waktu akan dikenakan denda otomatis Rp 1.000/hari.
                   </p>
                 </div>
               </div>

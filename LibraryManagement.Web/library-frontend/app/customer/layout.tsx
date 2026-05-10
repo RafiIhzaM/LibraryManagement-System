@@ -78,7 +78,7 @@ export default function CustomerLayout({ children }: { children: React.ReactNode
               <div className="flex items-center gap-3 truncate">
                 <Image src="/images/logo.png" alt="Logo" width={32} height={32} className="object-contain shrink-0" />
                 <h1 className="font-semibold text-zinc-300 hidden sm:block tracking-wide truncate">
-                  Griya Literasi
+                  Titik Pandang
                 </h1>
               </div>
             </div>

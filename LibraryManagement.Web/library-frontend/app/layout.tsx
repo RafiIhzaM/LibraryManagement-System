@@ -7,7 +7,7 @@ import { Toaster } from "react-hot-toast";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Griya Literasi Kemirahan",  
+  title: "Titik Pandang",  
   description: "Aplikasi Perpustakaan Modern",
 };
 

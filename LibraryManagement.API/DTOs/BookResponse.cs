@@ -62,6 +62,16 @@
         public bool IsPrimary { get; set; }
     }
 
+    public class BookRecommendationResponse
+    {
+        public int Id { get; set; }
+        public string? Title { get; set; }
+        public string? AuthorName { get; set; }
+        public decimal AverageRating { get; set; }
+        public int ReviewCount { get; set; }
+        public string? MainCoverUrl { get; set; }
+    }
+
     public class SimpleItem
     {
         public int Id { get; set; }

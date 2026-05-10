@@ -26,7 +26,7 @@ export default function LandingPage() {
         <div className="absolute inset-0 z-0">
           <Image
             src="/images/hero-bg.jpg"
-            alt="Perpustakaan Griya Literasi"
+            alt="Titik Pandang"
             fill
             priority
             className="object-cover"

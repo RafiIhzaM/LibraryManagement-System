@@ -278,12 +278,101 @@ namespace Library.Infrastructure.Repo
         public async Task<List<Book>> GetRandomBooksAsync(int count)
         {
             return await _context.Books
-                .Include(b => b.Authors) // Tarik data author agar tahu siapa penulisnya
-                .Include(b => b.BookImages) // Jika ada gambar cover
-                .OrderBy(r => Guid.NewGuid()) // Trik Entity Framework untuk Random Order
+                .Include(b => b.Authors)
+                .Include(b => b.BookImages)
+                .OrderBy(r => Guid.NewGuid())
                 .Take(count)
                 .AsNoTracking()
                 .ToListAsync();
+        }
+
+        public async Task<List<Book>> GetSimilarBooksAsync(int bookId)
+        {
+            var target = await _context.Books
+                .Include(b => b.Authors)
+                .Include(b => b.Genres)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(b => b.Id == bookId);
+
+            if (target == null) return new List<Book>();
+
+            var authorIds = target.Authors.Select(a => a.Id).ToList();
+            var genreIds = target.Genres.Select(g => g.Id).ToList();
+
+            return await _context.Books
+                .Include(b => b.Authors)
+                .Include(b => b.BookImages)
+                .Where(b => b.Id != bookId &&
+                       (b.Authors.Any(a => authorIds.Contains(a.Id)) ||
+                        b.Genres.Any(g => genreIds.Contains(g.Id))))
+                .OrderByDescending(b => b.AverageRating)
+                .ThenByDescending(b => b.ReviewCount)
+                .Take(8)
+                .AsNoTracking()
+                .ToListAsync();
+        }
+
+        public async Task<List<Book>> GetPersonalRecommendationsAsync(int userId)
+        {
+            var favBookIds = await _context.Favorites
+                .Where(f => f.UserId == userId)
+                .Select(f => f.BookId)
+                .ToListAsync();
+
+            var loanBookIds = await _context.Loans
+                .Where(l => l.UserId == userId)
+                .Select(l => l.BookId)
+                .ToListAsync();
+
+            var excludedIds = favBookIds.Union(loanBookIds).ToHashSet();
+
+            // Cold start: belum ada riwayat sama sekali
+            if (!excludedIds.Any())
+            {
+                return await _context.Books
+                    .Include(b => b.Authors)
+                    .Include(b => b.BookImages)
+                    .OrderByDescending(b => b.ReviewCount)
+                    .ThenByDescending(b => b.AverageRating)
+                    .Take(8)
+                    .AsNoTracking()
+                    .ToListAsync();
+            }
+
+            // Kumpulkan genre ID dari buku yang pernah diinteraksi
+            var preferredGenreIds = await _context.Books
+                .Include(b => b.Genres)
+                .Where(b => excludedIds.Contains(b.Id))
+                .SelectMany(b => b.Genres.Select(g => g.Id))
+                .Distinct()
+                .ToListAsync();
+
+            var recommendations = await _context.Books
+                .Include(b => b.Authors)
+                .Include(b => b.BookImages)
+                .Where(b => !excludedIds.Contains(b.Id) &&
+                       b.Genres.Any(g => preferredGenreIds.Contains(g.Id)))
+                .OrderByDescending(b => b.AverageRating)
+                .ThenByDescending(b => b.ReviewCount)
+                .Take(8)
+                .AsNoTracking()
+                .ToListAsync();
+
+            // Fallback ke trending jika hasil terlalu sedikit
+            if (recommendations.Count < 4)
+            {
+                return await _context.Books
+                    .Include(b => b.Authors)
+                    .Include(b => b.BookImages)
+                    .Where(b => !excludedIds.Contains(b.Id))
+                    .OrderByDescending(b => b.ReviewCount)
+                    .ThenByDescending(b => b.AverageRating)
+                    .Take(8)
+                    .AsNoTracking()
+                    .ToListAsync();
+            }
+
+            return recommendations;
         }
     }
 }

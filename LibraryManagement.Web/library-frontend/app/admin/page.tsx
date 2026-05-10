@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { BookOpen, Users, Building2, Tags } from "lucide-react";
 import { getDashboardStats, DashboardStats } from "@/services/dashboard";
+import TopBooksWidget from "@/components/admin/TopBooksWidget";
 
 export default function DashboardPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -11,13 +12,9 @@ export default function DashboardPage() {
 
   useEffect(() => {
     getDashboardStats()
-      .then((data) => {
-        setStats(data);
-        setLoading(false);
-      })
-      .catch(() => {
-        setLoading(false);
-      });
+      .then(setStats)
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
   const CountDisplay = ({ value }: { value?: number }) => {
@@ -72,12 +69,7 @@ export default function DashboardPage() {
         </Link>
       </div>
 
-      <div className="bg-[#111111] border border-zinc-800 rounded-2xl p-6">
-        <h2 className="text-xl font-bold mb-4 text-white">Selamat Datang!</h2>
-        <p className="text-zinc-400">
-          Silakan pilih menu di sebelah kiri untuk mulai mengelola data perpustakaan Anda.
-        </p>
-      </div>
+      <TopBooksWidget />
     </div>
   );
 }

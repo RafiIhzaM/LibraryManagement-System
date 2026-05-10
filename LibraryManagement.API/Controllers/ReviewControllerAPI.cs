@@ -105,7 +105,7 @@ namespace LibraryManagement.API.Controllers
                 return Unauthorized();
 
             var review = await _reviewRepo.GetUserReviewAsync(userId, bookId);
-            if (review == null) return NotFound();
+            if (review == null) return Ok(null);
 
             return Ok(new ReviewResponse
             {

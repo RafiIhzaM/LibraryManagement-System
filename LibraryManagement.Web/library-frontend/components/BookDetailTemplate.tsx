@@ -30,8 +30,11 @@
     import { borrowBook } from "@/services/loan";
     import { toggleFavorite, checkIsFavorite } from "@/services/favorite";
     import { getBookReviews, ReviewResponse, ReviewPagedResponse } from "@/services/review";
+    import { getSimilarBooks, BookRecommendation } from "@/services/recommendation";
     import { BookImage } from "@/types";
     import ReviewModal from "@/components/ReviewModal";
+    import BookCarousel from "@/components/BookCarousel";
+    import { Users } from "lucide-react";
 
     interface BookDetailTemplateProps {
     bookId: string;
@@ -56,6 +59,8 @@
     const [reviewsTotalCount, setReviewsTotalCount] = useState(0);
     const [isLoadingReviews, setIsLoadingReviews] = useState(false);
     const [showReviewModal, setShowReviewModal] = useState(false);
+    const [similarBooks, setSimilarBooks] = useState<BookRecommendation[]>([]);
+    const [isSimilarLoading, setIsSimilarLoading] = useState(true);
 
     const carouselRef = useRef<HTMLDivElement>(null);
 
@@ -91,6 +96,14 @@
         fetchBookDetail();
         }
     }, [bookId, router, isCustomer]);
+
+    useEffect(() => {
+        if (!bookId) return;
+        setIsSimilarLoading(true);
+        getSimilarBooks(Number(bookId))
+            .then(setSimilarBooks)
+            .finally(() => setIsSimilarLoading(false));
+    }, [bookId]);
 
     const fetchReviews = async (page: number) => {
         setIsLoadingReviews(true);
@@ -595,6 +608,20 @@
             </div>
             </div>
         </div>
+
+        {/* ── Similar Books Carousel ── */}
+        {(isSimilarLoading || similarBooks.length > 0) && (
+            <div className="w-full max-w-6xl mx-auto px-4 md:px-8 pb-12">
+                <div className="h-px bg-zinc-800/60 mb-8" />
+                <BookCarousel
+                    title="Pembaca Lain Juga Menyukai"
+                    icon={<Users size={15} />}
+                    books={similarBooks}
+                    isLoading={isSimilarLoading}
+                    isCustomer={isCustomer}
+                />
+            </div>
+        )}
 
         {/* Review Modal */}
         {showReviewModal && book && (

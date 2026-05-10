@@ -22,7 +22,9 @@
       "Bash(curl -s \"http://localhost:3000/_next/static/chunks/%5Broot-of-the-server%5D__36b083e1._.css\" -o /tmp/served2.css)",
       "Bash(xargs grep *)",
       "Bash(findstr /C:\"http://\" /C:\"fileUrl\" /C:\"+++\")",
-      "Bash(findstr /N \"fileUrl\")"
+      "Bash(findstr /N \"fileUrl\")",
+      "PowerShell(public *)",
+      "PowerShell(dotnet build *)"
     ]
   }
 }
