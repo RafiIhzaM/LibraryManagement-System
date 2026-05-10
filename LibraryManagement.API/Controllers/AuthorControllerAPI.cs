@@ -185,12 +185,12 @@ namespace LibraryManagement.API.Controllers
                 author.Nationality = request.nationality ?? author.Nationality;
                 author.Profile = request.Profile ?? author.Profile;
 
-                // FIX LOGIKA HAPUS GAMBAR ('X' Button)
                 // Jika request.CoverImageUrl dikirim kosong string ("") dari Frontend, berarti user menghapus foto.
                 // Jika null, berarti user tidak mengubah apa-apa (pertahankan foto lama).
-                if (request.CoverImageUrl != null)
+                if (request.CoverImageUrl != null && request.CoverImageUrl == "")
                 {
-                    author.CoverImageUrl = request.CoverImageUrl == "" ? null : request.CoverImageUrl;
+                    DeletePhysicalFile(author.CoverImageUrl);
+                    author.CoverImageUrl = null;
                 }
 
                 // Jika User mengunggah file gambar baru
@@ -207,7 +207,7 @@ namespace LibraryManagement.API.Controllers
                         await request.ImageFile.CopyToAsync(stream);
                     }
 
-                    // FIX: Gunakan Relative URL
+                    DeletePhysicalFile(author.CoverImageUrl);
                     author.CoverImageUrl = $"/uploads/{fileName}";
                 }
 
@@ -245,6 +245,14 @@ namespace LibraryManagement.API.Controllers
                 _logger.LogError(ex, "An error occurred while logging information.");
                 return StatusCode(500, "Internal server error");
             }
+        }
+
+        private void DeletePhysicalFile(string? imageUrl)
+        {
+            if (string.IsNullOrEmpty(imageUrl)) return;
+            var path = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", Path.GetFileName(imageUrl));
+            try { if (System.IO.File.Exists(path)) System.IO.File.Delete(path); }
+            catch (Exception ex) { Console.WriteLine($"Warning: Failed to delete file {path}: {ex.Message}"); }
         }
 
         private IActionResult? ValidateImageFiles(IFormFile? files)

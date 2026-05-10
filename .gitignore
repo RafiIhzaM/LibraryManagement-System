@@ -1,8 +1,8 @@
-# --- Build Results (Wajib) ---
+# --- Build Results ---
 bin/
 obj/
 
-# --- User Specific Files (Wajib) ---
+# --- User Specific Files ---
 *.user
 *.suo
 *.userosscache
@@ -12,12 +12,9 @@ obj/
 .vs/
 .vscode/
 
-# --- Secrets & Environment (PENTING) ---
-# These files contain real credentials — never commit them
+# --- Secrets & Environment ---
 appsettings.Development.json
 appsettings.Production.json
-
-# .env files
 .env
 .env.local
 .env.production
@@ -26,8 +23,9 @@ appsettings.Production.json
 # --- OS Generated Files ---
 .DS_Store
 Thumbs.db
-/LibraryManagement.API/wwwroot/uploads/4358343a-2eeb-440c-b7a2-265c5a5e7487.jpg
-/LibraryManagement.API/wwwroot/uploads/53bff6e4-cf6f-4a6d-9cae-137d904bb041.png
-/LibraryManagement.API/wwwroot/uploads/b66b7330-cc62-4ecf-a315-bdd6f5f2c95a.png
-/LibraryManagement.API/wwwroot/authors/edf3c92c-b1d5-48ac-9210-934d5693b727.jpg
-/LibraryManagement.API/wwwroot/uploads/5f8f0a6c-3eb6-4cd1-9c06-00d40a4a069d.jpg
+
+# --- Runtime Uploads (managed via Docker volume in production) ---
+/LibraryManagement.API/wwwroot/uploads/*
+!/LibraryManagement.API/wwwroot/uploads/.gitkeep
+/LibraryManagement.API/wwwroot/authors/*
+!/LibraryManagement.API/wwwroot/authors/.gitkeep
