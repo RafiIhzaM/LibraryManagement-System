@@ -35,6 +35,19 @@ export default function Navbar() {
     return () => document.removeEventListener("mousedown", handler);
   }, [isDropdownOpen]);
 
+  const scrollToSection = (sectionId: string) => {
+    if (pathname === "/") {
+      if (sectionId === "home") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth" });
+      }
+    } else {
+      // Cross-page: navigate to home with hash; ScrollOnMount handles the smooth scroll
+      router.push(`/#${sectionId}`);
+    }
+  };
+
   const handleLogout = () => {
     clearAuth(); setUserData(null); setIsDropdownOpen(false);
     toast.success("Berhasil logout dari akun.");
@@ -60,19 +73,19 @@ export default function Navbar() {
           </Link>
           
           <div className="hidden md:flex space-x-8 text-sm uppercase tracking-widest font-medium items-center">
-            <Link href="/" className="hover:text-[#C89B7B] transition">Home</Link>
-            <Link href="/#tentang" className="hover:text-[#C89B7B] transition">Tentang</Link>
+            <button onClick={() => scrollToSection("home")} className="hover:text-[#C89B7B] transition">Home</button>
+            <button onClick={() => scrollToSection("tentang")} className="hover:text-[#C89B7B] transition">Tentang</button>
             <div className="relative group">
-              <Link href="/#koleksi" className="flex items-center gap-1 hover:text-[#C89B7B] transition py-2">
+              <button onClick={() => scrollToSection("koleksi")} className="flex items-center gap-1 hover:text-[#C89B7B] transition py-2">
                 Koleksi <ChevronDown size={14} className="transition duration-300 group-hover:rotate-180" />
-              </Link>
+              </button>
               <div className="absolute left-0 top-full pt-2 w-48 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-50">
                 <div className="bg-[#161616] border border-zinc-800 rounded-xl shadow-2xl py-2 flex flex-col capitalize tracking-normal">
                   <Link href="/koleksi" className="px-4 py-2.5 text-sm text-zinc-300 hover:text-white hover:bg-zinc-800 hover:pl-6 transition-all duration-300 flex items-center gap-2">Semua Koleksi</Link>
                 </div>
               </div>
             </div>
-            <Link href="/#kontak" className="hover:text-[#C89B7B] transition">Kontak</Link>
+            <button onClick={() => scrollToSection("kontak")} className="hover:text-[#C89B7B] transition">Kontak</button>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">

@@ -75,12 +75,12 @@ export default function CustomerLayout({ children }: { children: React.ReactNode
               >
                 <Menu size={22} />
               </button>
-              <div className="flex items-center gap-3 truncate">
+              <Link href="/" className="flex items-center gap-3 truncate hover:opacity-80 transition">
                 <Image src="/images/logo.png" alt="Logo" width={32} height={32} className="object-contain shrink-0" />
                 <h1 className="font-semibold text-zinc-300 hidden sm:block tracking-wide truncate">
                   Titik Pandang
                 </h1>
-              </div>
+              </Link>
             </div>
 
             <div className="relative shrink-0" ref={dropdownRef}>

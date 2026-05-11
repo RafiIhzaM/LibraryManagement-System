@@ -89,40 +89,43 @@ export default function AuthorPage() {
         <p className="text-center py-10 text-zinc-500">Memuat data...</p>
       ) : (
         <div className="bg-[#111111] border border-zinc-800 rounded-2xl overflow-hidden">
-          <table className="w-full text-left">
-            <thead className="bg-zinc-900 border-b border-zinc-800">
-              <tr>
-                <th className="p-4 text-zinc-400 font-semibold">Nama</th>
-                <th className="p-4 text-zinc-400 font-semibold">Negara</th>
-                <th className="p-4 text-zinc-400 font-semibold">Foto</th>
-                <th className="p-4 text-zinc-400 font-semibold text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {authors.map((author) => (
-                <tr key={author.id} className="border-b border-zinc-800 hover:bg-zinc-900/50 transition">
-                  <td className="p-4 font-medium text-white">{author.name}</td>
-                  <td className="p-4 text-zinc-400">{author.nationality || "-"}</td>
-                  <td className="p-4">
-                    {author.CoverImageUrl ? (
-                      <img src={getFullImageUrl(author.CoverImageUrl)} alt={author.name} className="w-10 h-10 rounded-full object-cover" />
-                    ) : (
-                      <div className="w-10 h-10 rounded-full bg-zinc-700 flex items-center justify-center text-zinc-400 text-xs">N/A</div>
-                    )}
-                  </td>
-                  <td className="p-4 text-right">
-                    <div className="flex justify-end gap-2">
-                      <Link href={`/admin/author/edit/${author.id}`} className="p-2 text-yellow-400 bg-yellow-500/10 rounded-lg hover:bg-yellow-500/20 transition"><Pencil size={18}/></Link>
-                      <button onClick={() => handleDelete(author.id)} className="p-2 text-red-400 bg-red-500/10 rounded-lg hover:bg-red-500/20 transition"><Trash2 size={18}/></button>
-                    </div>
-                  </td>
+          {/* overflow-x-auto hanya untuk tabel, bukan pagination */}
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[480px] text-left">
+              <thead className="bg-zinc-900 border-b border-zinc-800">
+                <tr>
+                  <th className="p-4 text-zinc-400 font-semibold whitespace-nowrap">Nama</th>
+                  <th className="p-4 text-zinc-400 font-semibold whitespace-nowrap">Negara</th>
+                  <th className="p-4 text-zinc-400 font-semibold whitespace-nowrap">Foto</th>
+                  <th className="p-4 text-zinc-400 font-semibold text-right whitespace-nowrap">Aksi</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {authors.map((author) => (
+                  <tr key={author.id} className="border-b border-zinc-800 hover:bg-zinc-900/50 transition">
+                    <td className="p-4 font-medium text-white">{author.name}</td>
+                    <td className="p-4 text-zinc-400 whitespace-nowrap">{author.nationality || "-"}</td>
+                    <td className="p-4">
+                      {author.CoverImageUrl ? (
+                        <img src={getFullImageUrl(author.CoverImageUrl)} alt={author.name} className="w-10 h-10 rounded-full object-cover" />
+                      ) : (
+                        <div className="w-10 h-10 rounded-full bg-zinc-700 flex items-center justify-center text-zinc-400 text-xs">N/A</div>
+                      )}
+                    </td>
+                    <td className="p-4 text-right">
+                      <div className="flex justify-end gap-2">
+                        <Link href={`/admin/author/edit/${author.id}`} className="p-2 text-yellow-400 bg-yellow-500/10 rounded-lg hover:bg-yellow-500/20 transition"><Pencil size={18}/></Link>
+                        <button onClick={() => handleDelete(author.id)} className="p-2 text-red-400 bg-red-500/10 rounded-lg hover:bg-red-500/20 transition"><Trash2 size={18}/></button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
           {/* Pagination */}
-          <div className="p-4 border-t border-zinc-800 flex justify-between items-center">
+          <div className="p-4 border-t border-zinc-800 flex justify-between items-center flex-wrap gap-2">
             <span className="text-sm text-zinc-400">Halaman {page} dari {totalPages} ({totalCount} Penulis)</span>
             <div className="flex gap-2">
               <button disabled={page === 1} onClick={() => setPage(p => p - 1)} className="px-3 py-1 border border-zinc-700 rounded-lg hover:bg-zinc-800 text-zinc-300 disabled:opacity-50"><ChevronLeft size={16}/></button>

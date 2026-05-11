@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Phone, Mail, Instagram, MessageCircle } from "lucide-react";
 import FeaturedBooks from "@/components/FeaturedBooks";
+import ScrollOnMount from "@/components/ScrollOnMount";
 
 export default function LandingPage() {
   const accentColor = "text-[#C89B7B]";
@@ -20,6 +21,7 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-[#0a0a0a] text-gray-200 font-sans">
+      <ScrollOnMount />
 
       {/* --- HERO SECTION --- */}
       <section id="home" className="relative h-screen flex items-center justify-start overflow-hidden">
@@ -53,7 +55,7 @@ export default function LandingPage() {
       </section>
 
       {/* --- ABOUT US SECTION --- */}
-      <section id="tentang" className="py-24 container mx-auto px-6 md:px-12">
+      <section id="tentang" className="scroll-mt-20 py-24 container mx-auto px-6 md:px-12">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
           <div className="rounded-2xl overflow-hidden shadow-2xl relative h-[400px] border border-zinc-800">
             <Image
@@ -77,7 +79,7 @@ export default function LandingPage() {
       </section>
 
       {/* --- COLLECTIONS SECTION --- */}
-      <section id="koleksi" className="py-20 bg-[#111111] border-y border-zinc-900">
+      <section id="koleksi" className="scroll-mt-20 py-20 bg-[#111111] border-y border-zinc-900">
         <div className="container mx-auto px-6 md:px-12">
           <div className="text-center mb-16">
             <h2 className={`text-3xl font-serif font-bold ${accentColor} mb-2`}>Koleksi Kami</h2>
@@ -110,7 +112,7 @@ export default function LandingPage() {
       </section>
 
       {/* --- FEATURED BOOKS SECTION --- */}
-      <section id="buku" className="py-24 container mx-auto px-6 md:px-12">
+      <section id="buku" className="scroll-mt-20 py-24 container mx-auto px-6 md:px-12">
         <div className="text-center mb-16">
           <h2 className={`text-3xl font-serif font-bold ${accentColor} mb-2`}>Buku Pilihan Hari Ini</h2>
           <p className="text-gray-500">Koleksi terpopuler yang kami acak khusus untuk Anda hari ini</p>
@@ -120,7 +122,7 @@ export default function LandingPage() {
       </section>
 
       {/* --- CONTACT SECTION --- */}
-      <section id="kontak" className="py-20 bg-[#111111]">
+      <section id="kontak" className="scroll-mt-20 py-20 bg-[#111111]">
         <div className="container mx-auto px-6 md:px-12">
           <div className="text-center mb-16">
             <h2 className={`text-3xl font-serif font-bold ${accentColor} mb-2`}>Kontak Kami</h2>
