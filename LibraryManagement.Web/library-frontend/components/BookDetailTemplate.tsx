@@ -452,7 +452,7 @@
                 <span className="text-zinc-500 text-xs">
                     ({book.reviewCount ?? 0} ulasan)
                 </span>
-                {isCustomer && (
+                {isCustomer && book.canReview && (
                     <button
                     onClick={() => setShowReviewModal(true)}
                     className="ml-auto flex items-center gap-1.5 text-xs text-[#C89B7B] font-semibold border border-[#C89B7B]/40 px-3 py-1.5 rounded-full hover:bg-[#C89B7B]/10 transition-colors"

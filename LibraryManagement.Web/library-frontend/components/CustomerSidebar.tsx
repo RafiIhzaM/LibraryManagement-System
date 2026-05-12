@@ -1,14 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   LogOut, LayoutDashboard, Heart, BookMarked, User,
-  ChevronLeft, ChevronRight, Library, X
+  ChevronLeft, ChevronRight, Library, X, MessageSquare
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { clearAuth } from "@/lib/auth";
+import { getCustomerUnreadCount } from "@/services/helpticket";
 
 interface CustomerSidebarProps {
   isMobileOpen?: boolean;
@@ -21,6 +22,21 @@ export default function CustomerSidebar({ isMobileOpen = false, onMobileClose }:
   const accentColor = "text-[#C89B7B]";
 
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    const fetchUnread = async () => {
+      const count = await getCustomerUnreadCount();
+      setUnreadCount(count);
+    };
+    fetchUnread();
+    const interval = setInterval(fetchUnread, 30000);
+    window.addEventListener("helpticket-sent", fetchUnread);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("helpticket-sent", fetchUnread);
+    };
+  }, []);
 
   const handleLogout = () => {
     clearAuth();
@@ -81,6 +97,15 @@ export default function CustomerSidebar({ isMobileOpen = false, onMobileClose }:
           <Link href="/customer/favorite" className={linkClass(pathname === "/customer/favorite")}><Heart size={20} className="shrink-0" /><span className={`whitespace-nowrap ${labelClass}`}>Buku Favorit</span></Link>
           <Link href="/customer/buku-saya" className={linkClass(pathname === "/customer/buku-saya")}><BookMarked size={20} className="shrink-0" /><span className={`whitespace-nowrap ${labelClass}`}>Riwayat Pinjam</span></Link>
           <Link href="/customer/profile" className={linkClass(pathname === "/customer/profile")}><User size={20} className="shrink-0" /><span className={`whitespace-nowrap ${labelClass}`}>Profil Saya</span></Link>
+          <Link href="/customer/bantuan" className={`${linkClass(pathname === "/customer/bantuan")} relative`}>
+            <MessageSquare size={20} className="shrink-0" />
+            <span className={`whitespace-nowrap ${labelClass}`}>Tanya Admin</span>
+            {unreadCount > 0 && (
+              <span className="absolute top-1.5 right-2 min-w-[18px] h-[18px] bg-red-500 text-white rounded-full text-[10px] font-bold flex items-center justify-center px-1 leading-none">
+                {unreadCount > 9 ? "9+" : unreadCount}
+              </span>
+            )}
+          </Link>
         </nav>
 
         {/* Footer */}

@@ -18,6 +18,7 @@ namespace LibraryManagement.API.Controllers
     public class BooksControllerAPI : ControllerBase
     {
         private readonly IBookRepo _repo;
+        private readonly IReviewRepo _reviewRepo;
         private readonly ILogger<BooksControllerAPI> _logger;
         private readonly IMemoryCache _cache;
 
@@ -27,9 +28,10 @@ namespace LibraryManagement.API.Controllers
         private static readonly string[] AllowedExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
         private static readonly string[] AllowedMimeTypes = { "image/jpeg", "image/png", "image/webp" };
 
-        public BooksControllerAPI(IBookRepo repo, ILogger<BooksControllerAPI> logger, IMemoryCache cache)
+        public BooksControllerAPI(IBookRepo repo, IReviewRepo reviewRepo, ILogger<BooksControllerAPI> logger, IMemoryCache cache)
         {
             _repo = repo;
+            _reviewRepo = reviewRepo;
             _logger = logger;
             _cache = cache;
         }
@@ -106,6 +108,17 @@ namespace LibraryManagement.API.Controllers
                     return NotFound($"Book with ID {id} not found");
                 }
 
+                // 2b. Cek eligibility review (hanya untuk user yang login sebagai Customer)
+                bool canReview = false;
+                if (User.Identity?.IsAuthenticated == true)
+                {
+                    var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                    if (int.TryParse(userIdStr, out int userId))
+                    {
+                        canReview = await _reviewRepo.HasReturnedBookAsync(userId, id);
+                    }
+                }
+
                 // 3. Mapping Entity -> DTO (BookResponse)
                 // PENTING: Struktur ini harus sama persis dengan 'interface Book' di Frontend
                 var response = new BookResponse
@@ -144,6 +157,7 @@ namespace LibraryManagement.API.Controllers
 
                     AverageRating = book.AverageRating,
                     ReviewCount = book.ReviewCount,
+                    CanReview = canReview,
                 };
 
                 return Ok(response);
@@ -174,15 +188,12 @@ namespace LibraryManagement.API.Controllers
                     return BadRequest("CategoryId is required.");
                 }
 
-                string isbnToCheck = request.Isbn ?? "";
-                string titleToCheck = request.Title ?? "";
+                if (await _repo.IsIsbnExistsAsync(request.Isbn ?? ""))
+                    return Conflict(new { message = $"Buku dengan ISBN '{request.Isbn}' sudah terdaftar." });
 
-                bool isDuplicate = await _repo.IsBookExistsAsync(isbnToCheck, titleToCheck);
-                if (isDuplicate)
-                {
-                    // Pesan error diperjelas
-                    return Conflict(new { message = $"Gagal menyimpan. Buku dengan Judul '{request.Title}' atau ISBN '{request.Isbn}' sudah terdaftar." });
-                }
+                var authorIds = request.AuthorIds ?? new List<int>();
+                if (await _repo.IsTitleAuthorDuplicateAsync(request.Title ?? "", authorIds))
+                    return Conflict(new { message = $"Buku '{request.Title}' dengan penulis yang sama sudah terdaftar." });
 
                 // 2. PROSES UPLOAD FILE (File -> String URL)
                 var processedImageUrls = new List<string>(); // List string untuk dikirim ke Repo
@@ -302,21 +313,18 @@ namespace LibraryManagement.API.Controllers
                 var book = await _repo.GetBookByIdAsync(id);
                 if (book == null) return NotFound($"Book {id} not found");
 
-                // duplicate check
-                bool isTitleChanged = request.Title != null && request.Title != book.Title;
-                bool isIsbnChanged = request.Isbn != null && request.Isbn != book.Isbn;
-
-                if (isTitleChanged || isIsbnChanged)
+                // ISBN duplicate check (only if ISBN changed)
+                if (request.Isbn != null && request.Isbn != book.Isbn)
                 {
-                    string titleToCheck = request.Title ?? book.Title;
-                    string isbnToCheck = request.Isbn ?? book.Isbn ?? "";
-
-                    bool isDuplicate = await _repo.IsBookExistsAsync(isbnToCheck, titleToCheck, id);
-                    if (isDuplicate)
-                    {
-                        return Conflict(new { message = $"Gagal update. Judul '{titleToCheck}' atau ISBN '{isbnToCheck}' sudah digunakan buku lain." });
-                    }
+                    if (await _repo.IsIsbnExistsAsync(request.Isbn, id))
+                        return Conflict(new { message = $"Buku dengan ISBN '{request.Isbn}' sudah digunakan buku lain." });
                 }
+
+                // Title + author duplicate check — evaluate against final state after update
+                var finalTitle = request.Title ?? book.Title;
+                var finalAuthorIds = request.AuthorIds ?? book.Authors.Select(a => a.Id).ToList();
+                if (await _repo.IsTitleAuthorDuplicateAsync(finalTitle, finalAuthorIds, id))
+                    return Conflict(new { message = $"Buku '{finalTitle}' dengan penulis yang sama sudah terdaftar pada buku lain." });
 
                 // 1. Update Data Text (Sama seperti sebelumnya)
                 book.Title = request.Title ?? book.Title;
@@ -463,21 +471,16 @@ namespace LibraryManagement.API.Controllers
                 if (request.PublisherId != null)
                     book.PublisherId = request.PublisherId;
 
-                // duplicate check
-                bool isTitleChanged = request.Title != null && request.Title != book.Title;
-                bool isIsbnChanged = request.Isbn != null && request.Isbn != book.Isbn;
-
-                if (isTitleChanged || isIsbnChanged)
+                if (request.Isbn != null && request.Isbn != book.Isbn)
                 {
-                    string titleToCheck = request.Title ?? book.Title;
-                    string isbnToCheck = request.Isbn ?? book.Isbn ?? "";
-
-                    bool isDuplicate = await _repo.IsBookExistsAsync(isbnToCheck, titleToCheck, id);
-                    if (isDuplicate)
-                    {
-                        return Conflict(new { message = $"Gagal update. Judul '{titleToCheck}' atau ISBN '{isbnToCheck}' sudah digunakan buku lain." });
-                    }
+                    if (await _repo.IsIsbnExistsAsync(request.Isbn, id))
+                        return Conflict(new { message = $"Buku dengan ISBN '{request.Isbn}' sudah digunakan buku lain." });
                 }
+
+                var finalTitle = request.Title ?? book.Title;
+                var finalAuthorIds = request.AuthorIds ?? book.Authors.Select(a => a.Id).ToList();
+                if (await _repo.IsTitleAuthorDuplicateAsync(finalTitle, finalAuthorIds, id))
+                    return Conflict(new { message = $"Buku '{finalTitle}' dengan penulis yang sama sudah terdaftar pada buku lain." });
 
                 await _repo.UpdateBookAsync(book, request.AuthorIds, request.GenreIds);
 

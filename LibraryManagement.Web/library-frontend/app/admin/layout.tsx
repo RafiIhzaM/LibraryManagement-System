@@ -6,8 +6,9 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   LogOut, Book, Users, LayoutDashboard, Tags, Building2,
   Upload, BookMarked, Home, ChevronDown, Settings, User, Menu, X,
-  ChevronLeft, ChevronRight
+  ChevronLeft, ChevronRight, MessageSquare
 } from "lucide-react";
+import { getUnreadCount } from "@/services/helpticket";
 import toast from "react-hot-toast";
 import { getUserFromToken, clearAuth } from "@/lib/auth";
 
@@ -20,11 +21,25 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [userData, setUserData] = useState<{ name: string; email: string } | null>(null);
+  const [unreadCount, setUnreadCount] = useState(0);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const user = getUserFromToken();
     if (user) setUserData({ name: user.name, email: user.email });
+  }, []);
+
+  useEffect(() => {
+    const fetchUnread = async () => {
+      try { setUnreadCount(await getUnreadCount()); } catch { /* silent */ }
+    };
+    fetchUnread();
+    const interval = setInterval(fetchUnread, 30000);
+    window.addEventListener("helpticket-sent", fetchUnread);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("helpticket-sent", fetchUnread);
+    };
   }, []);
 
   useEffect(() => { setIsDropdownOpen(false); setIsMobileNavOpen(false); }, [pathname]);
@@ -90,6 +105,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <Link href="/admin/author" className={linkClass("/admin/author")}><Users size={20} className="shrink-0" /><span className={`whitespace-nowrap ${labelClass}`}>Penulis</span></Link>
           <Link href="/admin/genre" className={linkClass("/admin/genre")}><Tags size={20} className="shrink-0" /><span className={`whitespace-nowrap ${labelClass}`}>Genre</span></Link>
           <Link href="/admin/publisher" className={linkClass("/admin/publisher")}><Building2 size={20} className="shrink-0" /><span className={`whitespace-nowrap ${labelClass}`}>Penerbit</span></Link>
+
+          {renderSectionHeader("Komunikasi")}
+          <Link href="/admin/inbox" className={linkClass("/admin/inbox")}>
+            <div className="relative shrink-0">
+              <MessageSquare size={20} />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-red-500 text-white rounded-full text-[9px] flex items-center justify-center font-bold leading-none">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
+            </div>
+            <span className={`whitespace-nowrap ${labelClass}`}>Pesan Masuk</span>
+          </Link>
 
           {renderSectionHeader("Tools")}
           <Link href="/admin/importBook" className={linkClass("/admin/importBook")}><Upload size={20} className="shrink-0" /><span className={`whitespace-nowrap ${labelClass}`}>Import Buku</span></Link>

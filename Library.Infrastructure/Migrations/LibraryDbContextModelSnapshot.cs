@@ -358,6 +358,59 @@ namespace Library.Infrastructure.Migrations
                     b.ToTable("genres", (string)null);
                 });
 
+            modelBuilder.Entity("Library.Infrastructure.Models.HelpTicket", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AssignedAdminId")
+                        .HasColumnType("integer")
+                        .HasColumnName("assigned_admin_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Open")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("subject");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("help_tickets_pkey");
+
+                    b.HasIndex("AssignedAdminId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("help_tickets", (string)null);
+                });
+
             modelBuilder.Entity("Library.Infrastructure.Models.Loan", b =>
                 {
                     b.Property<int>("Id")
@@ -476,6 +529,50 @@ namespace Library.Infrastructure.Migrations
                         .HasDatabaseName("reviews_user_book_unique");
 
                     b.ToTable("reviews", (string)null);
+                });
+
+            modelBuilder.Entity("Library.Infrastructure.Models.TicketMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<int>("HelpTicketId")
+                        .HasColumnType("integer")
+                        .HasColumnName("help_ticket_id");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("message");
+
+                    b.Property<int>("SenderId")
+                        .HasColumnType("integer")
+                        .HasColumnName("sender_id");
+
+                    b.Property<string>("SenderRole")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("sender_role");
+
+                    b.HasKey("Id")
+                        .HasName("ticket_messages_pkey");
+
+                    b.HasIndex("HelpTicketId");
+
+                    b.HasIndex("SenderId");
+
+                    b.ToTable("ticket_messages", (string)null);
                 });
 
             modelBuilder.Entity("Library.Infrastructure.Models.User", b =>
@@ -647,6 +744,26 @@ namespace Library.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Library.Infrastructure.Models.HelpTicket", b =>
+                {
+                    b.HasOne("Library.Infrastructure.Models.User", "AssignedAdmin")
+                        .WithMany()
+                        .HasForeignKey("AssignedAdminId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_help_ticket_admin");
+
+                    b.HasOne("Library.Infrastructure.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_help_ticket_user");
+
+                    b.Navigation("AssignedAdmin");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Library.Infrastructure.Models.Loan", b =>
                 {
                     b.HasOne("Library.Infrastructure.Models.Book", "Book")
@@ -689,6 +806,27 @@ namespace Library.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Library.Infrastructure.Models.TicketMessage", b =>
+                {
+                    b.HasOne("Library.Infrastructure.Models.HelpTicket", "HelpTicket")
+                        .WithMany("Messages")
+                        .HasForeignKey("HelpTicketId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_ticket_message_ticket");
+
+                    b.HasOne("Library.Infrastructure.Models.User", "Sender")
+                        .WithMany()
+                        .HasForeignKey("SenderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_ticket_message_sender");
+
+                    b.Navigation("HelpTicket");
+
+                    b.Navigation("Sender");
+                });
+
             modelBuilder.Entity("Library.Infrastructure.Models.Book", b =>
                 {
                     b.Navigation("BookImages");
@@ -701,6 +839,11 @@ namespace Library.Infrastructure.Migrations
             modelBuilder.Entity("Library.Infrastructure.Models.Category", b =>
                 {
                     b.Navigation("Books");
+                });
+
+            modelBuilder.Entity("Library.Infrastructure.Models.HelpTicket", b =>
+                {
+                    b.Navigation("Messages");
                 });
 
             modelBuilder.Entity("Library.Infrastructure.Models.Loan", b =>

@@ -247,32 +247,28 @@ namespace Library.Infrastructure.Repo
             await _context.SaveChangesAsync();
         }
 
-        public async Task<bool> IsBookExistsAsync(string isbn, string title, int? excludeId = null)
+        public async Task<bool> IsIsbnExistsAsync(string isbn, int? excludeId = null)
         {
-            var query = _context.Books.AsNoTracking().AsQueryable();
-
-            if (excludeId.HasValue)
-            {
-                query = query.Where(b => b.Id != excludeId.Value);
-            }
-
             var cleanIsbn = isbn?.Trim();
-            bool isIsbnEmpty = string.IsNullOrWhiteSpace(cleanIsbn) || cleanIsbn == "-";
+            if (string.IsNullOrWhiteSpace(cleanIsbn) || cleanIsbn == "-") return false;
 
-            // --- PERBAIKAN LOGIKA DI SINI ---
+            return await _context.Books
+                .AsNoTracking()
+                .Where(b => !excludeId.HasValue || b.Id != excludeId.Value)
+                .AnyAsync(b => b.Isbn == cleanIsbn);
+        }
 
-            if (isIsbnEmpty)
-            {
-                // Jika ISBN kosong, jangan langsung return false. 
-                // Kita TETAP HARUS cek apakah JUDUL tersebut sudah ada di DB.
-                return await query.AnyAsync(b => b.Title.ToLower() == title.ToLower());
-            }
+        public async Task<bool> IsTitleAuthorDuplicateAsync(string title, List<int> authorIds, int? excludeId = null)
+        {
+            if (string.IsNullOrWhiteSpace(title) || authorIds == null || authorIds.Count == 0) return false;
 
-            // Jika ISBN terisi, cek apakah ISBN ATAU Judul sudah dipakai
-            return await query.AnyAsync(b =>
-                b.Isbn == cleanIsbn ||
-                b.Title.ToLower() == title.ToLower()
-            );
+            var lowerTitle = title.ToLower();
+            return await _context.Books
+                .AsNoTracking()
+                .Where(b => (!excludeId.HasValue || b.Id != excludeId.Value)
+                         && b.Title.ToLower() == lowerTitle
+                         && b.Authors.Any(a => authorIds.Contains(a.Id)))
+                .AnyAsync();
         }
 
         public async Task<List<Book>> GetRandomBooksAsync(int count)

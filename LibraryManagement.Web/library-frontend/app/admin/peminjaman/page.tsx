@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import {
   CheckCircle, XCircle, Clock, Loader2, BookOpen,
   ArrowDownToLine, AlertCircle, Mail, Phone, Receipt, AlertTriangle,
+  Search, ChevronLeft, ChevronRight,
 } from "lucide-react";
 import { getAllLoans, approveLoan, rejectLoan, markAsReturned } from "@/services/loan";
 import { getAllFines, markFineAsPaid, formatRupiah } from "@/services/fine";
@@ -16,6 +17,10 @@ export default function AdminPeminjamanPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"Pending" | "Active" | "Returned" | "Fines">("Pending");
   const [fineFilter, setFineFilter] = useState<"" | "Unpaid" | "Paid">("");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+
+  const PAGE_SIZE = 10;
 
   const fetchLoans = async () => {
     try {
@@ -101,6 +106,21 @@ export default function AdminPeminjamanPage() {
     return l.status === activeTab;
   });
 
+  const loanQuery = search.toLowerCase();
+  const searchedLoans = filteredLoans.filter((l) =>
+    l.userName?.toLowerCase().includes(loanQuery) ||
+    l.bookTitle?.toLowerCase().includes(loanQuery)
+  );
+  const loanTotalPages = Math.max(1, Math.ceil(searchedLoans.length / PAGE_SIZE));
+  const paginatedLoans = searchedLoans.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  const searchedFines = fines.filter((f) =>
+    f.userName?.toLowerCase().includes(loanQuery) ||
+    f.bookTitle?.toLowerCase().includes(loanQuery)
+  );
+  const fineTotalPages = Math.max(1, Math.ceil(searchedFines.length / PAGE_SIZE));
+  const paginatedFines = searchedFines.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
   const unpaidFineCount = fines.filter((f) => f.status === "Unpaid").length;
 
   if (isLoading) return (
@@ -119,7 +139,7 @@ export default function AdminPeminjamanPage() {
       {/* --- TABS --- */}
       <div className="flex gap-2 border-b border-zinc-800 mb-8 overflow-x-auto whitespace-nowrap pb-px">
         <button
-          onClick={() => setActiveTab("Pending")}
+          onClick={() => { setActiveTab("Pending"); setSearch(""); setPage(1); }}
           className={`flex items-center gap-2 px-6 py-4 text-sm font-semibold transition-all border-b-2 ${activeTab === "Pending" ? "border-yellow-500 text-yellow-500" : "border-transparent text-zinc-500 hover:text-zinc-300"}`}
         >
           <Clock size={16} /> Menunggu Persetujuan
@@ -130,19 +150,19 @@ export default function AdminPeminjamanPage() {
           )}
         </button>
         <button
-          onClick={() => setActiveTab("Active")}
+          onClick={() => { setActiveTab("Active"); setSearch(""); setPage(1); }}
           className={`flex items-center gap-2 px-6 py-4 text-sm font-semibold transition-all border-b-2 ${activeTab === "Active" ? "border-blue-500 text-blue-500" : "border-transparent text-zinc-500 hover:text-zinc-300"}`}
         >
           <BookOpen size={16} /> Sedang Dipinjam
         </button>
         <button
-          onClick={() => setActiveTab("Returned")}
+          onClick={() => { setActiveTab("Returned"); setSearch(""); setPage(1); }}
           className={`flex items-center gap-2 px-6 py-4 text-sm font-semibold transition-all border-b-2 ${activeTab === "Returned" ? "border-green-500 text-green-500" : "border-transparent text-zinc-500 hover:text-zinc-300"}`}
         >
           <CheckCircle size={16} /> Riwayat Selesai
         </button>
         <button
-          onClick={() => setActiveTab("Fines")}
+          onClick={() => { setActiveTab("Fines"); setSearch(""); setPage(1); }}
           className={`flex items-center gap-2 px-6 py-4 text-sm font-semibold transition-all border-b-2 ${activeTab === "Fines" ? "border-red-500 text-red-500" : "border-transparent text-zinc-500 hover:text-zinc-300"}`}
         >
           <Receipt size={16} /> Manajemen Denda
@@ -152,6 +172,18 @@ export default function AdminPeminjamanPage() {
             </span>
           )}
         </button>
+      </div>
+
+      {/* --- SEARCH BOX --- */}
+      <div className="relative mb-6 max-w-md">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={18} />
+        <input
+          type="text"
+          value={search}
+          onChange={e => { setSearch(e.target.value); setPage(1); }}
+          placeholder="Cari nama peminjam atau judul buku..."
+          className="w-full pl-10 pr-4 py-2.5 bg-[#111111] border border-zinc-700 rounded-xl text-white placeholder-zinc-500 focus:ring-2 focus:ring-[#C89B7B] outline-none text-sm"
+        />
       </div>
 
       {/* --- FINES TAB --- */}
@@ -178,14 +210,15 @@ export default function AdminPeminjamanPage() {
             ))}
           </div>
 
-          {fines.length === 0 ? (
+          {searchedFines.length === 0 ? (
             <div className="bg-[#111111] border border-zinc-800 p-16 rounded-2xl text-center flex flex-col items-center justify-center">
               <AlertCircle className="text-zinc-600 mb-4" size={48} />
               <p className="text-white font-bold text-lg mb-1">Tidak ada data denda</p>
-              <p className="text-zinc-500 text-sm">Belum ada denda dengan filter ini.</p>
+              <p className="text-zinc-500 text-sm">{search ? `Tidak ada hasil untuk "${search}".` : "Belum ada denda dengan filter ini."}</p>
             </div>
           ) : (
-            <div className="bg-[#111111] border border-zinc-800 rounded-2xl overflow-x-auto shadow-xl">
+            <div className="bg-[#111111] border border-zinc-800 rounded-2xl overflow-hidden shadow-xl">
+              <div className="overflow-x-auto">
               <table className="w-full text-left text-sm whitespace-nowrap">
                 <thead className="bg-zinc-900/80 text-zinc-400 border-b border-zinc-800">
                   <tr>
@@ -197,7 +230,7 @@ export default function AdminPeminjamanPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-800/50">
-                  {fines.map((fine) => (
+                  {paginatedFines.map((fine) => (
                     <tr key={fine.id} className="hover:bg-zinc-800/30 transition">
                       <td className="p-4">
                         <div className="font-semibold text-white">{fine.userName}</div>
@@ -254,19 +287,34 @@ export default function AdminPeminjamanPage() {
                   ))}
                 </tbody>
               </table>
+              </div>
+              <div className="p-4 border-t border-zinc-800 flex justify-between items-center flex-wrap gap-2">
+                <span className="text-sm text-zinc-400">Halaman {page} dari {fineTotalPages} ({searchedFines.length} data{search && ` ditemukan`})</span>
+                <div className="flex gap-2">
+                  <button disabled={page === 1} onClick={() => setPage(p => p - 1)} className="px-3 py-1 border border-zinc-700 rounded-lg hover:bg-zinc-800 text-zinc-300 disabled:opacity-50"><ChevronLeft size={16} /></button>
+                  {[...Array(fineTotalPages)].map((_, i) => {
+                    if (fineTotalPages > 5 && Math.abs(page - (i + 1)) > 2) return null;
+                    return (
+                      <button key={i} onClick={() => setPage(i + 1)} className={`w-8 h-8 rounded-lg border ${page === i + 1 ? "bg-[#C89B7B] text-black border-[#C89B7B] font-bold" : "border-zinc-700 hover:bg-zinc-800 text-zinc-300"}`}>{i + 1}</button>
+                    );
+                  })}
+                  <button disabled={page === fineTotalPages} onClick={() => setPage(p => p + 1)} className="px-3 py-1 border border-zinc-700 rounded-lg hover:bg-zinc-800 text-zinc-300 disabled:opacity-50"><ChevronRight size={16} /></button>
+                </div>
+              </div>
             </div>
           )}
         </div>
       ) : (
         /* --- LOAN TABS --- */
-        filteredLoans.length === 0 ? (
+        searchedLoans.length === 0 ? (
           <div className="bg-[#111111] border border-zinc-800 p-16 rounded-2xl text-center flex flex-col items-center justify-center">
             <AlertCircle className="text-zinc-600 mb-4" size={48} />
             <p className="text-white font-bold text-lg mb-1">Tidak ada data</p>
-            <p className="text-zinc-500 text-sm">Belum ada transaksi di kategori ini.</p>
+            <p className="text-zinc-500 text-sm">{search ? `Tidak ada hasil untuk "${search}".` : "Belum ada transaksi di kategori ini."}</p>
           </div>
         ) : (
-          <div className="bg-[#111111] border border-zinc-800 rounded-2xl overflow-x-auto shadow-xl">
+          <div className="bg-[#111111] border border-zinc-800 rounded-2xl overflow-hidden shadow-xl">
+            <div className="overflow-x-auto">
             <table className="w-full text-left text-sm whitespace-nowrap">
               <thead className="bg-zinc-900/80 text-zinc-400 border-b border-zinc-800">
                 <tr>
@@ -279,7 +327,7 @@ export default function AdminPeminjamanPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-800/50">
-                {filteredLoans.map((loan) => {
+                {paginatedLoans.map((loan) => {
                   const daysOverdue = activeTab === "Active" ? getDaysOverdue(loan.dueDate) : 0;
                   return (
                     <tr key={loan.loanId} className="hover:bg-zinc-800/30 transition">
@@ -361,6 +409,20 @@ export default function AdminPeminjamanPage() {
                 })}
               </tbody>
             </table>
+            </div>
+            <div className="p-4 border-t border-zinc-800 flex justify-between items-center flex-wrap gap-2">
+              <span className="text-sm text-zinc-400">Halaman {page} dari {loanTotalPages} ({searchedLoans.length} data{search && ` ditemukan`})</span>
+              <div className="flex gap-2">
+                <button disabled={page === 1} onClick={() => setPage(p => p - 1)} className="px-3 py-1 border border-zinc-700 rounded-lg hover:bg-zinc-800 text-zinc-300 disabled:opacity-50"><ChevronLeft size={16} /></button>
+                {[...Array(loanTotalPages)].map((_, i) => {
+                  if (loanTotalPages > 5 && Math.abs(page - (i + 1)) > 2) return null;
+                  return (
+                    <button key={i} onClick={() => setPage(i + 1)} className={`w-8 h-8 rounded-lg border ${page === i + 1 ? "bg-[#C89B7B] text-black border-[#C89B7B] font-bold" : "border-zinc-700 hover:bg-zinc-800 text-zinc-300"}`}>{i + 1}</button>
+                  );
+                })}
+                <button disabled={page === loanTotalPages} onClick={() => setPage(p => p + 1)} className="px-3 py-1 border border-zinc-700 rounded-lg hover:bg-zinc-800 text-zinc-300 disabled:opacity-50"><ChevronRight size={16} /></button>
+              </div>
+            </div>
           </div>
         )
       )}

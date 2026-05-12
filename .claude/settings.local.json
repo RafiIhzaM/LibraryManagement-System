@@ -24,7 +24,10 @@
       "Bash(findstr /C:\"http://\" /C:\"fileUrl\" /C:\"+++\")",
       "Bash(findstr /N \"fileUrl\")",
       "PowerShell(public *)",
-      "PowerShell(dotnet build *)"
+      "PowerShell(dotnet build *)",
+      "Bash(psql Host=localhost;Port=5432;Database=LibraryDB;User Id=postgres;Password=1; *)",
+      "PowerShell(& \"C:\\\\Program Files\\\\PostgreSQL\\\\17\\\\bin\\\\psql.exe\" -U postgres -d LibraryDB -c \"INSERT INTO `\"__EFMigrationsHistory`\" \\(`\"MigrationId`\", `\"ProductVersion`\"\\) VALUES \\('20260506075124_InitialCleanSetup', '8.0.11'\\) ON CONFLICT DO NOTHING;\" 2>&1)",
+      "Bash(dotnet build *)"
     ]
   }
 }

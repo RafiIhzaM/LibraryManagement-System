@@ -33,6 +33,10 @@ public partial class LibraryDbContext : DbContext
 
     public DbSet<Fine> Fines { get; set; }
 
+    public DbSet<HelpTicket> HelpTickets { get; set; }
+
+    public DbSet<TicketMessage> TicketMessages { get; set; }
+
     //protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     //    => optionsBuilder.UseNpgsql("Host=localhost;Database=LibraryDB;Username=postgres;Password=.");
 
@@ -406,6 +410,66 @@ public partial class LibraryDbContext : DbContext
                 .HasForeignKey(d => d.UserId)
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_fine_user");
+        });
+
+        modelBuilder.Entity<HelpTicket>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("help_tickets_pkey");
+            entity.ToTable("help_tickets");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.UserId).HasColumnName("user_id");
+            entity.Property(e => e.Subject).HasMaxLength(200).HasColumnName("subject");
+            entity.Property(e => e.Status).HasMaxLength(20).HasDefaultValue("Open").HasColumnName("status");
+            entity.Property(e => e.AssignedAdminId).HasColumnName("assigned_admin_id");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp with time zone")
+                .HasColumnName("created_at");
+            entity.Property(e => e.UpdatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp with time zone")
+                .HasColumnName("updated_at");
+
+            entity.HasOne(d => d.User)
+                .WithMany()
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_help_ticket_user");
+
+            entity.HasOne(d => d.AssignedAdmin)
+                .WithMany()
+                .HasForeignKey(d => d.AssignedAdminId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_help_ticket_admin");
+        });
+
+        modelBuilder.Entity<TicketMessage>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("ticket_messages_pkey");
+            entity.ToTable("ticket_messages");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.HelpTicketId).HasColumnName("help_ticket_id");
+            entity.Property(e => e.SenderId).HasColumnName("sender_id");
+            entity.Property(e => e.SenderRole).HasMaxLength(20).HasColumnName("sender_role");
+            entity.Property(e => e.Message).HasColumnName("message");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp with time zone")
+                .HasColumnName("created_at");
+
+            entity.HasOne(d => d.HelpTicket)
+                .WithMany(t => t.Messages)
+                .HasForeignKey(d => d.HelpTicketId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_ticket_message_ticket");
+
+            entity.HasOne(d => d.Sender)
+                .WithMany()
+                .HasForeignKey(d => d.SenderId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_ticket_message_sender");
         });
 
         OnModelCreatingPartial(modelBuilder);

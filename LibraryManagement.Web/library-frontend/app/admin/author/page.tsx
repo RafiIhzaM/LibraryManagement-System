@@ -129,6 +129,18 @@ export default function AuthorPage() {
             <span className="text-sm text-zinc-400">Halaman {page} dari {totalPages} ({totalCount} Penulis)</span>
             <div className="flex gap-2">
               <button disabled={page === 1} onClick={() => setPage(p => p - 1)} className="px-3 py-1 border border-zinc-700 rounded-lg hover:bg-zinc-800 text-zinc-300 disabled:opacity-50"><ChevronLeft size={16}/></button>
+              {[...Array(totalPages)].map((_, i) => {
+                if (totalPages > 5 && Math.abs(page - (i + 1)) > 2) return null;
+                return (
+                  <button
+                    key={i}
+                    onClick={() => setPage(i + 1)}
+                    className={`w-8 h-8 rounded-lg border ${page === i + 1 ? "bg-[#C89B7B] text-black border-[#C89B7B] font-bold" : "border-zinc-700 hover:bg-zinc-800 text-zinc-300"}`}
+                  >
+                    {i + 1}
+                  </button>
+                );
+              })}
               <button disabled={page === totalPages || totalPages === 0} onClick={() => setPage(p => p + 1)} className="px-3 py-1 border border-zinc-700 rounded-lg hover:bg-zinc-800 text-zinc-300 disabled:opacity-50"><ChevronRight size={16}/></button>
             </div>
           </div>

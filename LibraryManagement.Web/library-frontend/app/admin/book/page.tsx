@@ -6,6 +6,7 @@ import { deleteBook, getBooks } from "@/services/book";
 import { API_BASE_URL, getFullImageUrl } from "@/services/base";
 import { Trash2, Plus, Pencil, Search, ChevronLeft, ChevronRight, ArrowUpDown } from "lucide-react";
 import Link from "next/link";
+import toast from "react-hot-toast";
 
 export default function Home() {
   const [books, setBooks] = useState<Book[]>([]);
@@ -53,6 +54,17 @@ export default function Home() {
   useEffect(() => {
     loadData();
   }, [debouncedSearch, sortBy, sortOrder, page, pageSize]);
+
+  const handleDelete = async (id: number) => {
+    if (!window.confirm("Yakin ingin menghapus buku ini? Tindakan ini tidak dapat dibatalkan.")) return;
+    try {
+      await deleteBook(id);
+      toast.success("Buku berhasil dihapus!");
+      loadData();
+    } catch {
+      toast.error("Gagal menghapus buku.");
+    }
+  };
 
   const handleSort = (field: string) => {
     if (sortBy === field) {
@@ -138,7 +150,7 @@ export default function Home() {
                   <span className="text-xs bg-[#C89B7B]/10 text-[#C89B7B] px-2 py-1 rounded-lg">{book.categoryName}</span>
                   <div className="flex gap-2">
                     <Link href={`/admin/book/edit/${book.id}`} className="text-yellow-400 hover:bg-yellow-500/10 p-1.5 rounded-lg transition"><Pencil size={18} /></Link>
-                    <button onClick={() => deleteBook(book.id).then(loadData)} className="text-red-400 hover:bg-red-500/10 p-1.5 rounded-lg transition"><Trash2 size={18} /></button>
+                    <button onClick={() => handleDelete(book.id)} className="text-red-400 hover:bg-red-500/10 p-1.5 rounded-lg transition"><Trash2 size={18} /></button>
                   </div>
                 </div>
               </div>

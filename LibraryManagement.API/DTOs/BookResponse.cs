@@ -21,6 +21,9 @@
 
         public decimal AverageRating { get; set; }
         public int ReviewCount { get; set; }
+
+        // True jika user yang sedang login pernah mengembalikan buku ini (eligible untuk review)
+        public bool CanReview { get; set; }
     }
 
     public class CreateBookRequest

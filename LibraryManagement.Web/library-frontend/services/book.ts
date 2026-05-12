@@ -57,24 +57,30 @@ export const getBookById = async (id: number): Promise<Book> => {
 };
 
 export const createBook = async (data: FormData) => {
-  const res = await fetch(URL, { 
-    method: "POST", 
+  const res = await fetch(URL, {
+    method: "POST",
     body: data,
-    headers: getAuthHeaders() // <-- SISIPKAN TOKEN DI SINI
+    headers: getAuthHeaders()
   });
-  
-  if (!res.ok) throw new Error(await res.text());
+
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({})) as { message?: string };
+    throw new Error(body.message || "Gagal menyimpan buku.");
+  }
   return res.json();
 };
 
 export const updateBook = async (id: number, data: FormData) => {
-  const res = await fetch(`${URL}/${id}`, { 
-    method: "PUT", 
+  const res = await fetch(`${URL}/${id}`, {
+    method: "PUT",
     body: data,
-    headers: getAuthHeaders() // <-- SISIPKAN TOKEN DI SINI
+    headers: getAuthHeaders()
   });
-  
-  if (!res.ok) throw new Error(await res.text());
+
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({})) as { message?: string };
+    throw new Error(body.message || "Gagal mengupdate buku.");
+  }
   return true;
 };
 
