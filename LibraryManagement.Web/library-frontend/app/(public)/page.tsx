@@ -39,11 +39,11 @@ export default function LandingPage() {
 
         <div className="container mx-auto px-6 md:px-12 relative z-10 w-full md:w-2/3">
           <h1 className="text-4xl md:text-6xl font-serif font-bold text-white leading-tight mb-4">
-            Satu Buku, <br />
-            <span className={accentColor}>Seribu Petualangan Menunggumu!</span>
+            Mulai dari satu buku, <br />
+            <span className={accentColor}>Temukan sejuta wawasan!</span>
           </h1>
           <p className="text-gray-300 text-lg md:text-xl mb-8 leading-relaxed max-w-2xl">
-            Selamat datang di Titik Pandang. Temukan ribuan koleksi buku inspiratif, wawasan baru, dan cerita tak terlupakan. Mulailah petualangan membacamu hari ini.
+            Selamat datang di Titik Pandang. Temukan ratusan koleksi buku inspiratif, wawasan baru, dan cerita yang tak akan terlupakan. Mulailah petualangan membacamu hari ini.
           </p>
           <Link
             href="/koleksi"
@@ -67,9 +67,9 @@ export default function LandingPage() {
           </div>
           <div className="space-y-6">
             <h2 className={`text-3xl font-serif font-bold ${accentColor}`}>Tentang Kami</h2>
-            <h3 className="text-2xl text-white font-semibold">Kenapa harus mengunjungi kami?</h3>
+            <h3 className="text-2xl text-white font-semibold">Titik Pandang</h3>
             <p className="text-gray-400 leading-relaxed text-justify">
-              Titik Pandang bukan sekadar tempat membaca, melainkan rumah bagi para pencari ilmu dan imajinasi. Kami mendedikasikan diri untuk menyediakan akses ke berbagai macam literatur berkualitas tinggi.
+              Kami bukan sekadar tempat membaca, kami adalah rumah bagi para pencari ilmu, inspirasi serta imajinasi. Di Titik Pandang kamu bisa temukan berbagai macam literatur yang beraneka ragam, menarik dan tentunya berkualitas.
             </p>
             <p className="text-gray-400 leading-relaxed text-justify">
               Dengan suasana yang tenang, nyaman, dan koleksi yang selalu diperbarui, kami berharap dapat menjadi oase bagi masyarakat yang haus akan pengetahuan dan inspirasi.
