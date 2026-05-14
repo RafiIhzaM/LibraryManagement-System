@@ -131,11 +131,11 @@ export default function LandingPage() {
 
           <div className="bg-[#161616] border border-gray-800 rounded-3xl p-8 md:p-12 grid grid-cols-1 md:grid-cols-2 gap-12 items-center shadow-2xl">
             <a
-              href="https://www.google.com/maps/search/?api=1&query=GriyaLiterasi+Kemirahan+Damarwulan+Kepung+Kediri"
+              href="https://www.google.com/maps/search/?api=1&query=Titik Pandang+Kemirahan+Damarwulan+Kepung+Kediri"
               target="_blank"
               rel="noopener noreferrer"
               className="block h-64 md:h-full min-h-[300px] rounded-2xl overflow-hidden border border-zinc-700 hover:border-[#C89B7B] transition duration-300"
-              aria-label="Buka lokasi GriyaLiterasi di Google Maps"
+              aria-label="Buka lokasi Titik Pandang di Google Maps"
             >
               <iframe
                 title="Lokasi GriyaLiterasi Kemirahan"
