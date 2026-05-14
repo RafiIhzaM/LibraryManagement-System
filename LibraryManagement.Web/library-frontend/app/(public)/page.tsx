@@ -138,10 +138,12 @@ export default function LandingPage() {
               aria-label="Buka lokasi GriyaLiterasi di Google Maps"
             >
               <iframe
-                title="Lokasi GriyaLiterasi Kemirahan"
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d306.59093727664214!2d112.2654611515345!3d-7.769737140202626!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e78670023304f7b%3A0x5fbd3fbe381b0c25!2sTitik%20Pandang!5e1!3m2!1sen!2shu!4v1778761156960!5m2!1sen!2shu" width="400" height="300" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
-                className="w-full h-full border-0 grayscale-[20%] hover:grayscale-0 transition duration-500"
+                title="Lokasi Titik Pandang"
+                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d306.59093727664214!2d112.2654611515345!3d-7.769737140202626!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e78670023304f7b%3A0x5fbd3fbe381b0c25!2sTitik%20Pandang!5e1!3m2!1sen!2shu!4v1778761156960!5m2!1sen!2shu"
+                width="400"
+                height="300"
                 loading="lazy"
+                className="w-full h-full border-0 grayscale-[20%] hover:grayscale-0 transition duration-500"
                 referrerPolicy="no-referrer-when-downgrade"
                 allowFullScreen
               />
