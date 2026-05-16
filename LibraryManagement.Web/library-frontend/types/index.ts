@@ -34,6 +34,7 @@ export interface Book {
   bookImages: BookImage[];
   averageRating: number;
   reviewCount: number;
+  isLocked?: boolean;
 }
 
 export interface Review {
@@ -60,6 +61,24 @@ export interface FineItem {
   paidAt?: string;
 }
 
+export interface ExtensionRequestItem {
+  id: number;
+  loanId: number;
+  photoUrl: string;
+  status: "Pending" | "Approved" | "Rejected";
+  rejectionReason?: string;
+  createdAt: string;
+  reviewedAt?: string;
+  // Admin view extras
+  bookTitle?: string;
+  bookCoverUrl?: string;
+  userName?: string;
+  userEmail?: string;
+  userPhone?: string;
+  dueDate?: string;
+  extensionCount?: number;
+}
+
 export interface LoanItem {
   loanId: number;
   bookId: number;
@@ -70,6 +89,33 @@ export interface LoanItem {
   returnDate: string;
   status: string;
   extensionCount: number;
+  postponedUntil?: string | null;
+  postponedReason?: string | null;
+  extensionRequests: ExtensionRequestItem[];
+}
+
+export interface QueueItem {
+  id: number;
+  bookId: number;
+  bookTitle: string;
+  bookCoverUrl: string;
+  position: number;
+  queueCount: number;
+  estimatedWaitDays: number;
+  expiresAt: string;
+  createdAt: string;
+  status: "Waiting" | "Converted" | "Expired";
+  isPriority?: boolean;
+}
+
+export interface BookQueueStatus {
+  availableStock: number;
+  queueCount: number;
+  isQueueFull: boolean;
+  isUserQueued: boolean;
+  userPosition: number | null;
+  estimatedWaitDays: number | null;
+  penaltyUntil: string | null;
 }
 
 export interface OptionItem {

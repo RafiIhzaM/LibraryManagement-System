@@ -74,6 +74,7 @@ builder.Services.AddScoped<IReviewRepo, ReviewRepo>();
 builder.Services.AddScoped<IFineRepo, FineRepo>();
 builder.Services.AddScoped<IHelpTicketRepo, HelpTicketRepo>();
 builder.Services.AddHostedService<LibraryManagement.API.Services.TicketCleanupService>();
+builder.Services.AddHostedService<LibraryManagement.API.Services.PendingLoanLifecycleService>();
 
 // --- JWT DI SINI ---
 builder.Services.AddAuthentication(options =>

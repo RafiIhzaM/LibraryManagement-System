@@ -32,9 +32,11 @@ export default function CustomerSidebar({ isMobileOpen = false, onMobileClose }:
     fetchUnread();
     const interval = setInterval(fetchUnread, 30000);
     window.addEventListener("helpticket-sent", fetchUnread);
+    window.addEventListener("helpticket-read", fetchUnread);
     return () => {
       clearInterval(interval);
       window.removeEventListener("helpticket-sent", fetchUnread);
+      window.removeEventListener("helpticket-read", fetchUnread);
     };
   }, []);
 

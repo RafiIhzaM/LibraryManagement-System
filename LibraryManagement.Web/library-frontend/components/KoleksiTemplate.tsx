@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Search, Filter, ChevronDown, BookOpen, Check, LayoutGrid, Square, List } from "lucide-react";
+import { Search, Filter, ChevronDown, BookOpen, Check, LayoutGrid, Square, List, Lock } from "lucide-react";
 import { getBooks } from "@/services/book";
 import { getAllCategories } from "@/services/categories";
 import { getAllGenre } from "@/services/genre";
@@ -30,8 +30,9 @@ const VIEW_TOGGLE_BUTTONS: { mode: ViewMode; icon: React.ReactNode; label: strin
 ];
 
 export default function KoleksiTemplate({ isCustomer = false }: KoleksiTemplateProps) {
-  const searchParams  = useSearchParams();
-  const initialGenre  = searchParams.get("genre");
+  const searchParams    = useSearchParams();
+  const initialGenre    = searchParams.get("genre");
+  const initialCategory = searchParams.get("category");
 
   const [books,           setBooks]           = useState<Book[]>([]);
   const [isLoading,       setIsLoading]       = useState(true);
@@ -44,10 +45,11 @@ export default function KoleksiTemplate({ isCustomer = false }: KoleksiTemplateP
   const [listKategori, setListKategori] = useState<OptionItem[]>([]);
   const [listGenre,    setListGenre]    = useState<OptionItem[]>([]);
 
-  const [selectedKategori, setSelectedKategori] = useState<string[]>([]);
+  const [selectedKategori, setSelectedKategori] = useState<string[]>(initialCategory ? [initialCategory] : []);
   const [selectedGenre,    setSelectedGenre]    = useState<string[]>(initialGenre ? [initialGenre] : []);
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [sortBy,      setSortBy]      = useState("title");
   const [sortOrder,   setSortOrder]   = useState<"asc" | "desc">("asc");
   const [pageNumber,  setPageNumber]  = useState(1);
@@ -128,21 +130,27 @@ export default function KoleksiTemplate({ isCustomer = false }: KoleksiTemplateP
   };
 
   useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+    }, 400);
+    return () => clearTimeout(handler);
+  }, [searchQuery]);
+
+  useEffect(() => {
     setPageNumber(1);
-    fetchBooks(1, selectedKategori, selectedGenre, searchQuery);
+    fetchBooks(1, selectedKategori, selectedGenre, debouncedSearch);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sortBy, sortOrder, selectedKategori, selectedGenre]);
+  }, [sortBy, sortOrder, selectedKategori, selectedGenre, debouncedSearch]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setPageNumber(1);
-    fetchBooks(1, selectedKategori, selectedGenre, searchQuery);
+    setDebouncedSearch(searchQuery);
   };
 
   const handleLoadMore = () => {
     const nextPage = pageNumber + 1;
     setPageNumber(nextPage);
-    fetchBooks(nextPage, selectedKategori, selectedGenre, searchQuery);
+    fetchBooks(nextPage, selectedKategori, selectedGenre, debouncedSearch);
   };
 
   const bookHref = (id: number) =>
@@ -367,6 +375,11 @@ function GridCard({ book, href }: CardProps) {
             unoptimized
             className="object-cover transition duration-500 group-hover:scale-105"
           />
+          {book.isLocked && (
+            <span className="absolute top-2 right-2 inline-flex items-center gap-1 bg-sky-500/90 text-white text-[9px] font-bold uppercase tracking-wider px-2 py-1 rounded-full shadow-md">
+              <Lock size={9} /> Baca di Tempat
+            </span>
+          )}
         </div>
         <div className="flex-grow flex flex-col justify-between">
           <div>
@@ -399,6 +412,11 @@ function ListCard({ book, href }: CardProps) {
             unoptimized
             className="object-cover"
           />
+          {book.isLocked && (
+            <span className="absolute top-1 right-1 inline-flex items-center bg-sky-500/90 text-white p-1 rounded-full shadow">
+              <Lock size={9} />
+            </span>
+          )}
         </div>
         <div className="flex flex-col justify-center min-w-0 flex-1">
           <p className="text-xs text-zinc-500 mb-0.5 truncate">{authorName}</p>

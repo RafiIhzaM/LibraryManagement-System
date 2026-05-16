@@ -1,4 +1,4 @@
-﻿namespace LibraryManagement.API.DTOs
+namespace LibraryManagement.API.DTOs
 {
     public class LoanResponse
     {
@@ -16,10 +16,14 @@
         public DateTime DueDate { get; set; }
         public DateTime? ReturnDate { get; set; }
 
-        public string Status { get; set; } = string.Empty; // Active, Returned, Overdue
+        public string Status { get; set; } = string.Empty;
         public int ExtensionCount { get; set; }
 
-        // Pesan opsional untuk menampilkan info (misal: "Buku berhasil dipinjam!")
+        public DateTime? PostponedUntil { get; set; }
+        public string? PostponedReason { get; set; }
+
         public string Message { get; set; } = string.Empty;
+
+        public List<ExtensionRequestResponse> ExtensionRequests { get; set; } = new();
     }
 }

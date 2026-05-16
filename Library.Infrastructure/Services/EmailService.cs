@@ -30,7 +30,7 @@ namespace Library.Infrastructure.Services
 
             var mailMessage = new MailMessage
             {
-                From = new MailAddress(emailSettings["Email"]!, "Griya Literasi Kemirahan"),
+                From = new MailAddress(emailSettings["Email"]!, "Ttik Pandang"),
                 Subject = subject,
                 Body = body,
                 IsBodyHtml = true

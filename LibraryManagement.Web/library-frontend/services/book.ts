@@ -84,6 +84,24 @@ export const updateBook = async (id: number, data: FormData) => {
   return true;
 };
 
+export const toggleBookLock = async (id: number, isLocked: boolean) => {
+  const res = await fetch(`${URL}/${id}/lock`, {
+    method: "PUT",
+    headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify({ isLocked })
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({})) as { message?: string };
+    throw new Error(body.message || "Gagal mengubah status kunci.");
+  }
+  return await res.json() as {
+    message: string;
+    isLocked: boolean;
+    rejectedPendingCount: number;
+    clearedQueueCount: number;
+  };
+};
+
 export const deleteBook = async (id: number) => {
   const res = await fetch(`${URL}/${id}`, { 
     method: "DELETE",

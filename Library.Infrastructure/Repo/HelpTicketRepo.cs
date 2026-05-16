@@ -122,14 +122,33 @@ namespace Library.Infrastructure.Repo
                 .ToListAsync();
         }
 
-        public async Task<int> GetUnreadCountAsync()
+        public async Task<int> GetUnreadCountAsync(int adminId)
         {
-            return await _context.HelpTickets.CountAsync(t => t.Status == "Open");
+            // Unread = tiket Open yang belum diambil alih siapapun ATAU sudah dipegang admin ini sendiri.
+            // Tiket Open yang sudah dipegang admin lain TIDAK dihitung untuk admin lain.
+            return await _context.HelpTickets.CountAsync(t =>
+                t.Status == "Open" &&
+                (t.AssignedAdminId == null || t.AssignedAdminId == adminId));
         }
 
         public async Task<int> GetCustomerUnreadCountAsync(int userId)
         {
-            return await _context.HelpTickets.CountAsync(t => t.UserId == userId && t.Status == "Replied");
+            return await _context.HelpTickets.CountAsync(t =>
+                t.UserId == userId &&
+                t.Status == "Replied" &&
+                (t.CustomerReadAt == null || t.UpdatedAt > t.CustomerReadAt));
+        }
+
+        public async Task MarkCustomerReadAsync(int userId)
+        {
+            var now = DateTime.UtcNow;
+            var tickets = await _context.HelpTickets
+                .Where(t => t.UserId == userId && t.Status == "Replied"
+                    && (t.CustomerReadAt == null || t.UpdatedAt > t.CustomerReadAt))
+                .ToListAsync();
+            if (tickets.Count == 0) return;
+            foreach (var t in tickets) t.CustomerReadAt = now;
+            await _context.SaveChangesAsync();
         }
 
         public async Task CloseTicketAsync(int ticketId)

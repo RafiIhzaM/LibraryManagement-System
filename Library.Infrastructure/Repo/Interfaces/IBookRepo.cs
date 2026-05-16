@@ -27,5 +27,14 @@ namespace Library.Infrastructure.Repo.Interfaces
         Task<List<Book>> GetRandomBooksAsync(int count);
         Task<List<Book>> GetSimilarBooksAsync(int bookId);
         Task<List<Book>> GetPersonalRecommendationsAsync(int userId);
+
+        Task<LockResult> ToggleLockAsync(int bookId, bool locked);
+    }
+
+    public class LockResult
+    {
+        public bool IsLocked { get; set; }
+        public int RejectedPendingCount { get; set; }
+        public int ClearedQueueCount { get; set; }
     }
 }

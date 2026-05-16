@@ -129,6 +129,12 @@ namespace Library.Infrastructure.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("edition");
 
+                    b.Property<bool>("IsLocked")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_locked");
+
                     b.Property<string>("Isbn")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
@@ -212,6 +218,62 @@ namespace Library.Infrastructure.Migrations
                     b.HasIndex("BookId");
 
                     b.ToTable("book_images", (string)null);
+                });
+
+            modelBuilder.Entity("Library.Infrastructure.Models.BookQueue", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BookId")
+                        .HasColumnType("integer")
+                        .HasColumnName("book_id");
+
+                    b.Property<DateTime?>("ConvertedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("converted_at");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<bool>("IsPriority")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_priority");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Waiting")
+                        .HasColumnName("status");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("book_queue_pkey");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("BookId", "Status")
+                        .HasDatabaseName("idx_book_queue_book_status");
+
+                    b.ToTable("book_queue", (string)null);
                 });
 
             modelBuilder.Entity("Library.Infrastructure.Models.Category", b =>
@@ -377,6 +439,10 @@ namespace Library.Infrastructure.Migrations
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
+                    b.Property<DateTime?>("CustomerReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("customer_read_at");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -440,6 +506,21 @@ namespace Library.Infrastructure.Migrations
                         .HasDefaultValue(0)
                         .HasColumnName("extension_count");
 
+                    b.Property<string>("PostponedReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("postponed_reason");
+
+                    b.Property<DateTime?>("PostponedUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("postponed_until");
+
+                    b.Property<bool>("ReminderSent")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("reminder_sent");
+
                     b.Property<DateTime?>("ReturnDate")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("return_date");
@@ -464,6 +545,56 @@ namespace Library.Infrastructure.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("loans", (string)null);
+                });
+
+            modelBuilder.Entity("Library.Infrastructure.Models.LoanExtensionRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<int>("LoanId")
+                        .HasColumnType("integer")
+                        .HasColumnName("loan_id");
+
+                    b.Property<string>("PhotoUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("photo_url");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("rejection_reason");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reviewed_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Pending")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("loan_extension_requests_pkey");
+
+                    b.HasIndex("LoanId");
+
+                    b.ToTable("loan_extension_requests", (string)null);
                 });
 
             modelBuilder.Entity("Library.Infrastructure.Models.Publisher", b =>
@@ -608,6 +739,10 @@ namespace Library.Infrastructure.Migrations
                         .HasColumnType("character varying(255)")
                         .HasColumnName("password_hash");
 
+                    b.Property<DateTime?>("PenaltyUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("penalty_until");
+
                     b.Property<string>("PhoneNumber")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
@@ -702,6 +837,27 @@ namespace Library.Infrastructure.Migrations
                     b.Navigation("Book");
                 });
 
+            modelBuilder.Entity("Library.Infrastructure.Models.BookQueue", b =>
+                {
+                    b.HasOne("Library.Infrastructure.Models.Book", "Book")
+                        .WithMany()
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_book_queue_book");
+
+                    b.HasOne("Library.Infrastructure.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_book_queue_user");
+
+                    b.Navigation("Book");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Library.Infrastructure.Models.Favorite", b =>
                 {
                     b.HasOne("Library.Infrastructure.Models.Book", "Book")
@@ -785,6 +941,18 @@ namespace Library.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Library.Infrastructure.Models.LoanExtensionRequest", b =>
+                {
+                    b.HasOne("Library.Infrastructure.Models.Loan", "Loan")
+                        .WithMany("ExtensionRequests")
+                        .HasForeignKey("LoanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_extension_loan");
+
+                    b.Navigation("Loan");
+                });
+
             modelBuilder.Entity("Library.Infrastructure.Models.Review", b =>
                 {
                     b.HasOne("Library.Infrastructure.Models.Book", "Book")
@@ -848,6 +1016,8 @@ namespace Library.Infrastructure.Migrations
 
             modelBuilder.Entity("Library.Infrastructure.Models.Loan", b =>
                 {
+                    b.Navigation("ExtensionRequests");
+
                     b.Navigation("Fine");
                 });
 

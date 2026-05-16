@@ -107,11 +107,11 @@ namespace LibraryManagement.API.Controllers
             // Kirim Email
             string emailBody = $@"
                 <h3>Verifikasi Email Anda</h3>
-                <p>Selamat datang di Griya Literasi Kemirahan!</p>
+                <p>Selamat datang di Titik Pandang!</p>
                 <p>Kode OTP Anda adalah: <strong><span style='font-size:24px; letter-spacing: 5px; color:#C89B7B;'>{otpCode}</span></strong></p>
                 <p>Kode ini hanya berlaku selama 5 menit.</p>";
 
-            await _emailService.SendEmailAsync(request.Email, "Kode Verifikasi Griya Literasi", emailBody);
+            await _emailService.SendEmailAsync(request.Email, "Kode Verifikasi Titik Pandang", emailBody);
 
             return Ok(new { message = "OTP berhasil dikirim" });
         }
@@ -174,11 +174,11 @@ namespace LibraryManagement.API.Controllers
             string emailBody = $@"
                 <h3>Reset Password Anda</h3>
                 <p>Halo {user.FullName},</p>
-                <p>Kami menerima permintaan untuk mereset password akun Griya Literasi Anda.</p>
+                <p>Kami menerima permintaan untuk mereset password akun Anda.</p>
                 <p>Kode OTP Anda adalah: <strong><span style='font-size:24px; letter-spacing: 5px; color:#C89B7B;'>{otpCode}</span></strong></p>
                 <p>Kode ini hanya berlaku selama 5 menit.</p>";
 
-            await _emailService.SendEmailAsync(user.Email, "Reset Password Griya Literasi", emailBody);
+            await _emailService.SendEmailAsync(user.Email, "Reset Password Titik Pandang", emailBody);
 
             return Ok(new { message = "OTP berhasil dikirim." });
         }

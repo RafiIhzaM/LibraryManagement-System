@@ -2,7 +2,7 @@
 
 import { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
-import { getBookById, updateBook } from "@/services/book";
+import { getBookById, updateBook, toggleBookLock } from "@/services/book";
 import { API_BASE_URL, getFullImageUrl } from "@/services/base";
 import { getPublishersDropdown } from "@/services/publisher";
 import { getAuthorsDropdown } from "@/services/author";
@@ -13,7 +13,7 @@ import toast from "react-hot-toast";
 import Swal from "sweetalert2";
 import imageCompression from 'browser-image-compression';
 
-import { X, UploadCloud, CheckCircle, Expand, Save, ImageIcon, ChevronDown, Check, Search } from "lucide-react";
+import { X, UploadCloud, CheckCircle, Expand, Save, ImageIcon, ChevronDown, Check, Search, Lock, Unlock, BookOpen } from "lucide-react";
 
 // --- Tag Selector ---
 interface TagSelectorProps {
@@ -208,6 +208,9 @@ export default function EditBookPage({ params }: { params: Promise<{ id: string 
   const [showSynopsisModal, setShowSynopsisModal] = useState(false);
   const [tempSynopsis, setTempSynopsis] = useState("");
 
+  const [isLocked, setIsLocked] = useState(false);
+  const [isTogglingLock, setIsTogglingLock] = useState(false);
+
   useEffect(() => {
     const fetchAllData = async () => {
       try {
@@ -236,6 +239,8 @@ export default function EditBookPage({ params }: { params: Promise<{ id: string 
           genreIds: bookData.genres ? bookData.genres.map((g: OptionItem) => g.id) : [],
         });
 
+        setIsLocked(bookData.isLocked === true);
+
         if (bookData.bookImages) {
           setExistingImages(bookData.bookImages.map((img: BookImage) => ({
               id: img.id,
@@ -254,6 +259,36 @@ export default function EditBookPage({ params }: { params: Promise<{ id: string 
 
     fetchAllData();
   }, [bookId, router]);
+
+  const handleToggleLock = async () => {
+    const nextLocked = !isLocked;
+    const confirmText = nextLocked
+      ? "Kunci buku ini sebagai koleksi baca di tempat?\n\nSemua peminjaman Pending akan otomatis ditolak, antrian dihapus, dan email pemberitahuan dikirim ke user terkait. TIDAK ada penalti yang dikenakan."
+      : "Buka kunci buku ini? Buku akan kembali tersedia untuk dipinjam.";
+    const ok = await Swal.fire({
+      title: nextLocked ? "Kunci Buku?" : "Buka Kunci?",
+      text: confirmText,
+      icon: nextLocked ? "warning" : "question",
+      showCancelButton: true,
+      confirmButtonText: nextLocked ? "Ya, Kunci" : "Ya, Buka",
+      cancelButtonText: "Batal",
+      background: "#111111",
+      color: "#fff",
+      confirmButtonColor: nextLocked ? "#dc2626" : "#0369a1",
+    });
+    if (!ok.isConfirmed) return;
+
+    setIsTogglingLock(true);
+    try {
+      const result = await toggleBookLock(bookId, nextLocked);
+      setIsLocked(result.isLocked);
+      toast.success(result.message);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Gagal mengubah status kunci.");
+    } finally {
+      setIsTogglingLock(false);
+    }
+  };
 
   const handleTagSelection = (id: number, type: 'author' | 'genre') => {
     setFormData(prev => {
@@ -533,6 +568,43 @@ export default function EditBookPage({ params }: { params: Promise<{ id: string 
 
             {/* --- KOLOM KANAN: FORM FIELDS --- */}
             <div className="md:col-span-2 space-y-6">
+
+                {/* Lock Buku Section */}
+                <div className={`rounded-2xl p-4 border ${isLocked ? "bg-sky-500/10 border-sky-500/40" : "bg-zinc-900/60 border-zinc-700"}`}>
+                  <div className="flex items-start gap-3">
+                    <div className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center ${isLocked ? "bg-sky-500/20 text-sky-300" : "bg-zinc-800 text-zinc-400"}`}>
+                      {isLocked ? <Lock size={18} /> : <BookOpen size={18} />}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className={`text-sm font-bold ${isLocked ? "text-sky-300" : "text-white"}`}>
+                        {isLocked ? "Status: Terkunci (Baca di Tempat)" : "Status: Tersedia untuk Dipinjam"}
+                      </p>
+                      <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
+                        {isLocked
+                          ? "Buku ini hanya dapat dibaca di perpustakaan. Customer tidak bisa meminjam pulang atau masuk antrian."
+                          : "Kunci buku jika ingin menjadikannya koleksi khusus baca di tempat (mis. buku langka / edisi terbatas)."}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleToggleLock}
+                      disabled={isTogglingLock}
+                      className={`shrink-0 px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
+                        isLocked
+                          ? "bg-zinc-800 border border-zinc-700 text-zinc-300 hover:bg-zinc-700"
+                          : "bg-red-500 text-white hover:bg-red-600"
+                      } disabled:opacity-50 disabled:cursor-not-allowed`}
+                    >
+                      {isTogglingLock ? (
+                        "Memproses..."
+                      ) : isLocked ? (
+                        <><Unlock size={14} /> Buka Kunci</>
+                      ) : (
+                        <><Lock size={14} /> Lock Buku</>
+                      )}
+                    </button>
+                  </div>
+                </div>
 
                 {/* Title */}
                 <div>

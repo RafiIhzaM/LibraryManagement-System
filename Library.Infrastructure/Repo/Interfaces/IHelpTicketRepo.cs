@@ -14,8 +14,9 @@ namespace Library.Infrastructure.Repo.Interfaces
         Task<TicketMessage> SendMessageAsync(int ticketId, int senderId, string senderRole, string message);
 
         Task<List<HelpTicket>> GetAllTicketsAsync();
-        Task<int> GetUnreadCountAsync();
+        Task<int> GetUnreadCountAsync(int adminId);
         Task<int> GetCustomerUnreadCountAsync(int userId);
+        Task MarkCustomerReadAsync(int userId);
         Task CloseTicketAsync(int ticketId);
         Task AssignAdminAsync(int ticketId, int adminId);
         Task<int> DeleteExpiredTicketsAsync(DateTime cutoff);

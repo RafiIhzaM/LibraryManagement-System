@@ -24,6 +24,8 @@
 
         // True jika user yang sedang login pernah mengembalikan buku ini (eligible untuk review)
         public bool CanReview { get; set; }
+
+        public bool IsLocked { get; set; }
     }
 
     public class CreateBookRequest
@@ -56,6 +58,11 @@
         public List<int>? GenreIds { get; set; }
         public List<int>? DeletedImageIds { get; set; }
         public int? PrimaryImageId { get; set; }
+    }
+
+    public class ToggleLockRequest
+    {
+        public bool IsLocked { get; set; }
     }
 
     public class BookImageResponse

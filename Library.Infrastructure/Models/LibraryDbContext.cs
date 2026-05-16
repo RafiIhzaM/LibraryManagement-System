@@ -37,6 +37,10 @@ public partial class LibraryDbContext : DbContext
 
     public DbSet<TicketMessage> TicketMessages { get; set; }
 
+    public DbSet<LoanExtensionRequest> LoanExtensionRequests { get; set; }
+
+    public DbSet<BookQueue> BookQueues { get; set; }
+
     //protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     //    => optionsBuilder.UseNpgsql("Host=localhost;Database=LibraryDB;Username=postgres;Password=.");
 
@@ -94,6 +98,10 @@ public partial class LibraryDbContext : DbContext
             entity.Property(e => e.AvailableStock)
                 .HasDefaultValue(0)
                 .HasColumnName("available_stock");
+
+            entity.Property(e => e.IsLocked)
+                .HasDefaultValue(false)
+                .HasColumnName("is_locked");
 
             entity.Property(e => e.AverageRating)
                 .HasDefaultValue(0m)
@@ -259,6 +267,10 @@ public partial class LibraryDbContext : DbContext
             entity.Property(e => e.PhoneNumber)
                 .HasMaxLength(20)
                 .HasColumnName("phone_number");
+
+            entity.Property(e => e.PenaltyUntil)
+                .HasColumnType("timestamp with time zone")
+                .HasColumnName("penalty_until");
         });
 
         modelBuilder.Entity<Loan>(entity =>
@@ -293,6 +305,17 @@ public partial class LibraryDbContext : DbContext
             entity.Property(e => e.ExtensionCount)
                 .HasDefaultValue(0)
                 .HasColumnName("extension_count");
+
+            entity.Property(e => e.ReminderSent)
+                .HasDefaultValue(false)
+                .HasColumnName("reminder_sent");
+
+            entity.Property(e => e.PostponedUntil)
+                .HasColumnName("postponed_until");
+
+            entity.Property(e => e.PostponedReason)
+                .HasMaxLength(500)
+                .HasColumnName("postponed_reason");
 
             // Relasi User -> Loan (1 to Many)
             entity.HasOne(d => d.User)
@@ -431,6 +454,10 @@ public partial class LibraryDbContext : DbContext
                 .HasColumnType("timestamp with time zone")
                 .HasColumnName("updated_at");
 
+            entity.Property(e => e.CustomerReadAt)
+                .HasColumnType("timestamp with time zone")
+                .HasColumnName("customer_read_at");
+
             entity.HasOne(d => d.User)
                 .WithMany()
                 .HasForeignKey(d => d.UserId)
@@ -470,6 +497,79 @@ public partial class LibraryDbContext : DbContext
                 .HasForeignKey(d => d.SenderId)
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_ticket_message_sender");
+        });
+
+        modelBuilder.Entity<LoanExtensionRequest>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("loan_extension_requests_pkey");
+            entity.ToTable("loan_extension_requests");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.LoanId).HasColumnName("loan_id");
+            entity.Property(e => e.PhotoUrl).HasMaxLength(500).HasColumnName("photo_url");
+            entity.Property(e => e.Status)
+                .HasMaxLength(20)
+                .HasDefaultValue("Pending")
+                .HasColumnName("status");
+            entity.Property(e => e.RejectionReason)
+                .HasMaxLength(500)
+                .HasColumnName("rejection_reason");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp with time zone")
+                .HasColumnName("created_at");
+            entity.Property(e => e.ReviewedAt)
+                .HasColumnType("timestamp with time zone")
+                .HasColumnName("reviewed_at");
+
+            entity.HasOne(d => d.Loan)
+                .WithMany(l => l.ExtensionRequests)
+                .HasForeignKey(d => d.LoanId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_extension_loan");
+        });
+
+        modelBuilder.Entity<BookQueue>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("book_queue_pkey");
+            entity.ToTable("book_queue");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.BookId).HasColumnName("book_id");
+            entity.Property(e => e.UserId).HasColumnName("user_id");
+            entity.Property(e => e.Status)
+                .HasMaxLength(20)
+                .HasDefaultValue("Waiting")
+                .HasColumnName("status");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp with time zone")
+                .HasColumnName("created_at");
+            entity.Property(e => e.ExpiresAt)
+                .HasColumnType("timestamp with time zone")
+                .HasColumnName("expires_at");
+            entity.Property(e => e.ConvertedAt)
+                .HasColumnType("timestamp with time zone")
+                .HasColumnName("converted_at");
+
+            entity.Property(e => e.IsPriority)
+                .HasDefaultValue(false)
+                .HasColumnName("is_priority");
+
+            entity.HasOne(d => d.Book)
+                .WithMany()
+                .HasForeignKey(d => d.BookId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_book_queue_book");
+
+            entity.HasOne(d => d.User)
+                .WithMany()
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_book_queue_user");
+
+            entity.HasIndex(e => new { e.BookId, e.Status })
+                .HasDatabaseName("idx_book_queue_book_status");
         });
 
         OnModelCreatingPartial(modelBuilder);

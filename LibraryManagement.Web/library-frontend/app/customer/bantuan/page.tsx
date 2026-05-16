@@ -5,6 +5,7 @@ import { MessageSquare, Plus, X, Send, Loader2, ChevronDown, ChevronUp } from "l
 import toast from "react-hot-toast";
 import {
   createTicket, getMyTickets, getTicketDetail, sendMessage, getNewMessages,
+  markCustomerRead,
   HelpTicketListItem, HelpTicketDetail, TicketMessageItem,
 } from "@/services/helpticket";
 
@@ -69,6 +70,20 @@ export default function BantuanPage() {
   }, []);
 
   useEffect(() => { loadTickets(); }, [loadTickets]);
+
+  // Saat halaman dibuka, tandai semua tiket Replied sebagai sudah dibaca → tag merah sidebar hilang.
+  // Polling tiap 10 detik agar saat admin balas sambil halaman terbuka, tag merah tidak muncul.
+  useEffect(() => {
+    const mark = async () => {
+      try {
+        await markCustomerRead();
+        window.dispatchEvent(new Event("helpticket-read"));
+      } catch { /* silent */ }
+    };
+    mark();
+    const interval = setInterval(mark, 10000);
+    return () => clearInterval(interval);
+  }, []);
   useEffect(() => { scrollToBottom(); }, [messages]);
 
   // Polling pesan baru saat chat aktif dan tiket belum Closed

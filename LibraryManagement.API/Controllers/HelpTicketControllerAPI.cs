@@ -73,12 +73,12 @@ namespace LibraryManagement.API.Controllers
             }));
         }
 
-        // GET /api/tickets/admin/unread-count — Badge sidebar admin
+        // GET /api/tickets/admin/unread-count — Badge sidebar admin (per-admin: hanya tiket yang belum diambil siapapun atau dipegang admin ini)
         [HttpGet("admin/unread-count")]
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> GetUnreadCount()
         {
-            return Ok(new { count = await _repo.GetUnreadCountAsync() });
+            return Ok(new { count = await _repo.GetUnreadCountAsync(GetUserId()) });
         }
 
         // GET /api/tickets/my/unread-count — Badge sidebar customer
@@ -87,6 +87,15 @@ namespace LibraryManagement.API.Controllers
         public async Task<IActionResult> GetCustomerUnreadCount()
         {
             return Ok(new { count = await _repo.GetCustomerUnreadCountAsync(GetUserId()) });
+        }
+
+        // POST /api/tickets/my/mark-read — Tandai semua tiket customer sebagai sudah dibaca
+        [HttpPost("my/mark-read")]
+        [Authorize(Roles = "Customer")]
+        public async Task<IActionResult> MarkRead()
+        {
+            await _repo.MarkCustomerReadAsync(GetUserId());
+            return Ok();
         }
 
         // GET /api/tickets/{id} — Detail tiket + semua pesan

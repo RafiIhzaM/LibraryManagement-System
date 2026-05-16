@@ -1,6 +1,8 @@
 ﻿using Library.Infrastructure.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Library.Core.Helpers;
+using Library.Core.Interfaces;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,10 +15,14 @@ namespace Library.Infrastructure.Repo
     public class BookRepo : IBookRepo
     {
         private readonly LibraryDbContext _context;
+        private readonly IEmailService? _emailService;
+        private readonly ILogger<BookRepo>? _logger;
 
-        public BookRepo(LibraryDbContext context)
+        public BookRepo(LibraryDbContext context, IEmailService? emailService = null, ILogger<BookRepo>? logger = null)
         {
             _context = context;
+            _emailService = emailService;
+            _logger = logger;
         }
 
         public async Task<Book> AddBookAsync(Book book, List<int> authorIds, List<int> genreIds, List<string> imageUrls)
@@ -369,6 +375,108 @@ namespace Library.Infrastructure.Repo
             }
 
             return recommendations;
+        }
+
+        public async Task<LockResult> ToggleLockAsync(int bookId, bool locked)
+        {
+            var book = await _context.Books.FirstOrDefaultAsync(b => b.Id == bookId);
+            if (book == null) throw new Exception("Buku tidak ditemukan.");
+
+            var result = new LockResult { IsLocked = locked };
+
+            if (book.IsLocked == locked) return result;
+
+            await using var tx = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                book.IsLocked = locked;
+
+                List<Loan> rejectedLoans = new();
+                List<BookQueue> clearedQueues = new();
+
+                if (locked)
+                {
+                    rejectedLoans = await _context.Loans
+                        .Include(l => l.User)
+                        .Where(l => l.BookId == bookId && l.Status == "Pending")
+                        .ToListAsync();
+
+                    foreach (var loan in rejectedLoans)
+                    {
+                        loan.Status = "Rejected";
+                        book.AvailableStock += 1;
+                    }
+
+                    clearedQueues = await _context.BookQueues
+                        .Include(q => q.User)
+                        .Where(q => q.BookId == bookId && q.Status == "Waiting")
+                        .ToListAsync();
+
+                    foreach (var q in clearedQueues)
+                    {
+                        q.Status = "Expired";
+                    }
+                }
+
+                await _context.SaveChangesAsync();
+                await tx.CommitAsync();
+
+                result.RejectedPendingCount = rejectedLoans.Count;
+                result.ClearedQueueCount = clearedQueues.Count;
+
+                if (locked && _emailService != null)
+                {
+                    foreach (var loan in rejectedLoans)
+                    {
+                        if (loan.User == null) continue;
+                        await SafeSendEmailAsync(loan.User.Email,
+                            $"Permintaan peminjaman '{book.Title}' dibatalkan",
+                            BuildLockNotificationEmail(loan.User.FullName, book.Title, isPending: true));
+                    }
+                    foreach (var q in clearedQueues)
+                    {
+                        if (q.User == null) continue;
+                        await SafeSendEmailAsync(q.User.Email,
+                            $"Antrian buku '{book.Title}' dibatalkan",
+                            BuildLockNotificationEmail(q.User.FullName, book.Title, isPending: false));
+                    }
+                }
+
+                return result;
+            }
+            catch
+            {
+                await tx.RollbackAsync();
+                throw;
+            }
+        }
+
+        private async Task SafeSendEmailAsync(string toEmail, string subject, string body)
+        {
+            if (_emailService == null) return;
+            try { await _emailService.SendEmailAsync(toEmail, subject, body); }
+            catch (Exception ex) { _logger?.LogError(ex, "Gagal kirim email ke {Email}", toEmail); }
+        }
+
+        private static string BuildLockNotificationEmail(string userName, string bookTitle, bool isPending)
+        {
+            var contextLine = isPending
+                ? $"Permintaan peminjaman buku <b>{bookTitle}</b> Anda telah dibatalkan."
+                : $"Antrian Anda untuk buku <b>{bookTitle}</b> telah dihapus.";
+
+            return $@"
+                <div style='font-family: Arial, sans-serif; max-width: 560px; margin: auto; padding: 16px; color: #222;'>
+                  <h2 style='color:#0369a1;margin-top:0;'>Buku Dijadikan Koleksi Baca di Tempat</h2>
+                  <p>Halo <b>{userName}</b>,</p>
+                  <p>{contextLine}</p>
+                  <div style='background:#e0f2fe;border-left:4px solid #0369a1;padding:12px 16px;margin:12px 0;font-size:14px;'>
+                    <b>Alasan:</b><br/>
+                    Buku ini telah ditetapkan sebagai koleksi <b>baca di tempat</b> oleh admin dan tidak tersedia untuk dipinjam pulang.
+                  </div>
+                  <p>Anda tetap dapat membaca buku ini langsung di perpustakaan Griya Literasi Kemirahan. <b>Tidak ada penalti</b> yang dikenakan.</p>
+                  <p>Mohon maaf atas ketidaknyamanan.</p>
+                  <p style='color:#666;font-size:13px;margin-top:24px;'>Email ini dikirim otomatis oleh sistem.</p>
+                </div>";
         }
     }
 }

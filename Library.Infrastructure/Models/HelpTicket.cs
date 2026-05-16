@@ -23,6 +23,9 @@ namespace Library.Infrastructure.Models
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
+        // Timestamp ketika customer terakhir membuka halaman bantuan — untuk menghitung unread badge
+        public DateTime? CustomerReadAt { get; set; }
+
         [ForeignKey("UserId")]
         public User User { get; set; } = null!;
 

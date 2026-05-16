@@ -22,13 +22,17 @@
     ChevronUp,
     Star,
     MessageSquare,
+    XCircle,
+    Lock,
+    MapPin,
     } from "lucide-react";
     import toast from "react-hot-toast";
     import { Loader2 } from "lucide-react";
     import { getFullImageUrl } from "@/services/base";
     import { getBookById } from "@/services/book";
-    import { borrowBook } from "@/services/loan";
+    import { borrowBook, joinQueue, getBookQueueStatus } from "@/services/loan";
     import { toggleFavorite, checkIsFavorite } from "@/services/favorite";
+    import { BookQueueStatus } from "@/types";
     import { getBookReviews, ReviewResponse, ReviewPagedResponse } from "@/services/review";
     import { getSimilarBooks, BookRecommendation } from "@/services/recommendation";
     import { BookImage } from "@/types";
@@ -51,6 +55,8 @@
     const [activeImage, setActiveImage] = useState<string>("");
     const [isExpanded, setIsExpanded] = useState(false);
     const [isBorrowing, setIsBorrowing] = useState(false);
+    const [isJoiningQueue, setIsJoiningQueue] = useState(false);
+    const [queueStatus, setQueueStatus] = useState<BookQueueStatus | null>(null);
     const [isFavorite, setIsFavorite] = useState(false);
     const [isSharing, setIsSharing] = useState(false);
     const [reviews, setReviews] = useState<ReviewResponse[]>([]);
@@ -61,6 +67,7 @@
     const [showReviewModal, setShowReviewModal] = useState(false);
     const [similarBooks, setSimilarBooks] = useState<BookRecommendation[]>([]);
     const [isSimilarLoading, setIsSimilarLoading] = useState(true);
+    const [hasAuthToken, setHasAuthToken] = useState(false);
 
     const carouselRef = useRef<HTMLDivElement>(null);
 
@@ -76,11 +83,16 @@
             }
 
             const token = localStorage.getItem("token");
+            setHasAuthToken(!!token);
 
-            if (isCustomer && token) { // pastikan menggunakan cara aman cek token
+            if (token) {
                 try {
                     const isFav = await checkIsFavorite(Number(bookId));
                     setIsFavorite(isFav);
+                } catch (e) {}
+                try {
+                    const qs = await getBookQueueStatus(Number(bookId));
+                    setQueueStatus(qs);
                 } catch (e) {}
             }
         } catch (error) {
@@ -127,21 +139,36 @@
 
     const handleBorrow = async () => {
         if (!book) return;
-        
         setIsBorrowing(true);
         try {
-            const response = await borrowBook(Number(bookId));
-            
-            // 1. Ubah pesan sukses agar lebih informatif
+            await borrowBook(Number(bookId));
             toast.success("Berhasil! Menunggu persetujuan Admin.");
-            
-            // 2. Ubah rute ke halaman riwayat pinjam, bukan dashboard
-            router.push("/customer/buku-saya"); 
-        
+            router.push("/customer/buku-saya");
         } catch (error) {
             toast.error(error instanceof Error ? error.message : "Terjadi kesalahan.");
         } finally {
             setIsBorrowing(false);
+        }
+    };
+
+    const handleJoinQueue = async () => {
+        if (!book) return;
+        setIsJoiningQueue(true);
+        try {
+            const result = await joinQueue(Number(bookId));
+            toast.success(`Berhasil! Anda masuk antrian posisi #${result.position}. Estimasi menunggu ±${result.estimatedWaitDays} hari.`);
+            setQueueStatus(prev => prev ? {
+                ...prev,
+                isUserQueued: true,
+                userPosition: result.position,
+                queueCount: result.queueCount,
+                estimatedWaitDays: result.estimatedWaitDays
+            } : null);
+            router.push("/customer/buku-saya");
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : "Gagal masuk antrian.");
+        } finally {
+            setIsJoiningQueue(false);
         }
     };
 
@@ -153,7 +180,7 @@
         const shareUrl = `${window.location.origin}/koleksi/${bookId}`;
         const shareData = {
             title: book.title,
-            text: `Lihat buku "${book.title}" oleh ${authorName} di Griya Literasi Kemirahan`,
+            text: `Lihat buku "${book.title}" oleh ${authorName} di Titik Pandang`,
             url: shareUrl,
         };
 
@@ -179,7 +206,7 @@
         // Cek token saat tombol diklik
         const token = localStorage.getItem("token");
         
-        if (!isCustomer || !token) {
+        if (!token) {
             toast.error("Silakan login untuk menyimpan favorit.");
             router.push("/login");
             return;
@@ -245,7 +272,7 @@
 
     return (
         <div className={`text-gray-200 font-sans pb-24 w-full max-w-6xl mx-auto ${
-        !isCustomer ? "px-4 md:px-8 pt-24" : "px-4 md:px-6 pt-6"
+        !isCustomer ? "px-4 md:px-8 pt-32 md:pt-36" : "px-4 md:px-6 pt-6"
         }`}>
         {/* ── BREADCRUMB ── */}
         <nav className="flex items-center gap-1.5 text-xs text-zinc-500 mb-8 overflow-x-auto whitespace-nowrap pb-1">
@@ -270,9 +297,16 @@
             Koleksi
             </Link>
             <ChevronRight size={12} className="text-zinc-700" />
-            <span className="text-zinc-500">
-            {book.categoryName ?? "Kategori"}
-            </span>
+            {book.categoryName ? (
+            <Link
+                href={`${isCustomer ? "/customer/koleksi" : "/koleksi"}?category=${encodeURIComponent(book.categoryName)}`}
+                className="text-zinc-500 hover:text-white transition-colors truncate max-w-[100px] sm:max-w-[160px]"
+            >
+                {book.categoryName}
+            </Link>
+            ) : (
+            <span className="text-zinc-500">Kategori</span>
+            )}
             <ChevronRight size={12} className="text-zinc-700" />
             <span className="text-[#C89B7B] font-medium truncate max-w-[160px] md:max-w-sm">
             {book.title}
@@ -344,24 +378,83 @@
                 </div>
                 )}
 
-                {/* ── CTA Buttons (Gramedia: below image, full width of image column) ── */}
+                {/* ── CTA Buttons ── */}
                 <div className="w-[200px] sm:w-[220px] flex flex-col gap-2.5 pt-1">
-                    {isCustomer ? (
-                    <button 
-                    onClick={handleBorrow}
-                    disabled={isBorrowing}
-                    className="w-full flex items-center justify-center gap-2 bg-[#C89B7B] text-black font-bold text-sm md:text-base py-3 px-6 rounded-xl hover:bg-white hover:scale-[1.02] active:scale-95 transition-all duration-300 shadow-lg shadow-[#C89B7B]/20 disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:scale-100"
-                    >
-                    {isBorrowing ? (
-                        <>
-                        <Loader2 size={18} className="animate-spin" /> Sedang Memproses...
-                        </>
+                    {book.isLocked ? (
+                    <div className="w-full flex flex-col items-center justify-center gap-1.5 bg-sky-500/10 border border-sky-500/40 text-sky-300 font-semibold text-xs py-4 px-4 rounded-xl text-center">
+                        <Lock size={20} className="mb-1" />
+                        <span className="text-sm">Khusus Baca di Tempat</span>
+                        <span className="text-zinc-400 font-normal text-[11px] mt-0.5">Tidak tersedia untuk dipinjam</span>
+                        <span className="text-sky-200/80 font-normal text-[10px] mt-2 leading-snug border-t border-sky-500/20 pt-2 w-full flex items-center justify-center gap-1">
+                            <MapPin size={11} /> Kunjungi perpustakaan untuk membaca
+                        </span>
+                    </div>
+                    ) : hasAuthToken ? (
+                    <>
+                    {/* Penalti aktif → block semua aksi */}
+                    {queueStatus?.penaltyUntil && new Date(queueStatus.penaltyUntil) > new Date() ? (
+                    <div className="w-full flex flex-col items-center justify-center gap-1 bg-red-500/10 border border-red-500/40 text-red-400 font-semibold text-xs py-3 px-4 rounded-xl text-center">
+                        <XCircle size={16} className="mb-0.5" />
+                        <span>Masa Penalti Aktif</span>
+                        <span className="text-zinc-400 font-normal text-[11px]">
+                        Hingga {new Date(queueStatus.penaltyUntil).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+                        </span>
+                        <span className="text-zinc-500 font-normal text-[10px] mt-1">Tidak bisa pinjam atau masuk antrian</span>
+                    </div>
                     ) : (
-                        <>
-                        <BookOpen size={18} /> Pinjam Buku Ini
-                        </>
+                    <>
+                    {/* Stock available → normal borrow */}
+                    {(!queueStatus || queueStatus.availableStock > 0) && (
+                        <button
+                        onClick={handleBorrow}
+                        disabled={isBorrowing}
+                        className="w-full flex items-center justify-center gap-2 bg-[#C89B7B] text-black font-bold text-sm py-3 px-6 rounded-xl hover:bg-white hover:scale-[1.02] active:scale-95 transition-all duration-300 shadow-lg shadow-[#C89B7B]/20 disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:scale-100"
+                        >
+                        {isBorrowing ? (
+                            <><Loader2 size={18} className="animate-spin" /> Sedang Memproses...</>
+                        ) : (
+                            <><BookOpen size={18} /> Pinjam Buku Ini</>
+                        )}
+                        </button>
                     )}
-                    </button>
+
+                    {/* Stock = 0 + user already queued → show position */}
+                    {queueStatus && queueStatus.availableStock <= 0 && queueStatus.isUserQueued && (
+                        <div className="w-full flex flex-col items-center justify-center gap-1 bg-amber-500/10 border border-amber-500/40 text-amber-400 font-semibold text-xs py-3 px-4 rounded-xl text-center">
+                        <List size={15} className="mb-0.5" />
+                        <span>Anda dalam antrian</span>
+                        <span className="text-amber-300 font-bold text-sm">Posisi #{queueStatus.userPosition}</span>
+                        <span className="text-zinc-500 font-normal">Estimasi ±{queueStatus.estimatedWaitDays} hari</span>
+                        </div>
+                    )}
+
+                    {/* Stock = 0 + queue full → disabled */}
+                    {queueStatus && queueStatus.availableStock <= 0 && !queueStatus.isUserQueued && queueStatus.isQueueFull && (
+                        <button
+                        disabled
+                        className="w-full flex items-center justify-center gap-2 bg-zinc-800 border border-zinc-700 text-zinc-500 font-semibold text-xs py-3 px-4 rounded-xl cursor-not-allowed text-center leading-snug"
+                        >
+                        Antrian pinjam buku ini sudah penuh
+                        </button>
+                    )}
+
+                    {/* Stock = 0 + queue available → join queue */}
+                    {queueStatus && queueStatus.availableStock <= 0 && !queueStatus.isUserQueued && !queueStatus.isQueueFull && (
+                        <button
+                        onClick={handleJoinQueue}
+                        disabled={isJoiningQueue}
+                        className="w-full flex items-center justify-center gap-2 bg-amber-600 text-white font-bold text-sm py-3 px-6 rounded-xl hover:bg-amber-500 hover:scale-[1.02] active:scale-95 transition-all duration-300 shadow-lg shadow-amber-600/20 disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:scale-100"
+                        >
+                        {isJoiningQueue ? (
+                            <><Loader2 size={18} className="animate-spin" /> Memproses...</>
+                        ) : (
+                            <><List size={18} /> Masuk Antrian ({queueStatus.queueCount}/3)</>
+                        )}
+                        </button>
+                    )}
+                    </>
+                    )}
+                    </>
                     ) : (
                     <Link href="/login" className="w-full flex items-center justify-center gap-2 bg-zinc-800 text-white border border-zinc-700 font-bold text-sm md:text-base py-3 px-6 rounded-xl hover:bg-zinc-700 hover:border-zinc-500 transition-all duration-300">
                     <BookOpen size={18} /> Login untuk Pinjam
@@ -401,6 +494,24 @@
                 RIGHT COLUMN — info
             ════════════════════════════════ */}
             <div className="flex-1 min-w-0 flex flex-col gap-8">
+
+            {/* ── Locked Banner ── */}
+            {book.isLocked && (
+            <div className="bg-gradient-to-r from-sky-500/15 to-cyan-500/10 border border-sky-500/40 rounded-2xl p-4 md:p-5 flex items-start gap-4">
+                <div className="shrink-0 w-12 h-12 rounded-xl bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-sky-300">
+                <Lock size={22} />
+                </div>
+                <div className="flex-1">
+                <h3 className="text-sky-200 font-bold text-base md:text-lg flex items-center gap-2">
+                    Buku Khusus Baca di Tempat
+                </h3>
+                <p className="text-zinc-300 text-xs md:text-sm leading-relaxed mt-1">
+                    Buku ini ditetapkan sebagai koleksi <b>baca di tempat</b> oleh perpustakaan dan tidak dapat dipinjam pulang.
+                    Anda tetap dipersilakan datang ke <b>Titik Pandang</b> untuk membaca buku ini langsung di lokasi.
+                </p>
+                </div>
+            </div>
+            )}
 
             {/* ── Title block ── */}
             <div>

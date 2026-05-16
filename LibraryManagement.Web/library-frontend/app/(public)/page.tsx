@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Phone, Mail, Instagram, MessageCircle } from "lucide-react";
 import FeaturedBooks from "@/components/FeaturedBooks";
 import ScrollOnMount from "@/components/ScrollOnMount";
+import HeroCTAButton from "@/components/HeroCTAButton";
 
 export default function LandingPage() {
   const accentColor = "text-[#C89B7B]";
@@ -45,12 +46,9 @@ export default function LandingPage() {
           <p className="text-gray-300 text-lg md:text-xl mb-8 leading-relaxed max-w-2xl">
             Selamat datang di Titik Pandang. Temukan ratusan koleksi buku inspiratif, wawasan baru, dan cerita yang tak akan terlupakan. Mulailah petualangan membacamu hari ini.
           </p>
-          <Link
-            href="/koleksi"
+          <HeroCTAButton
             className={`${bgAccentColor} inline-block text-black font-bold uppercase tracking-wider py-3 px-10 rounded hover:bg-white hover:scale-105 transition duration-300 shadow-lg`}
-          >
-            Pinjam Buku
-          </Link>
+          />
         </div>
       </section>
 

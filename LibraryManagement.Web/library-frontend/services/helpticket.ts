@@ -115,6 +115,13 @@ export const getCustomerUnreadCount = async (): Promise<number> => {
   return data.count;
 };
 
+export const markCustomerRead = async (): Promise<void> => {
+  await fetch(`${API_BASE_URL}/tickets/my/mark-read`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+  });
+};
+
 export const closeTicket = async (id: number): Promise<void> => {
   const res = await fetch(`${API_BASE_URL}/tickets/${id}/close`, {
     method: "POST",

@@ -27,6 +27,13 @@ namespace Library.Infrastructure.Models // Sesuaikan namespace Anda
 
         public int ExtensionCount { get; set; } = 0;
 
+        public bool ReminderSent { get; set; } = false;
+
+        // Postpone fields (admin can postpone a Pending loan with reason & duration)
+        public DateTime? PostponedUntil { get; set; }
+        [MaxLength(500)]
+        public string? PostponedReason { get; set; }
+
         // Navigation Properties (Relasi)
         [ForeignKey("UserId")]
         public User User { get; set; }
@@ -35,5 +42,7 @@ namespace Library.Infrastructure.Models // Sesuaikan namespace Anda
         public Book Book { get; set; }
 
         public Fine? Fine { get; set; }
+
+        public ICollection<LoanExtensionRequest> ExtensionRequests { get; set; } = new List<LoanExtensionRequest>();
     }
 }

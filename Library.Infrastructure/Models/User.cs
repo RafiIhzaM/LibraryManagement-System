@@ -17,6 +17,7 @@ namespace Library.Infrastructure.Models
         public string Status { get; set; } = "Active";
         public string? PhoneNumber { get; set; }
         public DateTime? CreatedAt { get; set; }
+        public DateTime? PenaltyUntil { get; set; }
 
         [JsonIgnore]
         public ICollection<Loan> Loans { get; set; } = new List<Loan>();

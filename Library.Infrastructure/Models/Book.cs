@@ -25,6 +25,7 @@ public partial class Book
     public DateTime? CreatedAt { get; set; }
     public int TotalStock { get; set; } = 0;
     public int AvailableStock { get; set; } = 0;
+    public bool IsLocked { get; set; } = false;
 
     public virtual ICollection<BookImage> BookImages { get; set; } = new List<BookImage>();
 

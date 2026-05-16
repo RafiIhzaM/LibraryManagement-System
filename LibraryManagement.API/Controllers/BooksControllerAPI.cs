@@ -71,6 +71,7 @@ namespace LibraryManagement.API.Controllers
                     Genres = b.Genres.Select(g => new SimpleItem { Id = g.Id, Name = g.Name }).ToList(),
                     AverageRating = b.AverageRating,
                     ReviewCount = b.ReviewCount,
+                    IsLocked = b.IsLocked,
                 }).ToList();
 
                 // Return PagedResult berisi DTO
@@ -158,6 +159,7 @@ namespace LibraryManagement.API.Controllers
                     AverageRating = book.AverageRating,
                     ReviewCount = book.ReviewCount,
                     CanReview = canReview,
+                    IsLocked = book.IsLocked,
                 };
 
                 return Ok(response);
@@ -496,6 +498,30 @@ namespace LibraryManagement.API.Controllers
                 _logger.LogError(ex, "Error while logging book ID for partial update");
                 return StatusCode(500, "Internal Server Error. Silakan hubungi admin.");
             }   
+        }
+
+        [HttpPut("{id}/lock")]
+        public async Task<IActionResult> ToggleLock(int id, [FromBody] ToggleLockRequest dto)
+        {
+            try
+            {
+                var result = await _repo.ToggleLockAsync(id, dto.IsLocked);
+                var msg = dto.IsLocked
+                    ? $"Buku dikunci. {result.RejectedPendingCount} peminjaman pending dibatalkan, {result.ClearedQueueCount} antrian dihapus."
+                    : "Buku dibuka kembali untuk peminjaman.";
+                return Ok(new
+                {
+                    message = msg,
+                    isLocked = result.IsLocked,
+                    rejectedPendingCount = result.RejectedPendingCount,
+                    clearedQueueCount = result.ClearedQueueCount
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error toggling lock for book {BookId}", id);
+                return BadRequest(new { message = ex.Message });
+            }
         }
 
         [HttpDelete("{id}")]
