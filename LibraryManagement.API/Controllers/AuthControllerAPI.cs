@@ -49,7 +49,13 @@ namespace LibraryManagement.API.Controllers
                 return Unauthorized(new { message = "Email atau Password salah." });
             }
 
-            // 3. Jika cocok, buatkan JWT Token
+            // 3. Cek status akun — akun Inactive tidak boleh login
+            if (user.Status != "Active")
+            {
+                return Unauthorized(new { message = "Akun Anda telah dinonaktifkan. Silakan hubungi admin perpustakaan." });
+            }
+
+            // 4. Jika cocok, buatkan JWT Token
             var token = GenerateJwtToken(user);
 
             // 4. Kembalikan Response
@@ -76,7 +82,8 @@ namespace LibraryManagement.API.Controllers
             {
                 new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
                 new Claim(JwtRegisteredClaimNames.Email, user.Email),
-                new Claim(ClaimTypes.Role, user.Role)
+                new Claim(ClaimTypes.Role, user.Role),
+                new Claim("is_privileged", user.IsPrivileged ? "true" : "false")
             };
 
             var token = new JwtSecurityToken(

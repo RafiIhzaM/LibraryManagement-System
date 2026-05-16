@@ -9,7 +9,7 @@ namespace LibraryManagement.API.Controllers
 {
     [Route("api/dashboard")]
     [ApiController]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,SuperAdmin")]
     public class DashboardControllerAPI : ControllerBase
     {
         private readonly LibraryDbContext _context;

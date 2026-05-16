@@ -10,7 +10,7 @@ namespace LibraryManagement.API.Controllers
 {
     [Route("api/genre")]
     [ApiController]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,SuperAdmin")]
     public class GenreControllerAPI : ControllerBase
     {
         private readonly IGenreRepo _repo;

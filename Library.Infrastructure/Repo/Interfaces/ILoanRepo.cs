@@ -14,6 +14,7 @@ namespace Library.Infrastructure.Repositories
         Task<Loan> RejectLoanAsync(int loanId, string reason);
         Task<Loan> PostponeLoanAsync(int loanId, int days, string reason);
         Task CancelPostponedByUserAsync(int loanId, int userId);
+        Task CancelPendingByUserAsync(int loanId, int userId);
         Task ReleasePostponedToQueueAsync(int loanId);
         Task CancelQueueAsync(int queueId, int userId);
         Task<IEnumerable<BookQueue>> GetAllQueuesAsync();

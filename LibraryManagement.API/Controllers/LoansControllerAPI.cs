@@ -68,6 +68,7 @@ namespace LibraryManagement.API.Controllers
                 UserName = includeUser ? (loan.User?.FullName ?? "") : "",
                 UserEmail = includeUser ? loan.User?.Email : null,
                 UserPhone = includeUser ? loan.User?.PhoneNumber : null,
+                UserIsPrivileged = loan.User?.IsPrivileged ?? false,
                 BorrowDate = loan.BorrowDate,
                 DueDate = loan.DueDate,
                 ReturnDate = loan.ReturnDate,
@@ -124,7 +125,7 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpGet("all")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
         public async Task<IActionResult> GetAllLoans()
         {
             try
@@ -140,7 +141,7 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpGet("paged")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
         public async Task<IActionResult> GetLoansPaged(
             [FromQuery] string status = "Pending",
             [FromQuery] int page = 1,
@@ -162,7 +163,7 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpGet("summary")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
         public async Task<IActionResult> GetLoansSummary()
         {
             try
@@ -183,7 +184,7 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpPut("approve/{id}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
         public async Task<IActionResult> ApproveLoan(int id)
         {
             try
@@ -195,7 +196,7 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpPut("reject/{id}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
         public async Task<IActionResult> RejectLoan(int id, [FromBody] RejectLoanRequest dto)
         {
             try
@@ -207,7 +208,7 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpPut("postpone/{id}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
         public async Task<IActionResult> PostponeLoan(int id, [FromBody] PostponeLoanRequest dto)
         {
             try
@@ -224,7 +225,7 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpPut("postpone/{id}/release-to-queue")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
         public async Task<IActionResult> ReleasePostponedToQueue(int id)
         {
             try
@@ -249,8 +250,22 @@ namespace LibraryManagement.API.Controllers
             catch (Exception ex) { return BadRequest(new { message = ex.Message }); }
         }
 
+        [HttpPut("pending/{id}/cancel")]
+        [Authorize(Roles = "Customer")]
+        public async Task<IActionResult> CancelPending(int id)
+        {
+            try
+            {
+                var userId = GetUserId();
+                if (userId == null) return Unauthorized(new { message = "Sesi tidak valid." });
+                await _loanRepo.CancelPendingByUserAsync(id, userId.Value);
+                return Ok(new { message = "Peminjaman berhasil dibatalkan." });
+            }
+            catch (Exception ex) { return BadRequest(new { message = ex.Message }); }
+        }
+
         [HttpGet("queue/all")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
         public async Task<IActionResult> GetAllQueues()
         {
             try
@@ -287,7 +302,7 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpDelete("queue/{id}/by-admin")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
         public async Task<IActionResult> RemoveQueueByAdmin(int id, [FromBody] RejectLoanRequest dto)
         {
             try
@@ -313,7 +328,7 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpPut("return/{id}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
         public async Task<IActionResult> ReturnLoan(int id)
         {
             try
@@ -377,7 +392,7 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpGet("extensions/pending")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
         public async Task<IActionResult> GetPendingExtensions()
         {
             try
@@ -393,7 +408,7 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpPut("extensions/{requestId}/approve")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
         public async Task<IActionResult> ApproveExtension(int requestId)
         {
             try
@@ -405,7 +420,7 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpPut("extensions/{requestId}/reject")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
         public async Task<IActionResult> RejectExtension(int requestId, [FromBody] RejectExtensionRequest dto)
         {
             try

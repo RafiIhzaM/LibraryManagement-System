@@ -185,7 +185,8 @@ export default function AdminPeminjamanPage() {
     catch (e) { toast.error(e instanceof Error ? e.message : "Gagal menyetujui."); }
   };
 
-  const getDaysOverdue = (dueDateStr: string): number => {
+  const getDaysOverdue = (dueDateStr: string | null): number => {
+    if (!dueDateStr) return 0;
     const diff = Date.now() - new Date(dueDateStr).getTime();
     return diff > 0 ? Math.ceil(diff / (1000 * 60 * 60 * 24)) : 0;
   };
@@ -520,7 +521,14 @@ export default function AdminPeminjamanPage() {
                   return (
                     <tr key={loan.loanId} className="hover:bg-zinc-800/30 transition">
                       <td className="p-4">
-                        <div className="font-semibold text-white">{loan.userName}</div>
+                        <div className="font-semibold text-white flex items-center gap-1.5">
+                          {loan.userName}
+                          {loan.userIsPrivileged && (
+                            <span className="bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[9px] font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wider">
+                              Khusus
+                            </span>
+                          )}
+                        </div>
                         {activeTab === "Returned" && <div className="text-xs text-zinc-500 mt-0.5">ID User: {loan.userId}</div>}
                         {activeTab !== "Returned" && (
                           <div className="flex flex-col gap-1 mt-1.5">
@@ -553,7 +561,9 @@ export default function AdminPeminjamanPage() {
                         {activeTab === "Active" && (
                           <div className="flex flex-col gap-1.5">
                             <span className="text-red-400/90 text-xs font-bold bg-red-400/10 px-2.5 py-1 rounded-md">
-                              {new Date(loan.dueDate).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}
+                              {loan.dueDate
+                                ? new Date(loan.dueDate).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })
+                                : <span className="text-amber-300">Tanpa Batas</span>}
                             </span>
                             {hasPendingExt && (
                               <span className="flex items-center gap-1 text-purple-400 text-[11px] font-semibold bg-purple-400/10 px-2.5 py-1 rounded-md w-fit">

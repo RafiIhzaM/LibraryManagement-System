@@ -51,7 +51,7 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpGet("all")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
         public async Task<IActionResult> GetAllFines([FromQuery] string? status)
         {
             try
@@ -81,7 +81,7 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpPut("pay/{fineId}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
         public async Task<IActionResult> MarkAsPaid(int fineId)
         {
             try

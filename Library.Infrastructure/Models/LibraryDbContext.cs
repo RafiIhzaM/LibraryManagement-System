@@ -271,6 +271,10 @@ public partial class LibraryDbContext : DbContext
             entity.Property(e => e.PenaltyUntil)
                 .HasColumnType("timestamp with time zone")
                 .HasColumnName("penalty_until");
+
+            entity.Property(e => e.IsPrivileged)
+                .HasDefaultValue(false)
+                .HasColumnName("is_privileged");
         });
 
         modelBuilder.Entity<Loan>(entity =>

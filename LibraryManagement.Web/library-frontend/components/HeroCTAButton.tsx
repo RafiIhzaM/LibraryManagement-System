@@ -10,7 +10,8 @@ export default function HeroCTAButton({ className }: { className?: string }) {
   useEffect(() => {
     const user = getUserFromToken();
     if (!user) return;
-    setHref(user.role === "Admin" ? "/admin/peminjaman" : "/customer/dashboard");
+    const isStaff = user.role === "Admin" || user.role === "SuperAdmin";
+    setHref(isStaff ? "/admin/peminjaman" : "/customer/dashboard");
   }, []);
 
   return (

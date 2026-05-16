@@ -101,7 +101,7 @@ namespace Library.Infrastructure.Repo
             if (ticket != null)
             {
                 ticket.UpdatedAt = DateTime.UtcNow;
-                if (senderRole == "Admin")
+                if (senderRole == "Admin" || senderRole == "SuperAdmin")
                     ticket.Status = "Replied";
                 else if (senderRole == "Customer" && ticket.Status == "Replied")
                     ticket.Status = "Open";

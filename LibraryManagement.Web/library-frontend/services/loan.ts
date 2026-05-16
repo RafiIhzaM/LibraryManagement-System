@@ -154,6 +154,20 @@ export const releasePostponedToQueue = async (loanId: number) => {
   return await response.json();
 };
 
+export const cancelPendingLoan = async (loanId: number) => {
+  const token = localStorage.getItem("token");
+  const response = await fetch(`${API_BASE_URL}/loans/pending/${loanId}/cancel`, {
+    method: "PUT",
+    headers: { "Authorization": `Bearer ${token}` }
+  });
+  if (!response.ok) {
+    const text = await response.text();
+    try { throw new Error(JSON.parse(text).message ?? text); }
+    catch { throw new Error(text); }
+  }
+  return await response.json();
+};
+
 export const cancelPostponedLoan = async (loanId: number) => {
   const token = localStorage.getItem("token");
   const response = await fetch(`${API_BASE_URL}/loans/postpone/${loanId}/cancel`, {

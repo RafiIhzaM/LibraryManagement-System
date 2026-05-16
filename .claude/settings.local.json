@@ -35,7 +35,8 @@
       "Bash(rtk wc *)",
       "Bash(rtk grep *)",
       "Bash(rtk read *)",
-      "Bash(rtk git *)"
+      "Bash(rtk git *)",
+      "Bash(rtk find *)"
     ]
   }
 }

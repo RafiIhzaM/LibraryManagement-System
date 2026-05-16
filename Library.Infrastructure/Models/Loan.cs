@@ -17,8 +17,7 @@ namespace Library.Infrastructure.Models // Sesuaikan namespace Anda
 
         public DateTime BorrowDate { get; set; } = DateTime.UtcNow;
 
-        [Required]
-        public DateTime DueDate { get; set; } // Tanggal wajib kembali
+        public DateTime? DueDate { get; set; } // Nullable: customer khusus (IsPrivileged) tidak punya batas waktu
 
         public DateTime? ReturnDate { get; set; } // Nullable, diisi saat buku dikembalikan
 

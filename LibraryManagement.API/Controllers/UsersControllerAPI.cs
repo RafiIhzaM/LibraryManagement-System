@@ -25,7 +25,7 @@ namespace LibraryManagement.API.Controllers
 
         // GET: api/users
         [HttpGet]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
         public async Task<IActionResult> GetAllUsers()
         {
             var users = await _repo.GetAllUsersAsync();
@@ -43,7 +43,7 @@ namespace LibraryManagement.API.Controllers
 
         // GET: api/users/{id}
         [HttpGet("{id}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
         public async Task<IActionResult> GetUserById(int id)
         {
             var user = await _repo.GetUserByIdAsync(id);
@@ -63,7 +63,7 @@ namespace LibraryManagement.API.Controllers
 
         // PUT: api/users/{id}
         [HttpPut("{id}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
         public async Task<IActionResult> UpdateUser(int id, [FromBody] UpdateUserRequest request)
         {
             var user = await _repo.GetUserByIdAsync(id);
@@ -91,7 +91,7 @@ namespace LibraryManagement.API.Controllers
 
         // DELETE: api/users/{id}
         [HttpDelete("{id}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
         public async Task<IActionResult> DeleteUser(int id)
         {
             var user = await _repo.GetUserByIdAsync(id);

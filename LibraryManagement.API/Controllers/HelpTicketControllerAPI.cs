@@ -56,7 +56,7 @@ namespace LibraryManagement.API.Controllers
 
         // GET /api/tickets/admin/all — Admin lihat semua tiket
         [HttpGet("admin/all")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
         public async Task<IActionResult> GetAllTickets()
         {
             var tickets = await _repo.GetAllTicketsAsync();
@@ -75,7 +75,7 @@ namespace LibraryManagement.API.Controllers
 
         // GET /api/tickets/admin/unread-count — Badge sidebar admin (per-admin: hanya tiket yang belum diambil siapapun atau dipegang admin ini)
         [HttpGet("admin/unread-count")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
         public async Task<IActionResult> GetUnreadCount()
         {
             return Ok(new { count = await _repo.GetUnreadCountAsync(GetUserId()) });
@@ -181,6 +181,7 @@ namespace LibraryManagement.API.Controllers
                 if (ticket.AssignedAdminId == null)
                     await _repo.AssignAdminAsync(id, userId);
             }
+            // SuperAdmin: bypass — boleh chat di tiket manapun tanpa ambil alih AssignedAdminId
 
             var msg = await _repo.SendMessageAsync(id, userId, role, request.Message.Trim());
             return Ok(new TicketMessageResponse
@@ -196,18 +197,32 @@ namespace LibraryManagement.API.Controllers
 
         // POST /api/tickets/{id}/close — Admin tutup tiket
         [HttpPost("{id:int}/close")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
         public async Task<IActionResult> CloseTicket(int id)
         {
             var ticket = await _repo.GetTicketByIdAsync(id);
             if (ticket == null) return NotFound(new { message = "Tiket tidak ditemukan." });
             if (ticket.Status == "Closed")
                 return BadRequest(new { message = "Tiket sudah ditutup." });
-            if (ticket.AssignedAdminId != null && ticket.AssignedAdminId != GetUserId())
+            if (GetUserRole() != "SuperAdmin" && ticket.AssignedAdminId != null && ticket.AssignedAdminId != GetUserId())
                 return StatusCode(403, new { message = "Hanya admin yang menangani tiket ini yang dapat menutupnya." });
 
             await _repo.CloseTicketAsync(id);
             return Ok(new { message = "Tiket berhasil ditutup." });
+        }
+
+        // SuperAdmin override: tutup tiket apapun tanpa peduli siapa yang menangani
+        [HttpPost("{id:int}/force-close")]
+        [Authorize(Roles = "SuperAdmin")]
+        public async Task<IActionResult> ForceCloseTicket(int id)
+        {
+            var ticket = await _repo.GetTicketByIdAsync(id);
+            if (ticket == null) return NotFound(new { message = "Tiket tidak ditemukan." });
+            if (ticket.Status == "Closed")
+                return BadRequest(new { message = "Tiket sudah ditutup." });
+
+            await _repo.CloseTicketAsync(id);
+            return Ok(new { message = "Tiket berhasil ditutup oleh SuperAdmin." });
         }
     }
 }

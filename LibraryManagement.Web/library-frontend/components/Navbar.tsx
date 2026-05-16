@@ -105,10 +105,10 @@ export default function Navbar() {
                       <p className="text-white font-semibold truncate text-sm">{userData.name}</p>
                       <p className="text-zinc-400 text-xs truncate mt-0.5">{userData.email}</p>
                     </div>
-                    <Link href={userData.role === "Admin" ? "/admin/peminjaman" : "/customer/dashboard"} className="flex items-center gap-3 px-4 py-2.5 text-sm text-zinc-300 hover:text-white hover:bg-zinc-800 transition text-left group">
-                      <LayoutDashboard size={16} className="text-zinc-500 group-hover:text-white transition" /> {userData.role === "Admin" ? "Ruang Admin" : "Dashboard Saya"}
+                    <Link href={(userData.role === "Admin" || userData.role === "SuperAdmin") ? "/admin/peminjaman" : "/customer/dashboard"} className="flex items-center gap-3 px-4 py-2.5 text-sm text-zinc-300 hover:text-white hover:bg-zinc-800 transition text-left group">
+                      <LayoutDashboard size={16} className="text-zinc-500 group-hover:text-white transition" /> {(userData.role === "Admin" || userData.role === "SuperAdmin") ? "Ruang Admin" : "Dashboard Saya"}
                     </Link>
-                    <Link href={userData.role === "Admin" ? "/admin/profile" : "/customer/profile"} className="flex items-center gap-3 px-4 py-2.5 text-sm text-zinc-300 hover:text-white hover:bg-zinc-800 transition text-left group">
+                    <Link href={(userData.role === "Admin" || userData.role === "SuperAdmin") ? "/admin/profile" : "/customer/profile"} className="flex items-center gap-3 px-4 py-2.5 text-sm text-zinc-300 hover:text-white hover:bg-zinc-800 transition text-left group">
                       <Settings size={16} className="text-zinc-500 group-hover:text-white transition" /> Pengaturan Akun
                     </Link>
                     <button onClick={handleLogout} className="flex items-center gap-3 px-4 py-2.5 text-sm text-red-400 hover:text-red-300 hover:bg-zinc-800 transition text-left group">

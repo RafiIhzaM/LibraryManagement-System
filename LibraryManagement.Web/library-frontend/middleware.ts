@@ -24,12 +24,14 @@ export function middleware(request: NextRequest) {
     }
   }
 
+  const isStaff = userRole === 'Admin' || userRole === 'SuperAdmin';
+
   // --- PROTEKSI ROUTE CUSTOMER ---
   if (isCustomerRoute) {
     if (!hasValidToken) {
       return NextResponse.redirect(new URL('/login', request.url));
     }
-    if (userRole === 'Admin') {
+    if (isStaff) {
       return NextResponse.redirect(new URL('/admin', request.url));
     }
   }
@@ -39,15 +41,15 @@ export function middleware(request: NextRequest) {
     if (!hasValidToken) {
       return NextResponse.redirect(new URL('/login', request.url));
     }
-    if (userRole !== 'Admin') {
-      // Jika role bukan Admin, lempar ke dashboard customer
+    if (!isStaff) {
+      // Jika role bukan Admin/SuperAdmin, lempar ke dashboard customer
       return NextResponse.redirect(new URL('/customer/dashboard', request.url));
     }
   }
 
   // Jika sudah login, cegah akses ulang ke halaman login
   if (isAuthRoute && hasValidToken) {
-    if (userRole === 'Admin') {
+    if (isStaff) {
       return NextResponse.redirect(new URL('/admin/peminjaman', request.url));
     }
     return NextResponse.redirect(new URL('/customer/dashboard', request.url));

@@ -57,7 +57,7 @@ export default function CustomerLayout({ children }: { children: React.ReactNode
 
   return (
     // Wrapper Utama: Wajib h-screen w-full dan overflow-hidden agar tidak scrolling ganda
-    <div className="flex h-screen w-full bg-[#0a0a0a] text-white overflow-hidden font-sans">
+    <div className="flex h-dvh w-full bg-[#0a0a0a] text-white overflow-hidden font-sans">
       
       <CustomerSidebar
         isMobileOpen={isMobileNavOpen}
@@ -120,7 +120,7 @@ export default function CustomerLayout({ children }: { children: React.ReactNode
         </header>
 
         {/* Scrollable Main Area */}
-        <main className="flex-1 overflow-y-auto bg-[#0a0a0a] p-4 md:p-6 w-full custom-scrollbar">
+        <main className="flex-1 overflow-y-auto bg-[#0a0a0a] p-4 md:p-6 w-full custom-scrollbar pb-12 md:pb-6">
           {children}
         </main>
       </div>

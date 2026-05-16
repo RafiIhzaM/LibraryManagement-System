@@ -7,7 +7,8 @@ import {
   RefreshCw, Info, Camera, X, Upload, XCircle, List, Timer
 } from "lucide-react";
 import toast from "react-hot-toast";
-import { getMyLoans, submitExtensionRequest, getMyQueue, cancelQueueEntry, cancelPostponedLoan } from "@/services/loan";
+import Swal from "sweetalert2";
+import { getMyLoans, submitExtensionRequest, getMyQueue, cancelQueueEntry, cancelPostponedLoan, cancelPendingLoan } from "@/services/loan";
 import { getMyFines, formatRupiah } from "@/services/fine";
 import { getMyReview } from "@/services/review";
 import { getFullImageUrl } from "@/services/base";
@@ -70,16 +71,38 @@ export default function MyBooksPage() {
   const unpaidCount = fines.filter((f) => f.status === "Unpaid").length;
   const queueCount = queueItems.length + postponedLoans.length;
 
+  const confirmDialog = async (title: string, text: string, confirmText = "Ya, Lanjutkan") => {
+    const result = await Swal.fire({
+      title,
+      text,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: confirmText,
+      cancelButtonText: "Tidak",
+      background: "#111111",
+      color: "#fff",
+      confirmButtonColor: "#dc2626",
+      cancelButtonColor: "#3f3f46",
+    });
+    return result.isConfirmed;
+  };
+
   const handleCancelQueue = async (queueId: number) => {
-    if (!window.confirm("Keluar dari antrian ini? Tindakan tidak dapat dibatalkan.")) return;
+    if (!(await confirmDialog("Keluar dari Antrian?", "Tindakan ini tidak dapat dibatalkan. Anda perlu masuk antrian lagi jika ingin meminjam buku ini.", "Ya, Keluar"))) return;
     try { await cancelQueueEntry(queueId); toast.success("Berhasil keluar dari antrian."); await fetchAll(); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Gagal keluar dari antrian."); }
   };
 
   const handleCancelPostponed = async (loanId: number) => {
-    if (!window.confirm("Batalkan permintaan peminjaman yang ditunda ini? Anda perlu mengajukan ulang jika ingin meminjam lagi.")) return;
+    if (!(await confirmDialog("Batalkan Permintaan?", "Permintaan peminjaman yang ditunda akan dibatalkan. Anda perlu mengajukan ulang jika ingin meminjam lagi.", "Ya, Batalkan"))) return;
     try { await cancelPostponedLoan(loanId); toast.success("Permintaan peminjaman dibatalkan."); await fetchAll(); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Gagal membatalkan."); }
+  };
+
+  const handleCancelPending = async (loanId: number) => {
+    if (!(await confirmDialog("Batalkan Peminjaman?", "Stok buku akan dikembalikan dan Anda perlu mengajukan ulang jika ingin meminjam lagi.", "Ya, Batalkan"))) return;
+    try { await cancelPendingLoan(loanId); toast.success("Peminjaman berhasil dibatalkan."); await fetchAll(); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Gagal membatalkan peminjaman."); }
   };
 
   if (isLoading) {
@@ -92,7 +115,7 @@ export default function MyBooksPage() {
   }
 
   return (
-    <div className="p-6 md:p-10 max-w-6xl mx-auto min-h-screen">
+    <div className="p-6 md:p-10 max-w-6xl mx-auto">
       <div className="mb-10">
         <h1 className="text-3xl font-serif font-bold text-white mb-2">Buku Saya</h1>
         <p className="text-zinc-400 text-sm">Pantau status peminjaman dan riwayat bacaan Anda di sini.</p>
@@ -230,6 +253,7 @@ export default function MyBooksPage() {
                   reviewedBookIds={reviewedBookIds}
                   onOpenExtend={(attemptNumber) => setExtendModal({ loanId: loan.loanId, bookTitle: loan.bookTitle, attemptNumber })}
                   onOpenReview={() => setReviewModal({ bookId: loan.bookId, bookTitle: loan.bookTitle })}
+                  onCancelPending={() => handleCancelPending(loan.loanId)}
                 />
               ))}
             </div>
@@ -387,22 +411,26 @@ function LoanCard({
   reviewedBookIds,
   onOpenExtend,
   onOpenReview,
+  onCancelPending,
 }: {
   loan: LoanItem;
   activeTab: string;
   reviewedBookIds: Set<number>;
   onOpenExtend: (attemptNumber: number) => void;
   onOpenReview: () => void;
+  onCancelPending: () => void;
 }) {
   const requests = loan.extensionRequests ?? [];
   const pending = requests.find((r) => r.status === "Pending");
   const lastRejected = requests.find((r) => r.status === "Rejected" && r.rejectionReason && r.rejectionReason !== "Dibatalkan otomatis karena buku telah dikembalikan.");
   const approvedCount = loan.extensionCount;
-  const isOverdue = !pending && new Date() > new Date(loan.dueDate);
+  const hasNoDueDate = !loan.dueDate;
+  const isOverdue = !pending && !hasNoDueDate && new Date() > new Date(loan.dueDate!);
   const isMaxed = approvedCount >= MAX_EXTENSIONS;
   const nextAttempt = approvedCount + 1;
 
-  const canRequestExtension = activeTab === "Active" && !pending && !isOverdue && !isMaxed;
+  // Customer khusus (no due date) tidak perlu fitur perpanjangan
+  const canRequestExtension = activeTab === "Active" && !pending && !isOverdue && !isMaxed && !hasNoDueDate;
 
   // Pickup countdown for Pending tab (7 hari dari BorrowDate)
   const pickupDeadline = new Date(new Date(loan.borrowDate).getTime() + 7 * 24 * 60 * 60 * 1000);
@@ -434,9 +462,15 @@ function LoanCard({
             {activeTab === "Active" && (
               <div className="flex flex-col">
                 <span className="text-[10px] uppercase tracking-wider text-red-400/80 font-semibold">Tenggat Waktu</span>
-                <span className={`text-xs font-bold ${pending ? "text-yellow-400" : "text-red-400"}`}>
-                  {new Date(loan.dueDate).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}
-                  {pending && <span className="text-[10px] font-normal text-yellow-500/80 ml-1">(ditahan)</span>}
+                <span className={`text-xs font-bold ${hasNoDueDate ? "text-amber-400" : pending ? "text-yellow-400" : "text-red-400"}`}>
+                  {hasNoDueDate ? (
+                    <span className="flex items-center gap-1">Tanpa Batas Waktu <span className="text-[10px] font-normal text-amber-500/80">(khusus)</span></span>
+                  ) : (
+                    <>
+                      {new Date(loan.dueDate!).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}
+                      {pending && <span className="text-[10px] font-normal text-yellow-500/80 ml-1">(ditahan)</span>}
+                    </>
+                  )}
                 </span>
               </div>
             )}
@@ -505,6 +539,15 @@ function LoanCard({
             >
               <Star size={12} />
               {reviewedBookIds.has(loan.bookId) ? "Edit Ulasan" : "Berikan Ulasan"}
+            </button>
+          )}
+
+          {activeTab === "Pending" && (
+            <button
+              onClick={onCancelPending}
+              className="mt-3 w-full flex items-center justify-center gap-1.5 py-2 rounded-lg border border-red-500/40 text-red-400 text-xs font-semibold hover:bg-red-500/10 transition-colors"
+            >
+              <XCircle size={12} /> Batalkan Peminjaman
             </button>
           )}
         </div>

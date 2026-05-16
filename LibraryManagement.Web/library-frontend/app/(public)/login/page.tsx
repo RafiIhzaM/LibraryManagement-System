@@ -153,10 +153,10 @@ function LoginContent() {
         
         document.cookie = `token=${data.token}; path=/; max-age=86400; SameSite=Lax`; // 24 jam
         
-        if (data.role === "Admin") {
-          router.push("/admin/peminjaman"); 
+        if (data.role === "Admin" || data.role === "SuperAdmin") {
+          router.push("/admin/peminjaman");
         } else {
-          router.push("/customer/dashboard"); 
+          router.push("/customer/dashboard");
         }
 
       } else if (!isOtpStep) {

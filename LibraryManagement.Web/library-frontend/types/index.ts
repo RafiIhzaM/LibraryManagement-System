@@ -85,12 +85,13 @@ export interface LoanItem {
   bookTitle: string;
   bookCoverUrl: string;
   borrowDate: string;
-  dueDate: string;
+  dueDate: string | null;
   returnDate: string;
   status: string;
   extensionCount: number;
   postponedUntil?: string | null;
   postponedReason?: string | null;
+  userIsPrivileged?: boolean;
   extensionRequests: ExtensionRequestItem[];
 }
 

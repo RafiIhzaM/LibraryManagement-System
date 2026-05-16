@@ -123,14 +123,38 @@ namespace Library.Infrastructure.Repositories
             var user = await _context.Users.FindAsync(userId);
             if (user == null) throw new Exception("User tidak ditemukan.");
             if (user.Status != "Active") throw new Exception("Akun Anda sedang ditangguhkan. Tidak bisa meminjam buku.");
-            EnsureNotPenalized(user);
 
             var book = await _context.Books
                 .Include(b => b.BookImages)
                 .FirstOrDefaultAsync(b => b.Id == bookId);
             if (book == null) throw new Exception("Buku tidak ditemukan.");
-            if (book.IsLocked) throw new Exception("Buku ini hanya tersedia untuk dibaca di tempat dan tidak dapat dipinjam pulang.");
             if (book.AvailableStock <= 0) throw new Exception("Maaf, stok buku ini sedang habis dipinjam.");
+
+            // Customer khusus bypass semua aturan selama stok masih ada → langsung Active, tanpa DueDate
+            if (user.IsPrivileged)
+            {
+                var nowPriv = DateTime.UtcNow;
+                var privLoan = new Loan
+                {
+                    UserId = userId,
+                    BookId = bookId,
+                    BorrowDate = nowPriv,
+                    DueDate = null,
+                    Status = "Active",
+                    ReminderSent = false
+                };
+                _context.Loans.Add(privLoan);
+                book.AvailableStock -= 1;
+                await _context.SaveChangesAsync();
+
+                privLoan.User = user;
+                privLoan.Book = book;
+                return privLoan;
+            }
+
+            EnsureNotPenalized(user);
+
+            if (book.IsLocked) throw new Exception("Buku ini hanya tersedia untuk dibaca di tempat dan tidak dapat dipinjam pulang.");
 
             var existingLoan = await _context.Loans
                 .FirstOrDefaultAsync(l => l.UserId == userId && l.BookId == bookId
@@ -161,7 +185,6 @@ namespace Library.Infrastructure.Repositories
             newLoan.User = user;
             newLoan.Book = book;
 
-            // Kirim email konfirmasi pengambilan
             var pickupDeadline = now.AddDays(PendingPickupDays);
             await SafeSendEmailAsync(
                 user.Email,
@@ -320,7 +343,6 @@ namespace Library.Infrastructure.Repositories
             try
             {
                 var returnTime = DateTime.UtcNow;
-                var dueDate = loan.DueDate.ToUniversalTime();
                 var gracePeriod = TimeSpan.FromHours(2);
 
                 loan.Status = "Returned";
@@ -335,8 +357,10 @@ namespace Library.Infrastructure.Repositories
                     pendingRequest.ReviewedAt = returnTime;
                 }
 
-                if (returnTime > dueDate + gracePeriod)
+                // Customer khusus (IsPrivileged) tidak punya DueDate → skip seluruh logika denda
+                if (loan.DueDate.HasValue && returnTime > loan.DueDate.Value.ToUniversalTime() + gracePeriod)
                 {
+                    var dueDate = loan.DueDate.Value.ToUniversalTime();
                     var pausedHours = loan.ExtensionRequests
                         .Where(r => r.CreatedAt > dueDate)
                         .Sum(r =>
@@ -385,7 +409,9 @@ namespace Library.Infrastructure.Repositories
                 throw new Exception("Data peminjaman tidak ditemukan.");
             if (loan.Status != "Active")
                 throw new Exception("Hanya peminjaman aktif yang bisa diperpanjang.");
-            if (DateTime.UtcNow > loan.DueDate)
+            if (!loan.DueDate.HasValue)
+                throw new Exception("Peminjaman ini tidak memiliki batas waktu, tidak perlu diperpanjang.");
+            if (DateTime.UtcNow > loan.DueDate.Value)
                 throw new Exception("Tidak bisa memperpanjang buku yang sudah melewati tenggat waktu.");
             if (loan.ExtensionCount >= MaxExtensions)
                 throw new Exception($"Batas perpanjangan sudah habis. Setiap buku hanya bisa diperpanjang maksimal {MaxExtensions} kali.");
@@ -417,7 +443,8 @@ namespace Library.Infrastructure.Repositories
 
             request.Status = "Approved";
             request.ReviewedAt = DateTime.UtcNow;
-            request.Loan.DueDate = request.Loan.DueDate.AddDays(ExtensionDurationDays);
+            if (request.Loan.DueDate.HasValue)
+                request.Loan.DueDate = request.Loan.DueDate.Value.AddDays(ExtensionDurationDays);
             request.Loan.ExtensionCount += 1;
 
             await _context.SaveChangesAsync();
@@ -465,13 +492,13 @@ namespace Library.Infrastructure.Repositories
             var user = await _context.Users.FindAsync(userId);
             if (user == null) throw new Exception("User tidak ditemukan.");
             if (user.Status != "Active") throw new Exception("Akun Anda sedang ditangguhkan. Tidak bisa masuk antrian.");
-            EnsureNotPenalized(user);
+            if (!user.IsPrivileged) EnsureNotPenalized(user);
 
             var book = await _context.Books
                 .Include(b => b.BookImages)
                 .FirstOrDefaultAsync(b => b.Id == bookId);
             if (book == null) throw new Exception("Buku tidak ditemukan.");
-            if (book.IsLocked) throw new Exception("Buku ini hanya tersedia untuk dibaca di tempat dan tidak dapat diantri.");
+            if (book.IsLocked && !user.IsPrivileged) throw new Exception("Buku ini hanya tersedia untuk dibaca di tempat dan tidak dapat diantri.");
             if (book.AvailableStock > 0)
                 throw new Exception("Stok buku masih tersedia. Silakan pinjam langsung.");
 
@@ -612,6 +639,32 @@ namespace Library.Infrastructure.Repositories
                 .FirstOrDefaultAsync(l => l.Id == loanId && l.UserId == userId);
             if (loan == null) throw new Exception("Data peminjaman tidak ditemukan.");
             if (loan.Status != "Postponed") throw new Exception("Peminjaman ini tidak sedang ditunda.");
+
+            await using var tx = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                loan.Status = "Rejected";
+                loan.Book.AvailableStock += 1;
+                await _context.SaveChangesAsync();
+
+                await ProcessNextInQueueAsync(loan.BookId, loan.Book);
+
+                await tx.CommitAsync();
+            }
+            catch
+            {
+                await tx.RollbackAsync();
+                throw;
+            }
+        }
+
+        public async Task CancelPendingByUserAsync(int loanId, int userId)
+        {
+            var loan = await _context.Loans
+                .Include(l => l.Book)
+                .FirstOrDefaultAsync(l => l.Id == loanId && l.UserId == userId);
+            if (loan == null) throw new Exception("Data peminjaman tidak ditemukan.");
+            if (loan.Status != "Pending") throw new Exception("Hanya peminjaman dengan status Menunggu Pengambilan yang dapat dibatalkan.");
 
             await using var tx = await _context.Database.BeginTransactionAsync();
             try
@@ -849,30 +902,35 @@ namespace Library.Infrastructure.Repositories
                 var user = entry.User;
                 if (user == null) continue;
 
-                // Skip jika user dalam penalti
-                if (user.PenaltyUntil.HasValue && user.PenaltyUntil.Value > DateTime.UtcNow)
-                    continue;
-
-                var activeCount = await _context.Loans
-                    .CountAsync(l => l.UserId == entry.UserId && (l.Status == "Active" || l.Status == "Pending"));
-                var hasSameBook = await _context.Loans
-                    .AnyAsync(l => l.UserId == entry.UserId && l.BookId == bookId
-                        && (l.Status == "Active" || l.Status == "Pending"));
-
-                if (activeCount >= MaxActiveLoans || hasSameBook)
+                // Customer khusus bypass semua cek (penalty, max loan, anti-duplikasi)
+                if (!user.IsPrivileged)
                 {
-                    entry.Status = "Expired";
-                    continue;
+                    if (user.PenaltyUntil.HasValue && user.PenaltyUntil.Value > DateTime.UtcNow)
+                        continue;
+
+                    var activeCount = await _context.Loans
+                        .CountAsync(l => l.UserId == entry.UserId && (l.Status == "Active" || l.Status == "Pending"));
+                    var hasSameBook = await _context.Loans
+                        .AnyAsync(l => l.UserId == entry.UserId && l.BookId == bookId
+                            && (l.Status == "Active" || l.Status == "Pending"));
+
+                    if (activeCount >= MaxActiveLoans || hasSameBook)
+                    {
+                        entry.Status = "Expired";
+                        continue;
+                    }
                 }
 
                 var now = DateTime.UtcNow;
+                // Customer khusus dapat giliran antrian → langsung Active, tanpa DueDate, tanpa email pickup
+                var isPriv = user.IsPrivileged;
                 var newLoan = new Loan
                 {
                     UserId = entry.UserId,
                     BookId = bookId,
                     BorrowDate = now,
-                    DueDate = now.AddDays(LoanDurationDays),
-                    Status = "Pending",
+                    DueDate = isPriv ? (DateTime?)null : now.AddDays(LoanDurationDays),
+                    Status = isPriv ? "Active" : "Pending",
                     ReminderSent = false
                 };
                 _context.Loans.Add(newLoan);
@@ -883,13 +941,15 @@ namespace Library.Infrastructure.Repositories
 
                 await _context.SaveChangesAsync();
 
-                // Kirim email notifikasi: "buku siap diambil"
-                var deadline = now.AddDays(PendingPickupDays);
-                await SafeSendEmailAsync(
-                    user.Email,
-                    $"Buku '{book.Title}' siap diambil!",
-                    BuildPickupEmailBody(user.FullName, book.Title, deadline, fromQueue: true)
-                );
+                if (!isPriv)
+                {
+                    var deadline = now.AddDays(PendingPickupDays);
+                    await SafeSendEmailAsync(
+                        user.Email,
+                        $"Buku '{book.Title}' siap diambil!",
+                        BuildPickupEmailBody(user.FullName, book.Title, deadline, fromQueue: true)
+                    );
+                }
                 return;
             }
 

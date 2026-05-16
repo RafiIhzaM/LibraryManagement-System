@@ -10,7 +10,7 @@ namespace LibraryManagement.API.Controllers
 {
     [Route("api/publisher")]
     [ApiController]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,SuperAdmin")]
     public class PublisherControllerAPI : ControllerBase
     {
         private readonly IPublisherRepo _repo;

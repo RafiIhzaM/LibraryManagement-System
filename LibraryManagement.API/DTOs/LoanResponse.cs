@@ -11,9 +11,10 @@ namespace LibraryManagement.API.DTOs
         public string UserName { get; set; } = string.Empty;
         public string? UserEmail { get; set; }
         public string? UserPhone { get; set; }
+        public bool UserIsPrivileged { get; set; }
 
         public DateTime BorrowDate { get; set; }
-        public DateTime DueDate { get; set; }
+        public DateTime? DueDate { get; set; }
         public DateTime? ReturnDate { get; set; }
 
         public string Status { get; set; } = string.Empty;

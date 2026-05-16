@@ -15,6 +15,7 @@ namespace Library.Infrastructure.Models
         public string PasswordHash { get; set; } = null!;
         public string Role { get; set; } = null!;
         public string Status { get; set; } = "Active";
+        public bool IsPrivileged { get; set; } = false;
         public string? PhoneNumber { get; set; }
         public DateTime? CreatedAt { get; set; }
         public DateTime? PenaltyUntil { get; set; }

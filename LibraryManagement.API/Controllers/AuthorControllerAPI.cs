@@ -13,7 +13,7 @@ namespace LibraryManagement.API.Controllers
 {
     [Route("api/author")]
     [ApiController]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,SuperAdmin")]
     public class AuthorControllerAPI : ControllerBase
     {
         private readonly IAuthorRepo _repo;
