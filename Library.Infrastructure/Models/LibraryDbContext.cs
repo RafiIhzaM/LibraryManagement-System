@@ -31,6 +31,12 @@ public partial class LibraryDbContext : DbContext
 
     public DbSet<Review> Reviews { get; set; }
 
+    public DbSet<ReviewReply> ReviewReplies { get; set; }
+
+    public DbSet<ReviewLike> ReviewLikes { get; set; }
+
+    public DbSet<ReviewReport> ReviewReports { get; set; }
+
     public DbSet<Fine> Fines { get; set; }
 
     public DbSet<HelpTicket> HelpTickets { get; set; }
@@ -381,6 +387,13 @@ public partial class LibraryDbContext : DbContext
                 .HasDefaultValueSql("CURRENT_TIMESTAMP")
                 .HasColumnType("timestamp with time zone")
                 .HasColumnName("created_at");
+            entity.Property(e => e.UpdatedAt)
+                .HasColumnType("timestamp with time zone")
+                .HasColumnName("updated_at");
+            entity.Property(e => e.IsDeleted)
+                .HasDefaultValue(false)
+                .HasColumnName("is_deleted");
+            entity.Property(e => e.DeletedByUserId).HasColumnName("deleted_by_user_id");
 
             entity.HasIndex(e => new { e.UserId, e.BookId })
                 .IsUnique()
@@ -397,6 +410,107 @@ public partial class LibraryDbContext : DbContext
                 .HasForeignKey(d => d.BookId)
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_review_book");
+        });
+
+        modelBuilder.Entity<ReviewReply>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("review_replies_pkey");
+            entity.ToTable("review_replies");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.ReviewId).HasColumnName("review_id");
+            entity.Property(e => e.UserId).HasColumnName("user_id");
+            entity.Property(e => e.Content).HasMaxLength(500).HasColumnName("content");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp with time zone")
+                .HasColumnName("created_at");
+            entity.Property(e => e.UpdatedAt)
+                .HasColumnType("timestamp with time zone")
+                .HasColumnName("updated_at");
+            entity.Property(e => e.IsDeleted)
+                .HasDefaultValue(false)
+                .HasColumnName("is_deleted");
+            entity.Property(e => e.DeletedByUserId).HasColumnName("deleted_by_user_id");
+
+            entity.HasIndex(e => e.ReviewId).HasDatabaseName("idx_review_replies_review_id");
+
+            entity.HasOne(d => d.Review)
+                .WithMany(r => r.Replies)
+                .HasForeignKey(d => d.ReviewId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_reply_review");
+
+            entity.HasOne(d => d.User)
+                .WithMany()
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_reply_user");
+        });
+
+        modelBuilder.Entity<ReviewLike>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("review_likes_pkey");
+            entity.ToTable("review_likes");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TargetType).HasMaxLength(20).HasColumnName("target_type");
+            entity.Property(e => e.TargetId).HasColumnName("target_id");
+            entity.Property(e => e.UserId).HasColumnName("user_id");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp with time zone")
+                .HasColumnName("created_at");
+
+            entity.HasIndex(e => new { e.TargetType, e.TargetId, e.UserId })
+                .IsUnique()
+                .HasDatabaseName("review_likes_unique");
+
+            entity.HasIndex(e => new { e.TargetType, e.TargetId })
+                .HasDatabaseName("idx_review_likes_target");
+
+            entity.HasOne(d => d.User)
+                .WithMany()
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_like_user");
+        });
+
+        modelBuilder.Entity<ReviewReport>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("review_reports_pkey");
+            entity.ToTable("review_reports");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TargetType).HasMaxLength(20).HasColumnName("target_type");
+            entity.Property(e => e.TargetId).HasColumnName("target_id");
+            entity.Property(e => e.ReporterUserId).HasColumnName("reporter_user_id");
+            entity.Property(e => e.Reason).HasMaxLength(30).HasColumnName("reason");
+            entity.Property(e => e.CustomReason).HasMaxLength(500).HasColumnName("custom_reason");
+            entity.Property(e => e.Status)
+                .HasMaxLength(20)
+                .HasDefaultValue("Pending")
+                .HasColumnName("status");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp with time zone")
+                .HasColumnName("created_at");
+            entity.Property(e => e.ResolvedAt)
+                .HasColumnType("timestamp with time zone")
+                .HasColumnName("resolved_at");
+            entity.Property(e => e.ResolvedByUserId).HasColumnName("resolved_by_user_id");
+
+            entity.HasIndex(e => new { e.TargetType, e.TargetId, e.ReporterUserId })
+                .IsUnique()
+                .HasDatabaseName("review_reports_unique");
+
+            entity.HasIndex(e => e.Status).HasDatabaseName("idx_review_reports_status");
+
+            entity.HasOne(d => d.Reporter)
+                .WithMany()
+                .HasForeignKey(d => d.ReporterUserId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_report_reporter");
         });
 
         modelBuilder.Entity<Fine>(entity =>

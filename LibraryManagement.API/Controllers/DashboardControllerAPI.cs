@@ -44,8 +44,10 @@ namespace LibraryManagement.API.Controllers
             };
 
             // ── Top Borrowed ──
-            // Query dari Loans (bukan Books.Loans.Count) agar bisa filter tanggal
-            var loansQuery = _context.Loans.AsQueryable();
+            // Hanya hitung loan yang sudah disetujui admin (Active/Returned/Overdue).
+            // Pending, Postponed, Rejected tidak dihitung karena belum/tidak terjadi peminjaman riil.
+            var approvedStatuses = new[] { "Active", "Returned", "Overdue" };
+            var loansQuery = _context.Loans.Where(l => approvedStatuses.Contains(l.Status));
             if (cutoff.HasValue)
                 loansQuery = loansQuery.Where(l => l.BorrowDate >= cutoff.Value);
 
@@ -88,19 +90,33 @@ namespace LibraryManagement.API.Controllers
                 .ToList();
 
             // ── Top Rated ──
-            // Query dari Reviews agar bisa hitung rata-rata dalam periode tertentu
-            var reviewsQuery = _context.Reviews.AsQueryable();
+            // Query dari Reviews agar bisa hitung rata-rata dalam periode tertentu.
+            // Filter IsDeleted=false agar review yang dihapus admin (misal spam) tidak ikut terhitung.
+            var reviewsQuery = _context.Reviews.Where(r => !r.IsDeleted);
             if (cutoff.HasValue)
                 reviewsQuery = reviewsQuery.Where(r => r.CreatedAt >= cutoff.Value);
 
-            var ratedGroups = await reviewsQuery
+            var ratedAggregates = await reviewsQuery
                 .GroupBy(r => r.BookId)
                 .Select(g => new { BookId = g.Key, AvgRating = g.Average(r => (double)r.Rating), Count = g.Count() })
-                .Where(g => g.Count >= 2)
+                .ToListAsync();
+
+            // Prefer buku dengan ≥2 review (lebih representatif).
+            // Jika belum ada, fallback ke semua buku yang memiliki ≥1 review.
+            var ratedGroups = ratedAggregates.Where(g => g.Count >= 2)
                 .OrderByDescending(g => g.AvgRating)
                 .ThenByDescending(g => g.Count)
                 .Take(5)
-                .ToListAsync();
+                .ToList();
+
+            if (ratedGroups.Count == 0)
+            {
+                ratedGroups = ratedAggregates
+                    .OrderByDescending(g => g.AvgRating)
+                    .ThenByDescending(g => g.Count)
+                    .Take(5)
+                    .ToList();
+            }
 
             var ratedBookIds = ratedGroups.Select(g => g.BookId).ToList();
             var ratedBooks = await _context.Books

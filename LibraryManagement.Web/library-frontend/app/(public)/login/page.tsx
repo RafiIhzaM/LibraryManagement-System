@@ -37,16 +37,27 @@ function LoginContent() {
       setIsLogin(false);
     }
   }, [searchParams]);
-  
+
   const [isOtpStep, setIsOtpStep] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
-  
+
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [isResetStep, setIsResetStep] = useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState("");
+  const [otpCountdown, setOtpCountdown] = useState(0);
+
+  useEffect(() => {
+    if (isOtpStep || (isForgotPassword && isResetStep)) setOtpCountdown(60);
+  }, [isOtpStep, isForgotPassword, isResetStep]);
+
+  useEffect(() => {
+    if (otpCountdown <= 0) return;
+    const timer = setTimeout(() => setOtpCountdown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [otpCountdown]);
 
   // ---> 1. UPDATE STATE FORMDATA: Tambahkan phoneNumber <---
   const [formData, setFormData] = useState({ fullName: "", email: "", password: "", phoneNumber: "" });
@@ -200,6 +211,28 @@ function LoginContent() {
     }
   };
 
+  const handleResendOtp = async () => {
+    setIsLoading(true);
+    setAuthError("");
+    try {
+      const endpoint = isForgotPassword ? "forgot-password" : "send-otp";
+      const response = await fetch(`${API_BASE_URL}/auth/${endpoint}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: formData.email }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Gagal mengirim ulang OTP.");
+      toast.success("Kode OTP baru telah dikirim ke email Anda!");
+      setOtpCode("");
+      setOtpCountdown(60);
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : "Terjadi kesalahan.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const accentColor = "text-[#C89B7B]";
   const bgAccentColor = "bg-[#C89B7B]";
 
@@ -256,12 +289,28 @@ function LoginContent() {
                     <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none">
                       <KeyRound size={20} className={accentColor} />
                     </div>
-                    <input 
+                    <input
                       type="text" maxLength={6} value={otpCode}
                       onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))} required
                       className={`w-full bg-zinc-900 border ${authError ? 'border-red-500' : 'border-zinc-700'} text-white rounded-xl py-4 pl-12 pr-4 text-center text-2xl tracking-[0.5em] font-bold focus:outline-none focus:border-[#C89B7B] focus:ring-2 focus:ring-[#C89B7B]/50 transition`}
                       placeholder="------"
                     />
+                  </div>
+                  <div className="text-center">
+                    {otpCountdown > 0 ? (
+                      <p className="text-sm text-zinc-500">
+                        Kirim ulang dalam <span className={`${accentColor} font-semibold`}>{otpCountdown}s</span>
+                      </p>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleResendOtp}
+                        disabled={isLoading}
+                        className={`text-sm ${accentColor} hover:text-white transition underline underline-offset-4 disabled:opacity-50`}
+                      >
+                        Kirim Ulang OTP
+                      </button>
+                    )}
                   </div>
                 </div>
               )}

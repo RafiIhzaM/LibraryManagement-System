@@ -588,37 +588,6 @@ namespace LibraryManagement.API.Controllers
             return null;
         }
 
-        // Magic-bytes check: bandingkan ekstensi/MIME dengan signature asli file.
-        // Mencegah upload payload berbahaya yang di-rename .jpg / .webp.
-        private static async Task<bool> HasValidImageSignatureAsync(IFormFile file, string ext)
-        {
-            using var stream = file.OpenReadStream();
-            var buffer = new byte[12];
-            var read = await stream.ReadAsync(buffer.AsMemory(0, 12));
-            if (read < 4) return false;
-            // Tambahkan log sementara untuk mengintip 4 byte pertama dari file yang gagal
-            var hexSignature = BitConverter.ToString(buffer.Take(4).ToArray());
-            Console.WriteLine($"Ekstensi File: {ext} | Magic Bytes Asli: {hexSignature}");
-
-            return ext switch
-            {
-                // JPEG: FF D8 FF
-                ".jpg" or ".jpeg" =>
-                    buffer[0] == 0xFF && buffer[1] == 0xD8 && buffer[2] == 0xFF,
-
-                // PNG: 89 50 4E 47 0D 0A 1A 0A
-                ".png" => read >= 8
-                    && buffer[0] == 0x89 && buffer[1] == 0x50 && buffer[2] == 0x4E && buffer[3] == 0x47
-                    && buffer[4] == 0x0D && buffer[5] == 0x0A && buffer[6] == 0x1A && buffer[7] == 0x0A,
-
-                // WebP: "RIFF" .... "WEBP"
-                ".webp" => read >= 12
-                    && buffer[0] == 0x52 && buffer[1] == 0x49 && buffer[2] == 0x46 && buffer[3] == 0x46
-                    && buffer[8] == 0x57 && buffer[9] == 0x45 && buffer[10] == 0x42 && buffer[11] == 0x50,
-
-                _ => false,
-            };
-        }
 
         [HttpGet("daily-picks")]
         [AllowAnonymous] // Bebas diakses tanpa login karena untuk landing page

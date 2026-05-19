@@ -6,6 +6,8 @@ interface TokenPayload {
   "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress"?: string;
   unique_name?: string;
   "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"?: string;
+  nameid?: string;
+  "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"?: string;
   is_privileged?: string;
   [key: string]: unknown;
 }
@@ -36,13 +38,18 @@ export function getTokenRole(token: string): string | null {
  * Mengambil data user dari token JWT di localStorage.
  * Mengurangi kebutuhan menyimpan data sensitif secara terpisah di localStorage.
  */
-export function getUserFromToken(): { name: string; email: string; role: string; isPrivileged: boolean } | null {
+export function getUserFromToken(): { id: number | null; name: string; email: string; role: string; isPrivileged: boolean } | null {
   if (typeof window === "undefined") return null;
   const token = localStorage.getItem("token");
   if (!token || !isTokenValid(token)) return null;
 
   const payload = decodeToken(token);
   if (!payload) return null;
+
+  const idStr = (payload.nameid
+    || payload["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"]
+    || "") as string;
+  const idNum = idStr ? Number(idStr) : NaN;
 
   const name = (payload.unique_name
     || payload["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"]
@@ -61,7 +68,7 @@ export function getUserFromToken(): { name: string; email: string; role: string;
 
   const isPrivileged = payload.is_privileged === "true";
 
-  return { name, email, role, isPrivileged };
+  return { id: Number.isFinite(idNum) ? idNum : null, name, email, role, isPrivileged };
 }
 
 /**

@@ -6,9 +6,10 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   LogOut, Book, Users, LayoutDashboard, Tags, Building2,
   Upload, BookMarked, Home, ChevronDown, Settings, User, Menu, X,
-  ChevronLeft, ChevronRight, MessageSquare, Crown, UserCog
+  ChevronLeft, ChevronRight, MessageSquare, UserCog, Flag
 } from "lucide-react";
 import { getUnreadCount } from "@/services/helpticket";
+import { getPendingReportCount } from "@/services/report";
 import toast from "react-hot-toast";
 import { getUserFromToken, clearAuth } from "@/lib/auth";
 
@@ -22,6 +23,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [userData, setUserData] = useState<{ name: string; email: string; role: string } | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [pendingReportCount, setPendingReportCount] = useState(0);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const isSuperAdmin = userData?.role === "SuperAdmin";
@@ -35,8 +37,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     const fetchUnread = async () => {
       try { setUnreadCount(await getUnreadCount()); } catch { /* silent */ }
     };
+    const fetchReports = async () => {
+      try { setPendingReportCount(await getPendingReportCount()); } catch { /* silent */ }
+    };
     fetchUnread();
-    const interval = setInterval(fetchUnread, 30000);
+    fetchReports();
+    const interval = setInterval(() => { fetchUnread(); fetchReports(); }, 30000);
     window.addEventListener("helpticket-sent", fetchUnread);
     return () => {
       clearInterval(interval);
@@ -93,19 +99,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         <div className={`h-16 flex items-center border-b border-zinc-800 shrink-0 ${isCollapsed ? 'justify-center px-0' : 'justify-between px-6'}`}>
           <div className={`flex flex-col ${isCollapsed ? 'hidden' : 'block'}`}>
-            <h2 className={`text-xl font-bold font-serif ${isSuperAdmin ? 'text-[#A855F7]' : accentColor} truncate leading-tight`}>
+            <h2 className={`text-xl font-bold font-serif ${accentColor} truncate leading-tight`}>
               {isSuperAdmin ? 'SuperAdmin Panel' : 'Admin Panel'}
             </h2>
-            {isSuperAdmin && (
-              <span className="text-[9px] font-bold tracking-widest text-purple-300/80 uppercase mt-0.5 flex items-center gap-1">
-                <Crown size={10} /> Akses Penuh
-              </span>
-            )}
           </div>
           {isCollapsed && (
-            isSuperAdmin
-              ? <Crown className="hidden md:block text-[#A855F7] shrink-0" size={24} />
-              : <Settings className={`hidden md:block ${accentColor} shrink-0`} size={24} />
+            <Settings className={`hidden md:block ${accentColor} shrink-0`} size={24} />
           )}
           <button onClick={() => setIsMobileNavOpen(false)} className="md:hidden text-zinc-400 hover:text-white p-1"><X size={20} /></button>
         </div>
@@ -133,6 +132,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </div>
             <span className={`whitespace-nowrap ${labelClass}`}>Pesan Masuk</span>
           </Link>
+          <Link href="/admin/reports" className={linkClass("/admin/reports")}>
+            <div className="relative shrink-0">
+              <Flag size={20} />
+              {pendingReportCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-red-500 text-white rounded-full text-[9px] flex items-center justify-center font-bold leading-none">
+                  {pendingReportCount > 9 ? "9+" : pendingReportCount}
+                </span>
+              )}
+            </div>
+            <span className={`whitespace-nowrap ${labelClass}`}>Laporan Komentar</span>
+          </Link>
 
           {renderSectionHeader("Tools")}
           <Link href="/admin/importBook" className={linkClass("/admin/importBook")}><Upload size={20} className="shrink-0" /><span className={`whitespace-nowrap ${labelClass}`}>Import Buku</span></Link>
@@ -140,11 +150,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           {isSuperAdmin && (
             <>
               {renderSectionHeader("SuperAdmin")}
-              <Link href="/admin/manajemen-pengguna" className={`flex items-center gap-3 py-3 rounded-xl transition-all duration-200 ${itemPadding} ${
-                isActive("/admin/manajemen-pengguna")
-                  ? "bg-[#A855F7] text-white font-semibold shadow-md"
-                  : "text-zinc-300 hover:bg-purple-950/30 hover:text-purple-200"
-              }`}>
+              <Link href="/admin/manajemen-pengguna" className={linkClass("/admin/manajemen-pengguna")}>
                 <UserCog size={20} className="shrink-0" />
                 <span className={`whitespace-nowrap ${labelClass}`}>Manajemen Pengguna</span>
               </Link>
@@ -169,9 +175,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <header className="h-16 bg-[#111111] border-b border-zinc-800 flex items-center px-4 md:px-6 justify-between shrink-0 z-20">
           <div className="flex items-center gap-4 min-w-0">
             <button onClick={() => setIsMobileNavOpen(true)} className="md:hidden text-zinc-400 hover:text-[#C89B7B] transition shrink-0 p-1"><Menu size={22} /></button>
-            <h1 className="font-semibold text-zinc-300 text-base md:text-lg truncate flex items-center gap-2">
+            <h1 className="font-semibold text-zinc-300 text-base md:text-lg truncate">
               {isSuperAdmin ? "Dashboard SuperAdmin" : "Dashboard Admin"}
-              {isSuperAdmin && <Crown size={16} className="text-[#A855F7]" />}
             </h1>
           </div>
 

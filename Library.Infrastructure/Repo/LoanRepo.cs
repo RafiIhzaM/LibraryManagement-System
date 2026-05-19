@@ -43,16 +43,24 @@ namespace Library.Infrastructure.Repositories
             }
         }
 
-        private async Task SafeSendEmailAsync(string toEmail, string subject, string body)
+        // Fire-and-forget: kirim email di background agar response API tidak terblokir SMTP (~2-5 detik).
+        // Caller boleh tetap pakai `await SafeSendEmailAsync(...)` — task ini langsung selesai.
+        private Task SafeSendEmailAsync(string toEmail, string subject, string body)
         {
-            try
+            var emailService = _emailService;
+            var logger = _logger;
+            _ = Task.Run(async () =>
             {
-                await _emailService.SendEmailAsync(toEmail, subject, body);
-            }
-            catch (Exception ex)
-            {
-                _logger?.LogError(ex, "Gagal mengirim email ke {Email}", toEmail);
-            }
+                try
+                {
+                    await emailService.SendEmailAsync(toEmail, subject, body);
+                }
+                catch (Exception ex)
+                {
+                    logger?.LogError(ex, "Gagal mengirim email ke {Email}", toEmail);
+                }
+            });
+            return Task.CompletedTask;
         }
 
         private static string BuildPickupEmailBody(string userName, string bookTitle, DateTime pickupDeadline, bool fromQueue)

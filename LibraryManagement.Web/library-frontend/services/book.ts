@@ -49,7 +49,7 @@ export const getBooks = async (params?: BookParams): Promise<PagedResult<Book>> 
 };
 
 export const getBookById = async (id: number): Promise<Book> => {
-  const res = await fetch(`${URL}/${id}`, { cache: "no-store" });
+  const res = await fetch(`${URL}/${id}`, { cache: "no-store", headers: getAuthHeaders() });
   if (!res.ok) {
     throw new Error(`Gagal memuat data buku: ${res.status}`);
   }

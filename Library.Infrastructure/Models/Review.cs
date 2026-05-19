@@ -23,10 +23,18 @@ namespace Library.Infrastructure.Models
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+        public DateTime? UpdatedAt { get; set; }
+
+        public bool IsDeleted { get; set; } = false;
+
+        public int? DeletedByUserId { get; set; }
+
         [ForeignKey("UserId")]
         public User User { get; set; } = null!;
 
         [ForeignKey("BookId")]
         public Book Book { get; set; } = null!;
+
+        public ICollection<ReviewReply> Replies { get; set; } = new List<ReviewReply>();
     }
 }

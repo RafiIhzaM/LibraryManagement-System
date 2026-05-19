@@ -451,11 +451,18 @@ namespace Library.Infrastructure.Repo
             }
         }
 
-        private async Task SafeSendEmailAsync(string toEmail, string subject, string body)
+        // Fire-and-forget: kirim email di background agar response API tidak terblokir SMTP.
+        private Task SafeSendEmailAsync(string toEmail, string subject, string body)
         {
-            if (_emailService == null) return;
-            try { await _emailService.SendEmailAsync(toEmail, subject, body); }
-            catch (Exception ex) { _logger?.LogError(ex, "Gagal kirim email ke {Email}", toEmail); }
+            if (_emailService == null) return Task.CompletedTask;
+            var emailService = _emailService;
+            var logger = _logger;
+            _ = Task.Run(async () =>
+            {
+                try { await emailService.SendEmailAsync(toEmail, subject, body); }
+                catch (Exception ex) { logger?.LogError(ex, "Gagal kirim email ke {Email}", toEmail); }
+            });
+            return Task.CompletedTask;
         }
 
         private static string BuildLockNotificationEmail(string userName, string bookTitle, bool isPending)

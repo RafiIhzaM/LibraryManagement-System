@@ -33,12 +33,14 @@
     import { borrowBook, joinQueue, getBookQueueStatus } from "@/services/loan";
     import { toggleFavorite, checkIsFavorite } from "@/services/favorite";
     import { BookQueueStatus } from "@/types";
-    import { getBookReviews, ReviewResponse, ReviewPagedResponse } from "@/services/review";
+    import { getBookReviews, ReviewResponse, ReviewPagedResponse, ReviewSort } from "@/services/review";
     import { getSimilarBooks, BookRecommendation } from "@/services/recommendation";
     import { BookImage } from "@/types";
     import ReviewModal from "@/components/ReviewModal";
+    import ReviewCard from "@/components/ReviewCard";
     import BookCarousel from "@/components/BookCarousel";
     import { Users } from "lucide-react";
+    import { getUserFromToken } from "@/lib/auth";
 
     interface BookDetailTemplateProps {
     bookId: string;
@@ -63,11 +65,13 @@
     const [reviewsPage, setReviewsPage] = useState(1);
     const [reviewsTotalPages, setReviewsTotalPages] = useState(1);
     const [reviewsTotalCount, setReviewsTotalCount] = useState(0);
+    const [reviewsSort, setReviewsSort] = useState<ReviewSort>("newest");
     const [isLoadingReviews, setIsLoadingReviews] = useState(false);
     const [showReviewModal, setShowReviewModal] = useState(false);
     const [similarBooks, setSimilarBooks] = useState<BookRecommendation[]>([]);
     const [isSimilarLoading, setIsSimilarLoading] = useState(true);
     const [hasAuthToken, setHasAuthToken] = useState(false);
+    const [currentUserId, setCurrentUserId] = useState<number | null>(null);
 
     const carouselRef = useRef<HTMLDivElement>(null);
 
@@ -84,6 +88,8 @@
 
             const token = localStorage.getItem("token");
             setHasAuthToken(!!token);
+            const u = getUserFromToken();
+            setCurrentUserId(u?.id ?? null);
 
             if (token) {
                 try {
@@ -117,10 +123,10 @@
             .finally(() => setIsSimilarLoading(false));
     }, [bookId]);
 
-    const fetchReviews = async (page: number) => {
+    const fetchReviews = async (page: number, sort: ReviewSort = reviewsSort) => {
         setIsLoadingReviews(true);
         try {
-        const data = await getBookReviews(Number(bookId), page);
+        const data = await getBookReviews(Number(bookId), page, 10, sort);
         setReviews(data.items);
         setReviewsPage(data.pageNumber);
         setReviewsTotalPages(data.totalPages);
@@ -133,9 +139,9 @@
     };
 
     useEffect(() => {
-        if (bookId) fetchReviews(1);
+        if (bookId) fetchReviews(1, reviewsSort);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [bookId]);
+    }, [bookId, reviewsSort]);
 
     const handleBorrow = async () => {
         if (!book) return;
@@ -582,7 +588,7 @@
             <div>
                 <h2 className="flex items-center gap-2 text-sm font-bold text-white uppercase tracking-widest mb-4">
                 <Info size={15} className="text-[#C89B7B]" />
-                Deskripsi Buku
+                Sinopsis
                 </h2>
 
                 <div className="relative">
@@ -647,13 +653,39 @@
 
             {/* ── Reviews Section ── */}
             <div>
-                <h2 className="flex items-center gap-2 text-sm font-bold text-white uppercase tracking-widest mb-5">
-                <MessageSquare size={15} className="text-[#C89B7B]" />
-                Ulasan Pembaca
-                <span className="text-zinc-600 font-normal normal-case tracking-normal text-xs">
-                    ({reviewsTotalCount})
-                </span>
-                </h2>
+                <div className="flex items-center justify-between mb-5 flex-wrap gap-3">
+                    <h2 className="flex items-center gap-2 text-sm font-bold text-white uppercase tracking-widest">
+                    <MessageSquare size={15} className="text-[#C89B7B]" />
+                    Ulasan Pembaca
+                    <span className="text-zinc-600 font-normal normal-case tracking-normal text-xs">
+                        ({reviewsTotalCount})
+                    </span>
+                    </h2>
+                    {reviewsTotalCount > 0 && (
+                    <div className="flex items-center gap-1 bg-zinc-900 border border-zinc-800 rounded-full p-1">
+                        <button
+                        onClick={() => setReviewsSort("newest")}
+                        className={`px-3 py-1 text-xs rounded-full transition ${
+                            reviewsSort === "newest"
+                            ? "bg-[#C89B7B] text-black font-semibold"
+                            : "text-zinc-400 hover:text-white"
+                        }`}
+                        >
+                        Terbaru
+                        </button>
+                        <button
+                        onClick={() => setReviewsSort("top")}
+                        className={`px-3 py-1 text-xs rounded-full transition ${
+                            reviewsSort === "top"
+                            ? "bg-[#C89B7B] text-black font-semibold"
+                            : "text-zinc-400 hover:text-white"
+                        }`}
+                        >
+                        Teratas
+                        </button>
+                    </div>
+                    )}
+                </div>
 
                 {isLoadingReviews ? (
                 <div className="flex justify-center py-8">
@@ -666,30 +698,14 @@
                 ) : (
                 <div className="space-y-4">
                     {reviews.map((review) => (
-                    <div key={review.id} className="bg-zinc-900/60 border border-zinc-800 rounded-xl p-4">
-                        <div className="flex items-center justify-between mb-2">
-                        <span className="text-white font-semibold text-sm">{review.userName}</span>
-                        <span className="text-zinc-600 text-xs">
-                            {new Date(review.createdAt).toLocaleDateString("id-ID", {
-                            day: "numeric",
-                            month: "short",
-                            year: "numeric",
-                            })}
-                        </span>
-                        </div>
-                        <div className="flex items-center gap-0.5 mb-2">
-                        {[1, 2, 3, 4, 5].map((s) => (
-                            <Star
-                            key={s}
-                            size={13}
-                            className={s <= review.rating ? "fill-[#C89B7B] text-[#C89B7B]" : "fill-zinc-700 text-zinc-700"}
-                            />
-                        ))}
-                        </div>
-                        {review.comment && (
-                        <p className="text-zinc-400 text-sm leading-relaxed">{review.comment}</p>
-                        )}
-                    </div>
+                    <ReviewCard
+                        key={review.id}
+                        review={review}
+                        currentUserId={currentUserId}
+                        canReply={!!book?.canReview}
+                        isLoggedIn={hasAuthToken}
+                        onEditOwnReview={() => setShowReviewModal(true)}
+                    />
                     ))}
 
                     {/* Pagination */}
