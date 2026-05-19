@@ -1,3 +1,4 @@
+using Library.Core.Exceptions;
 using Library.Infrastructure.Models;
 using Library.Infrastructure.Repo.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -43,8 +44,8 @@ namespace Library.Infrastructure.Repo
         public async Task<Fine> MarkAsPaidAsync(int fineId)
         {
             var fine = await _context.Fines.FindAsync(fineId);
-            if (fine == null) throw new Exception("Data denda tidak ditemukan.");
-            if (fine.Status == "Paid") throw new Exception("Denda ini sudah lunas.");
+            if (fine == null) throw new BusinessRuleException("Data denda tidak ditemukan.");
+            if (fine.Status == "Paid") throw new BusinessRuleException("Denda ini sudah lunas.");
 
             fine.Status = "Paid";
             fine.PaidAt = DateTime.UtcNow;

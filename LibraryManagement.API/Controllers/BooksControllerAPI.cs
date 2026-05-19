@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Library.Infrastructure.Models;
 using LibraryManagement.API.DTOs;
 using Library.Infrastructure.Repo;
+using Library.Core.Exceptions;
 using Library.Core.Helpers;
 using Library.Infrastructure.Repo.Interfaces;
 using Microsoft.Extensions.Logging;
@@ -517,10 +518,14 @@ namespace LibraryManagement.API.Controllers
                     clearedQueueCount = result.ClearedQueueCount
                 });
             }
+            catch (BusinessRuleException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error toggling lock for book {BookId}", id);
-                return BadRequest(new { message = ex.Message });
+                return StatusCode(500, new { message = "Terjadi kesalahan server." });
             }
         }
 

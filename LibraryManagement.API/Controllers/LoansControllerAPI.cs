@@ -1,3 +1,4 @@
+using Library.Core.Exceptions;
 using Library.Core.Helpers;
 using Library.Infrastructure.Models;
 using Library.Infrastructure.Repositories;
@@ -14,13 +15,15 @@ namespace LibraryManagement.API.Controllers
     public class LoansController : ControllerBase
     {
         private readonly ILoanRepo _loanRepo;
+        private readonly ILogger<LoansController> _logger;
 
         private static readonly string[] AllowedImageExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
         private const long MaxPhotoSize = 2 * 1024 * 1024; // 2MB
 
-        public LoansController(ILoanRepo loanRepo)
+        public LoansController(ILoanRepo loanRepo, ILogger<LoansController> logger)
         {
             _loanRepo = loanRepo;
+            _logger = logger;
         }
 
         private int? GetUserId()
@@ -99,7 +102,7 @@ namespace LibraryManagement.API.Controllers
                 response.Message = "Berhasil! Buku ditambahkan ke daftar pinjaman Anda.";
                 return Ok(response);
             }
-            catch (Exception ex)
+            catch (BusinessRuleException ex)
             {
                 return BadRequest(new { message = ex.Message });
             }
@@ -120,7 +123,8 @@ namespace LibraryManagement.API.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { message = "Terjadi kesalahan server.", error = ex.Message });
+                _logger.LogError(ex, "Error fetching my loans");
+                return StatusCode(500, new { message = "Terjadi kesalahan server." });
             }
         }
 
@@ -134,7 +138,7 @@ namespace LibraryManagement.API.Controllers
                 var response = loans.Select(l => MapLoan(l)).ToList();
                 return Ok(response);
             }
-            catch (Exception ex)
+            catch (BusinessRuleException ex)
             {
                 return BadRequest(new { message = ex.Message });
             }
@@ -159,7 +163,7 @@ namespace LibraryManagement.API.Controllers
                     PageSize = result.PageSize
                 });
             }
-            catch (Exception ex) { return BadRequest(new { message = ex.Message }); }
+            catch (BusinessRuleException ex) { return BadRequest(new { message = ex.Message }); }
         }
 
         [HttpGet("summary")]
@@ -180,7 +184,7 @@ namespace LibraryManagement.API.Controllers
                     queueUsers = s.QueueUsers
                 });
             }
-            catch (Exception ex) { return BadRequest(new { message = ex.Message }); }
+            catch (BusinessRuleException ex) { return BadRequest(new { message = ex.Message }); }
         }
 
         [HttpPut("approve/{id}")]
@@ -192,7 +196,7 @@ namespace LibraryManagement.API.Controllers
                 var result = await _loanRepo.ApproveLoanAsync(id);
                 return Ok(new { message = "Peminjaman disetujui.", status = result.Status });
             }
-            catch (Exception ex) { return BadRequest(new { message = ex.Message }); }
+            catch (BusinessRuleException ex) { return BadRequest(new { message = ex.Message }); }
         }
 
         [HttpPut("reject/{id}")]
@@ -204,7 +208,7 @@ namespace LibraryManagement.API.Controllers
                 var result = await _loanRepo.RejectLoanAsync(id, dto.Reason);
                 return Ok(new { message = "Peminjaman ditolak. Stok buku dikembalikan.", status = result.Status });
             }
-            catch (Exception ex) { return BadRequest(new { message = ex.Message }); }
+            catch (BusinessRuleException ex) { return BadRequest(new { message = ex.Message }); }
         }
 
         [HttpPut("postpone/{id}")]
@@ -221,7 +225,7 @@ namespace LibraryManagement.API.Controllers
                     postponedUntil = result.PostponedUntil
                 });
             }
-            catch (Exception ex) { return BadRequest(new { message = ex.Message }); }
+            catch (BusinessRuleException ex) { return BadRequest(new { message = ex.Message }); }
         }
 
         [HttpPut("postpone/{id}/release-to-queue")]
@@ -233,7 +237,7 @@ namespace LibraryManagement.API.Controllers
                 await _loanRepo.ReleasePostponedToQueueAsync(id);
                 return Ok(new { message = "Berhasil dipindahkan ke antrian prioritas. Stok buku dikembalikan." });
             }
-            catch (Exception ex) { return BadRequest(new { message = ex.Message }); }
+            catch (BusinessRuleException ex) { return BadRequest(new { message = ex.Message }); }
         }
 
         [HttpPut("postpone/{id}/cancel")]
@@ -247,7 +251,7 @@ namespace LibraryManagement.API.Controllers
                 await _loanRepo.CancelPostponedByUserAsync(id, userId.Value);
                 return Ok(new { message = "Permintaan peminjaman dibatalkan." });
             }
-            catch (Exception ex) { return BadRequest(new { message = ex.Message }); }
+            catch (BusinessRuleException ex) { return BadRequest(new { message = ex.Message }); }
         }
 
         [HttpPut("pending/{id}/cancel")]
@@ -261,7 +265,7 @@ namespace LibraryManagement.API.Controllers
                 await _loanRepo.CancelPendingByUserAsync(id, userId.Value);
                 return Ok(new { message = "Peminjaman berhasil dibatalkan." });
             }
-            catch (Exception ex) { return BadRequest(new { message = ex.Message }); }
+            catch (BusinessRuleException ex) { return BadRequest(new { message = ex.Message }); }
         }
 
         [HttpGet("queue/all")]
@@ -297,7 +301,8 @@ namespace LibraryManagement.API.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { message = ex.Message });
+                _logger.LogError(ex, "Error grouping queue data");
+                return StatusCode(500, new { message = "Terjadi kesalahan server." });
             }
         }
 
@@ -310,7 +315,7 @@ namespace LibraryManagement.API.Controllers
                 await _loanRepo.RemoveFromQueueByAdminAsync(id, dto.Reason);
                 return Ok(new { message = "User dikeluarkan dari antrian. Email pemberitahuan terkirim." });
             }
-            catch (Exception ex) { return BadRequest(new { message = ex.Message }); }
+            catch (BusinessRuleException ex) { return BadRequest(new { message = ex.Message }); }
         }
 
         [HttpDelete("queue/{id}")]
@@ -324,7 +329,7 @@ namespace LibraryManagement.API.Controllers
                 await _loanRepo.CancelQueueAsync(id, userId.Value);
                 return Ok(new { message = "Anda keluar dari antrian." });
             }
-            catch (Exception ex) { return BadRequest(new { message = ex.Message }); }
+            catch (BusinessRuleException ex) { return BadRequest(new { message = ex.Message }); }
         }
 
         [HttpPut("return/{id}")]
@@ -336,7 +341,7 @@ namespace LibraryManagement.API.Controllers
                 var result = await _loanRepo.ReturnLoanAsync(id);
                 return Ok(new { message = "Buku berhasil dikembalikan. Stok bertambah.", status = result.Status });
             }
-            catch (Exception ex) { return BadRequest(new { message = ex.Message }); }
+            catch (BusinessRuleException ex) { return BadRequest(new { message = ex.Message }); }
         }
 
         // ===== Extension Request Endpoints =====
@@ -385,7 +390,7 @@ namespace LibraryManagement.API.Controllers
                     throw;
                 }
             }
-            catch (Exception ex)
+            catch (BusinessRuleException ex)
             {
                 return BadRequest(new { message = ex.Message });
             }
@@ -401,7 +406,7 @@ namespace LibraryManagement.API.Controllers
                 var response = requests.Select(r => MapExtension(r, includeLoanInfo: true)).ToList();
                 return Ok(response);
             }
-            catch (Exception ex)
+            catch (BusinessRuleException ex)
             {
                 return BadRequest(new { message = ex.Message });
             }
@@ -416,7 +421,7 @@ namespace LibraryManagement.API.Controllers
                 var result = await _loanRepo.ApproveExtensionAsync(requestId);
                 return Ok(new { message = "Perpanjangan disetujui.", dueDate = result.Loan?.DueDate });
             }
-            catch (Exception ex) { return BadRequest(new { message = ex.Message }); }
+            catch (BusinessRuleException ex) { return BadRequest(new { message = ex.Message }); }
         }
 
         [HttpPut("extensions/{requestId}/reject")]
@@ -428,7 +433,7 @@ namespace LibraryManagement.API.Controllers
                 var result = await _loanRepo.RejectExtensionAsync(requestId, dto.Reason);
                 return Ok(new { message = "Perpanjangan ditolak.", reason = result.RejectionReason });
             }
-            catch (Exception ex) { return BadRequest(new { message = ex.Message }); }
+            catch (BusinessRuleException ex) { return BadRequest(new { message = ex.Message }); }
         }
 
         // ===== Queue Endpoints =====
@@ -464,7 +469,7 @@ namespace LibraryManagement.API.Controllers
                     Status = entry.Status
                 });
             }
-            catch (Exception ex)
+            catch (BusinessRuleException ex)
             {
                 return BadRequest(new { message = ex.Message });
             }
@@ -488,7 +493,7 @@ namespace LibraryManagement.API.Controllers
                     EstimatedWaitDays = status.EstimatedWaitDays
                 });
             }
-            catch (Exception ex)
+            catch (BusinessRuleException ex)
             {
                 return BadRequest(new { message = ex.Message });
             }
@@ -533,7 +538,8 @@ namespace LibraryManagement.API.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { message = "Terjadi kesalahan server.", error = ex.Message });
+                _logger.LogError(ex, "Error fetching queue status");
+                return StatusCode(500, new { message = "Terjadi kesalahan server." });
             }
         }
     }

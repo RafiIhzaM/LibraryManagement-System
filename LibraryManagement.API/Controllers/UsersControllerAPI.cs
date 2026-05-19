@@ -81,8 +81,23 @@ namespace LibraryManagement.API.Controllers
             if (!string.IsNullOrWhiteSpace(request.FullName))
                 user.FullName = request.FullName;
 
-            if (!string.IsNullOrWhiteSpace(request.Role) && User.IsInRole("Admin"))
-                user.Role = request.Role; // Catatan: Pastikan hanya role tertentu (misal Admin) yang bisa mengubah ini
+            // Role change: hanya SuperAdmin yang boleh mengubah role.
+            // Mencegah Admin biasa eskalasi diri sendiri / user lain ke SuperAdmin.
+            if (!string.IsNullOrWhiteSpace(request.Role) && request.Role != user.Role)
+            {
+                if (!User.IsInRole("SuperAdmin"))
+                    return Forbid();
+
+                var callerIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (int.TryParse(callerIdStr, out int callerId) && callerId == id)
+                    return BadRequest(new { message = "Anda tidak dapat mengubah role akun Anda sendiri." });
+
+                var allowedRoles = new[] { "Customer", "Admin", "SuperAdmin" };
+                if (!allowedRoles.Contains(request.Role))
+                    return BadRequest(new { message = "Role tidak valid." });
+
+                user.Role = request.Role;
+            }
 
             await _repo.UpdateUserAsync(user);
 

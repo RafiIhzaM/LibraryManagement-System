@@ -1,4 +1,5 @@
-﻿using Library.Core.Helpers;
+﻿using Library.Core.Exceptions;
+using Library.Core.Helpers;
 using Library.Infrastructure.Models;
 using Library.Infrastructure.Repo.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -131,13 +132,13 @@ namespace Library.Infrastructure.Repo
             var user = await _context.Users
                 .Include(u => u.Loans)
                 .FirstOrDefaultAsync(u => u.Id == userId);
-            if (user == null) throw new Exception("User tidak ditemukan.");
+            if (user == null) throw new BusinessRuleException("User tidak ditemukan.");
 
             // Cek blocker
             var active = await _context.Loans.AnyAsync(l => l.UserId == userId && l.Status == "Active");
             var unpaid = await _context.Fines.AnyAsync(f => f.UserId == userId && f.Status == "Unpaid");
-            if (active) throw new Exception("Tidak bisa menonaktifkan user yang masih memiliki peminjaman aktif.");
-            if (unpaid) throw new Exception("Tidak bisa menonaktifkan user yang masih memiliki denda belum dibayar.");
+            if (active) throw new BusinessRuleException("Tidak bisa menonaktifkan user yang masih memiliki peminjaman aktif.");
+            if (unpaid) throw new BusinessRuleException("Tidak bisa menonaktifkan user yang masih memiliki denda belum dibayar.");
 
             await using var tx = await _context.Database.BeginTransactionAsync();
             try

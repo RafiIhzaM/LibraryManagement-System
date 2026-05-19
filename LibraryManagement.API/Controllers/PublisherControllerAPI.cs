@@ -74,25 +74,28 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> AddPublisher([FromBody] Library.Infrastructure.Models.Publisher publisher)
+        public async Task<IActionResult> AddPublisher([FromBody] CreatePublisherRequest request)
         {
             try
             {
                 _logger.LogInformation("Adding a new publisher.");
 
-                if (string.IsNullOrWhiteSpace(publisher.Name))
+                if (request == null || string.IsNullOrWhiteSpace(request.publishername))
                 {
                     return BadRequest("Publisher name is required.");
                 }
 
-                bool isExists = await _repo.IsPublisherExistsAsync(publisher.Name);
+                var name = request.publishername.Trim();
+
+                bool isExists = await _repo.IsPublisherExistsAsync(name);
                 if (isExists)
                 {
-                    return Conflict(new { message = $"Publisher with name '{publisher.Name}' already exists." });
+                    return Conflict(new { message = $"Publisher with name '{name}' already exists." });
                 }
 
-                var newAuthor = await _repo.AddPublisherAsync(publisher);
-                return Ok(newAuthor);
+                var publisher = new Library.Infrastructure.Models.Publisher { Name = name };
+                var newPublisher = await _repo.AddPublisherAsync(publisher);
+                return Ok(newPublisher);
             }
             catch (Exception ex)
             {

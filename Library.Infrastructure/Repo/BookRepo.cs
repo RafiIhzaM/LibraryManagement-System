@@ -1,6 +1,7 @@
 ﻿using Library.Infrastructure.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Library.Core.Exceptions;
 using Library.Core.Helpers;
 using Library.Core.Interfaces;
 using System;
@@ -380,7 +381,7 @@ namespace Library.Infrastructure.Repo
         public async Task<LockResult> ToggleLockAsync(int bookId, bool locked)
         {
             var book = await _context.Books.FirstOrDefaultAsync(b => b.Id == bookId);
-            if (book == null) throw new Exception("Buku tidak ditemukan.");
+            if (book == null) throw new BusinessRuleException("Buku tidak ditemukan.");
 
             var result = new LockResult { IsLocked = locked };
 

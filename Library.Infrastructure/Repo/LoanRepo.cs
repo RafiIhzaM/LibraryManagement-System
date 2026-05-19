@@ -1,3 +1,4 @@
+using Library.Core.Exceptions;
 using Library.Core.Helpers;
 using Library.Core.Interfaces;
 using Library.Infrastructure.Models;
@@ -39,7 +40,7 @@ namespace Library.Infrastructure.Repositories
             if (user.PenaltyUntil.HasValue && user.PenaltyUntil.Value > DateTime.UtcNow)
             {
                 var until = user.PenaltyUntil.Value.ToLocalTime().ToString("dd MMM yyyy HH:mm");
-                throw new Exception($"Anda sedang dalam masa penalti hingga {until}. Tidak bisa meminjam atau masuk antrian.");
+                throw new BusinessRuleException($"Anda sedang dalam masa penalti hingga {until}. Tidak bisa meminjam atau masuk antrian.");
             }
         }
 
@@ -129,14 +130,14 @@ namespace Library.Infrastructure.Repositories
         public async Task<Loan> BorrowBookAsync(int userId, int bookId)
         {
             var user = await _context.Users.FindAsync(userId);
-            if (user == null) throw new Exception("User tidak ditemukan.");
-            if (user.Status != "Active") throw new Exception("Akun Anda sedang ditangguhkan. Tidak bisa meminjam buku.");
+            if (user == null) throw new BusinessRuleException("User tidak ditemukan.");
+            if (user.Status != "Active") throw new BusinessRuleException("Akun Anda sedang ditangguhkan. Tidak bisa meminjam buku.");
 
             var book = await _context.Books
                 .Include(b => b.BookImages)
                 .FirstOrDefaultAsync(b => b.Id == bookId);
-            if (book == null) throw new Exception("Buku tidak ditemukan.");
-            if (book.AvailableStock <= 0) throw new Exception("Maaf, stok buku ini sedang habis dipinjam.");
+            if (book == null) throw new BusinessRuleException("Buku tidak ditemukan.");
+            if (book.AvailableStock <= 0) throw new BusinessRuleException("Maaf, stok buku ini sedang habis dipinjam.");
 
             // Customer khusus bypass semua aturan selama stok masih ada → langsung Active, tanpa DueDate
             if (user.IsPrivileged)
@@ -162,18 +163,18 @@ namespace Library.Infrastructure.Repositories
 
             EnsureNotPenalized(user);
 
-            if (book.IsLocked) throw new Exception("Buku ini hanya tersedia untuk dibaca di tempat dan tidak dapat dipinjam pulang.");
+            if (book.IsLocked) throw new BusinessRuleException("Buku ini hanya tersedia untuk dibaca di tempat dan tidak dapat dipinjam pulang.");
 
             var existingLoan = await _context.Loans
                 .FirstOrDefaultAsync(l => l.UserId == userId && l.BookId == bookId
                     && (l.Status == "Active" || l.Status == "Pending"));
             if (existingLoan != null)
-                throw new Exception("Anda sudah memiliki peminjaman aktif atau permintaan yang sedang diproses untuk buku ini.");
+                throw new BusinessRuleException("Anda sudah memiliki peminjaman aktif atau permintaan yang sedang diproses untuk buku ini.");
 
             var activeCount = await _context.Loans
                 .CountAsync(l => l.UserId == userId && (l.Status == "Active" || l.Status == "Pending"));
             if (activeCount >= MaxActiveLoans)
-                throw new Exception($"Batas peminjaman tercapai. Anda hanya dapat meminjam maksimal {MaxActiveLoans} buku sekaligus.");
+                throw new BusinessRuleException($"Batas peminjaman tercapai. Anda hanya dapat meminjam maksimal {MaxActiveLoans} buku sekaligus.");
 
             var now = DateTime.UtcNow;
             var newLoan = new Loan
@@ -287,8 +288,8 @@ namespace Library.Infrastructure.Repositories
         public async Task<Loan> ApproveLoanAsync(int loanId)
         {
             var loan = await _context.Loans.FindAsync(loanId);
-            if (loan == null) throw new Exception("Data peminjaman tidak ditemukan.");
-            if (loan.Status != "Pending") throw new Exception("Hanya peminjaman berstatus Pending yang bisa disetujui.");
+            if (loan == null) throw new BusinessRuleException("Data peminjaman tidak ditemukan.");
+            if (loan.Status != "Pending") throw new BusinessRuleException("Hanya peminjaman berstatus Pending yang bisa disetujui.");
 
             loan.Status = "Active";
             loan.DueDate = DateTime.UtcNow.AddDays(LoanDurationDays);
@@ -300,14 +301,14 @@ namespace Library.Infrastructure.Repositories
         public async Task<Loan> RejectLoanAsync(int loanId, string reason)
         {
             if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 3)
-                throw new Exception("Alasan penolakan minimal 3 karakter.");
+                throw new BusinessRuleException("Alasan penolakan minimal 3 karakter.");
 
             var loan = await _context.Loans
                 .Include(l => l.Book)
                 .Include(l => l.User)
                 .FirstOrDefaultAsync(l => l.Id == loanId);
-            if (loan == null) throw new Exception("Data peminjaman tidak ditemukan.");
-            if (loan.Status != "Pending") throw new Exception("Hanya peminjaman berstatus Pending yang bisa ditolak.");
+            if (loan == null) throw new BusinessRuleException("Data peminjaman tidak ditemukan.");
+            if (loan.Status != "Pending") throw new BusinessRuleException("Hanya peminjaman berstatus Pending yang bisa ditolak.");
 
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
@@ -344,8 +345,8 @@ namespace Library.Infrastructure.Repositories
                 .Include(l => l.Book)
                 .Include(l => l.ExtensionRequests)
                 .FirstOrDefaultAsync(l => l.Id == loanId);
-            if (loan == null) throw new Exception("Data peminjaman tidak ditemukan.");
-            if (loan.Status != "Active") throw new Exception("Buku ini tidak sedang dalam status dipinjam.");
+            if (loan == null) throw new BusinessRuleException("Data peminjaman tidak ditemukan.");
+            if (loan.Status != "Active") throw new BusinessRuleException("Buku ini tidak sedang dalam status dipinjam.");
 
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
@@ -414,18 +415,18 @@ namespace Library.Infrastructure.Repositories
                 .FirstOrDefaultAsync(l => l.Id == loanId);
 
             if (loan == null || loan.UserId != userId)
-                throw new Exception("Data peminjaman tidak ditemukan.");
+                throw new BusinessRuleException("Data peminjaman tidak ditemukan.");
             if (loan.Status != "Active")
-                throw new Exception("Hanya peminjaman aktif yang bisa diperpanjang.");
+                throw new BusinessRuleException("Hanya peminjaman aktif yang bisa diperpanjang.");
             if (!loan.DueDate.HasValue)
-                throw new Exception("Peminjaman ini tidak memiliki batas waktu, tidak perlu diperpanjang.");
+                throw new BusinessRuleException("Peminjaman ini tidak memiliki batas waktu, tidak perlu diperpanjang.");
             if (DateTime.UtcNow > loan.DueDate.Value)
-                throw new Exception("Tidak bisa memperpanjang buku yang sudah melewati tenggat waktu.");
+                throw new BusinessRuleException("Tidak bisa memperpanjang buku yang sudah melewati tenggat waktu.");
             if (loan.ExtensionCount >= MaxExtensions)
-                throw new Exception($"Batas perpanjangan sudah habis. Setiap buku hanya bisa diperpanjang maksimal {MaxExtensions} kali.");
+                throw new BusinessRuleException($"Batas perpanjangan sudah habis. Setiap buku hanya bisa diperpanjang maksimal {MaxExtensions} kali.");
             var pending = loan.ExtensionRequests.FirstOrDefault(r => r.Status == "Pending");
             if (pending != null)
-                throw new Exception("Anda sudah mengirim permintaan perpanjangan yang masih diproses admin.");
+                throw new BusinessRuleException("Anda sudah mengirim permintaan perpanjangan yang masih diproses admin.");
 
             var request = new LoanExtensionRequest
             {
@@ -444,10 +445,10 @@ namespace Library.Infrastructure.Repositories
             var request = await _context.LoanExtensionRequests
                 .Include(r => r.Loan)
                 .FirstOrDefaultAsync(r => r.Id == requestId);
-            if (request == null) throw new Exception("Permintaan perpanjangan tidak ditemukan.");
-            if (request.Status != "Pending") throw new Exception("Permintaan ini sudah diproses sebelumnya.");
+            if (request == null) throw new BusinessRuleException("Permintaan perpanjangan tidak ditemukan.");
+            if (request.Status != "Pending") throw new BusinessRuleException("Permintaan ini sudah diproses sebelumnya.");
             if (request.Loan.ExtensionCount >= MaxExtensions)
-                throw new Exception("Batas perpanjangan untuk peminjaman ini sudah habis.");
+                throw new BusinessRuleException("Batas perpanjangan untuk peminjaman ini sudah habis.");
 
             request.Status = "Approved";
             request.ReviewedAt = DateTime.UtcNow;
@@ -462,11 +463,11 @@ namespace Library.Infrastructure.Repositories
         public async Task<LoanExtensionRequest> RejectExtensionAsync(int requestId, string reason)
         {
             if (string.IsNullOrWhiteSpace(reason))
-                throw new Exception("Alasan penolakan wajib diisi.");
+                throw new BusinessRuleException("Alasan penolakan wajib diisi.");
 
             var request = await _context.LoanExtensionRequests.FindAsync(requestId);
-            if (request == null) throw new Exception("Permintaan perpanjangan tidak ditemukan.");
-            if (request.Status != "Pending") throw new Exception("Permintaan ini sudah diproses sebelumnya.");
+            if (request == null) throw new BusinessRuleException("Permintaan perpanjangan tidak ditemukan.");
+            if (request.Status != "Pending") throw new BusinessRuleException("Permintaan ini sudah diproses sebelumnya.");
 
             request.Status = "Rejected";
             request.RejectionReason = reason.Trim();
@@ -498,30 +499,30 @@ namespace Library.Infrastructure.Repositories
         public async Task<BookQueue> JoinQueueAsync(int userId, int bookId)
         {
             var user = await _context.Users.FindAsync(userId);
-            if (user == null) throw new Exception("User tidak ditemukan.");
-            if (user.Status != "Active") throw new Exception("Akun Anda sedang ditangguhkan. Tidak bisa masuk antrian.");
+            if (user == null) throw new BusinessRuleException("User tidak ditemukan.");
+            if (user.Status != "Active") throw new BusinessRuleException("Akun Anda sedang ditangguhkan. Tidak bisa masuk antrian.");
             if (!user.IsPrivileged) EnsureNotPenalized(user);
 
             var book = await _context.Books
                 .Include(b => b.BookImages)
                 .FirstOrDefaultAsync(b => b.Id == bookId);
-            if (book == null) throw new Exception("Buku tidak ditemukan.");
-            if (book.IsLocked && !user.IsPrivileged) throw new Exception("Buku ini hanya tersedia untuk dibaca di tempat dan tidak dapat diantri.");
+            if (book == null) throw new BusinessRuleException("Buku tidak ditemukan.");
+            if (book.IsLocked && !user.IsPrivileged) throw new BusinessRuleException("Buku ini hanya tersedia untuk dibaca di tempat dan tidak dapat diantri.");
             if (book.AvailableStock > 0)
-                throw new Exception("Stok buku masih tersedia. Silakan pinjam langsung.");
+                throw new BusinessRuleException("Stok buku masih tersedia. Silakan pinjam langsung.");
 
             var existingLoan = await _context.Loans.AnyAsync(l => l.UserId == userId && l.BookId == bookId
                 && (l.Status == "Active" || l.Status == "Pending"));
             if (existingLoan)
-                throw new Exception("Anda sudah memiliki peminjaman aktif untuk buku ini.");
+                throw new BusinessRuleException("Anda sudah memiliki peminjaman aktif untuk buku ini.");
 
             var existingQueue = await _context.BookQueues.AnyAsync(q => q.UserId == userId && q.BookId == bookId && q.Status == "Waiting");
             if (existingQueue)
-                throw new Exception("Anda sudah berada dalam antrian untuk buku ini.");
+                throw new BusinessRuleException("Anda sudah berada dalam antrian untuk buku ini.");
 
             var waitingCount = await _context.BookQueues.CountAsync(q => q.BookId == bookId && q.Status == "Waiting");
             if (waitingCount >= MaxQueuePerBook)
-                throw new Exception("Antrian untuk buku ini sudah penuh.");
+                throw new BusinessRuleException("Antrian untuk buku ini sudah penuh.");
 
             var entry = new BookQueue
             {
@@ -555,8 +556,8 @@ namespace Library.Infrastructure.Repositories
         {
             var entry = await _context.BookQueues
                 .FirstOrDefaultAsync(q => q.Id == queueId && q.UserId == userId);
-            if (entry == null) throw new Exception("Antrian tidak ditemukan.");
-            if (entry.Status != "Waiting") throw new Exception("Antrian ini sudah tidak aktif.");
+            if (entry == null) throw new BusinessRuleException("Antrian tidak ditemukan.");
+            if (entry.Status != "Waiting") throw new BusinessRuleException("Antrian ini sudah tidak aktif.");
 
             entry.Status = "Expired";
             await _context.SaveChangesAsync();
@@ -577,14 +578,14 @@ namespace Library.Infrastructure.Repositories
         public async Task RemoveFromQueueByAdminAsync(int queueId, string reason)
         {
             if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 3)
-                throw new Exception("Alasan minimal 3 karakter.");
+                throw new BusinessRuleException("Alasan minimal 3 karakter.");
 
             var entry = await _context.BookQueues
                 .Include(q => q.Book)
                 .Include(q => q.User)
                 .FirstOrDefaultAsync(q => q.Id == queueId);
-            if (entry == null) throw new Exception("Antrian tidak ditemukan.");
-            if (entry.Status != "Waiting") throw new Exception("Antrian ini sudah tidak aktif.");
+            if (entry == null) throw new BusinessRuleException("Antrian tidak ditemukan.");
+            if (entry.Status != "Waiting") throw new BusinessRuleException("Antrian ini sudah tidak aktif.");
 
             entry.Status = "Expired";
             await _context.SaveChangesAsync();
@@ -621,15 +622,15 @@ namespace Library.Infrastructure.Repositories
         public async Task<Loan> PostponeLoanAsync(int loanId, int days, string reason)
         {
             if (days < MinPostponeDays || days > MaxPostponeDays)
-                throw new Exception($"Durasi penundaan harus antara {MinPostponeDays}-{MaxPostponeDays} hari.");
+                throw new BusinessRuleException($"Durasi penundaan harus antara {MinPostponeDays}-{MaxPostponeDays} hari.");
             if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 3)
-                throw new Exception("Alasan penundaan minimal 3 karakter.");
+                throw new BusinessRuleException("Alasan penundaan minimal 3 karakter.");
 
             var loan = await _context.Loans
                 .Include(l => l.Book)
                 .FirstOrDefaultAsync(l => l.Id == loanId);
-            if (loan == null) throw new Exception("Data peminjaman tidak ditemukan.");
-            if (loan.Status != "Pending") throw new Exception("Hanya peminjaman berstatus Pending yang bisa ditunda.");
+            if (loan == null) throw new BusinessRuleException("Data peminjaman tidak ditemukan.");
+            if (loan.Status != "Pending") throw new BusinessRuleException("Hanya peminjaman berstatus Pending yang bisa ditunda.");
 
             loan.Status = "Postponed";
             loan.PostponedUntil = DateTime.UtcNow.AddDays(days);
@@ -645,8 +646,8 @@ namespace Library.Infrastructure.Repositories
             var loan = await _context.Loans
                 .Include(l => l.Book)
                 .FirstOrDefaultAsync(l => l.Id == loanId && l.UserId == userId);
-            if (loan == null) throw new Exception("Data peminjaman tidak ditemukan.");
-            if (loan.Status != "Postponed") throw new Exception("Peminjaman ini tidak sedang ditunda.");
+            if (loan == null) throw new BusinessRuleException("Data peminjaman tidak ditemukan.");
+            if (loan.Status != "Postponed") throw new BusinessRuleException("Peminjaman ini tidak sedang ditunda.");
 
             await using var tx = await _context.Database.BeginTransactionAsync();
             try
@@ -671,8 +672,8 @@ namespace Library.Infrastructure.Repositories
             var loan = await _context.Loans
                 .Include(l => l.Book)
                 .FirstOrDefaultAsync(l => l.Id == loanId && l.UserId == userId);
-            if (loan == null) throw new Exception("Data peminjaman tidak ditemukan.");
-            if (loan.Status != "Pending") throw new Exception("Hanya peminjaman dengan status Menunggu Pengambilan yang dapat dibatalkan.");
+            if (loan == null) throw new BusinessRuleException("Data peminjaman tidak ditemukan.");
+            if (loan.Status != "Pending") throw new BusinessRuleException("Hanya peminjaman dengan status Menunggu Pengambilan yang dapat dibatalkan.");
 
             await using var tx = await _context.Database.BeginTransactionAsync();
             try
@@ -698,9 +699,9 @@ namespace Library.Infrastructure.Repositories
                 .Include(l => l.Book)
                 .Include(l => l.User)
                 .FirstOrDefaultAsync(l => l.Id == loanId);
-            if (loan == null) throw new Exception("Data peminjaman tidak ditemukan.");
-            if (loan.Status != "Postponed") throw new Exception("Peminjaman ini tidak sedang ditunda.");
-            if (loan.Book.IsLocked) throw new Exception("Buku ini terkunci dan tidak bisa diantri.");
+            if (loan == null) throw new BusinessRuleException("Data peminjaman tidak ditemukan.");
+            if (loan.Status != "Postponed") throw new BusinessRuleException("Peminjaman ini tidak sedang ditunda.");
+            if (loan.Book.IsLocked) throw new BusinessRuleException("Buku ini terkunci dan tidak bisa diantri.");
 
             await using var tx = await _context.Database.BeginTransactionAsync();
             try
@@ -759,7 +760,7 @@ namespace Library.Infrastructure.Repositories
         public async Task<BookQueueStatus> GetBookQueueStatusAsync(int bookId, int? userId)
         {
             var book = await _context.Books.FindAsync(bookId);
-            if (book == null) throw new Exception("Buku tidak ditemukan.");
+            if (book == null) throw new BusinessRuleException("Buku tidak ditemukan.");
 
             var waitingEntries = await _context.BookQueues
                 .Where(q => q.BookId == bookId && q.Status == "Waiting")

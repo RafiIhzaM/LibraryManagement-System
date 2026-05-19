@@ -1,3 +1,4 @@
+using Library.Core.Exceptions;
 using Library.Core.Helpers;
 using Library.Infrastructure.Models;
 using Library.Infrastructure.Repo.Interfaces;
@@ -14,10 +15,12 @@ namespace LibraryManagement.API.Controllers
     public class SuperAdminControllerAPI : ControllerBase
     {
         private readonly IUserRepo _userRepo;
+        private readonly ILogger<SuperAdminControllerAPI> _logger;
 
-        public SuperAdminControllerAPI(IUserRepo userRepo)
+        public SuperAdminControllerAPI(IUserRepo userRepo, ILogger<SuperAdminControllerAPI> logger)
         {
             _userRepo = userRepo;
+            _logger = logger;
         }
 
         private int GetCurrentUserId() => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -108,9 +111,14 @@ namespace LibraryManagement.API.Controllers
                     return Ok(new { message = "User berhasil diaktifkan kembali.", status = "Active" });
                 }
             }
-            catch (Exception ex)
+            catch (BusinessRuleException ex)
             {
                 return BadRequest(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "ToggleStatus failed");
+                return StatusCode(500, new { message = "Terjadi kesalahan server." });
             }
         }
 

@@ -33,6 +33,7 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpPost("login")]
+        [EnableRateLimiting("login")]
         public async Task<IActionResult> Login([FromBody] UserLoginRequest request)
         {
             // 1. Cari user berdasarkan Email
@@ -166,6 +167,7 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpPost("forgot-password")]
+        [EnableRateLimiting("password-reset")]
         public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request)
         {
             var user = await _repo.GetUserByEmailAsync(request.Email);
@@ -191,6 +193,7 @@ namespace LibraryManagement.API.Controllers
         }
 
         [HttpPost("reset-password")]
+        [EnableRateLimiting("password-reset")]
         public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request)
         {
             // 1. Ambil OTP dari cache berdasarkan email

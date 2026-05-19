@@ -19,8 +19,9 @@ namespace LibraryManagement.API.Controllers
         private readonly IAuthorRepo _repo;
         private readonly ILogger<AuthorControllerAPI> _logger;
 
-        private const long MaxFileSize = 15 * 1024 * 1024; // 15MB
+        private const long MaxFileSize = 2 * 1024 * 1024; // 2MB
         private static readonly string[] AllowedExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
+        private static readonly string[] AllowedMimeTypes = { "image/jpeg", "image/png", "image/webp" };
 
         public AuthorControllerAPI(IAuthorRepo repo, ILogger<AuthorControllerAPI> logger)
         {
@@ -265,11 +266,15 @@ namespace LibraryManagement.API.Controllers
             if (files == null) return null;
 
             if (files.Length > MaxFileSize)
-                return BadRequest(new { message = $"{files.FileName} exceeds 15MB" });
+                return BadRequest(new { message = $"Ukuran file '{files.FileName}' melebihi 2MB." });
 
             var ext = Path.GetExtension(files.FileName).ToLowerInvariant();
             if (!AllowedExtensions.Contains(ext))
-                return BadRequest(new { message = $"Invalid type: {ext}. Allowed: {string.Join(", ", AllowedExtensions)}" });
+                return BadRequest(new { message = $"Ekstensi tidak diizinkan: {ext}. Hanya {string.Join(", ", AllowedExtensions)} yang diperbolehkan." });
+
+            var mime = files.ContentType?.ToLowerInvariant() ?? "";
+            if (!AllowedMimeTypes.Contains(mime))
+                return BadRequest(new { message = $"Tipe MIME tidak diizinkan: '{mime}'. Hanya {string.Join(", ", AllowedMimeTypes)} yang diperbolehkan." });
 
             return null;
         }

@@ -13,11 +13,13 @@ namespace LibraryManagement.API.Controllers
     public class FavoritesController : ControllerBase
     {
         private readonly IFavoriteRepo _favoriteRepo;
+        private readonly ILogger<FavoritesController> _logger;
 
         // Gunakan Repo, bukan DbContext
-        public FavoritesController(IFavoriteRepo favoriteRepo)
+        public FavoritesController(IFavoriteRepo favoriteRepo, ILogger<FavoritesController> logger)
         {
             _favoriteRepo = favoriteRepo;
+            _logger = logger;
         }
 
         // POST: api/favorites/toggle
@@ -54,7 +56,8 @@ namespace LibraryManagement.API.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { message = "Terjadi kesalahan server.", error = ex.Message });
+                _logger.LogError(ex, "Error toggling favorite");
+                return StatusCode(500, new { message = "Terjadi kesalahan server." });
             }
         }
 
@@ -105,7 +108,8 @@ namespace LibraryManagement.API.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { message = "Terjadi kesalahan server.", error = ex.Message });
+                _logger.LogError(ex, "Error fetching favorites");
+                return StatusCode(500, new { message = "Terjadi kesalahan server." });
             }
         }
     }

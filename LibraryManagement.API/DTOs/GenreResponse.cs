@@ -7,7 +7,7 @@
         public string Name { get; set; } = null!;
     }
 
-    public class CreateGenreResponse
+    public class CreateGenreRequest
     {
         public string? Name { get; set; }
     }

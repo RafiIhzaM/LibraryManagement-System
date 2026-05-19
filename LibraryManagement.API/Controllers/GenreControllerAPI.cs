@@ -59,31 +59,36 @@ namespace LibraryManagement.API.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"Error fetching genre with ID: {id}");
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, "Internal server error");
             }
         }
 
         [HttpPost]
-        public async Task<IActionResult> AddGenre([FromBody] Library.Infrastructure.Models.Genre genre)
+        public async Task<IActionResult> AddGenre([FromBody] CreateGenreRequest request)
         {
             try
             {
                 _logger.LogInformation("Adding a new genre.");
 
-                if (string.IsNullOrWhiteSpace(genre.Name))
+                if (request == null || string.IsNullOrWhiteSpace(request.Name))
                 {
                     return BadRequest("Genre name is required.");
                 }
 
-                genre.Slug = genre.Name.ToLower().Replace(" ", "-");
+                var name = request.Name.Trim();
+                var genre = new Library.Infrastructure.Models.Genre
+                {
+                    Name = name,
+                    Slug = name.ToLower().Replace(" ", "-")
+                };
 
-                var newAuthor = await _repo.AddGenreAsync(genre);
-                return Ok(newAuthor);
+                var newGenre = await _repo.AddGenreAsync(genre);
+                return Ok(newGenre);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error occurred while adding a new genre.");
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, "Internal server error");
             }
         }
 
@@ -106,7 +111,7 @@ namespace LibraryManagement.API.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"Error updating genre with ID: {id}");
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, "Internal server error");
             }
         }
 
@@ -137,7 +142,7 @@ namespace LibraryManagement.API.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"Error patching genre with ID: {id}");
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, "Internal server error");
             }
         }
 

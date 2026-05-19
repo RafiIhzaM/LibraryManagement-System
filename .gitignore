@@ -12,6 +12,10 @@ obj/
 .vs/
 .vscode/
 
+# --- Claude Code & Superpowers tooling ---
+.claude/
+.superpowers/
+
 # --- Secrets & Environment ---
 appsettings.Development.json
 appsettings.Production.json

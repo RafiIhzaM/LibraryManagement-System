@@ -1,3 +1,4 @@
+using Library.Core.Exceptions;
 using Library.Infrastructure.Repo.Interfaces;
 using LibraryManagement.API.DTOs;
 using Microsoft.AspNetCore.Authorization;
@@ -12,10 +13,12 @@ namespace LibraryManagement.API.Controllers
     public class FinesController : ControllerBase
     {
         private readonly IFineRepo _fineRepo;
+        private readonly ILogger<FinesController> _logger;
 
-        public FinesController(IFineRepo fineRepo)
+        public FinesController(IFineRepo fineRepo, ILogger<FinesController> logger)
         {
             _fineRepo = fineRepo;
+            _logger = logger;
         }
 
         [HttpGet("my-fines")]
@@ -46,7 +49,8 @@ namespace LibraryManagement.API.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { message = "Terjadi kesalahan server.", error = ex.Message });
+                _logger.LogError(ex, "Error fetching my fines");
+                return StatusCode(500, new { message = "Terjadi kesalahan server." });
             }
         }
 
@@ -76,7 +80,8 @@ namespace LibraryManagement.API.Controllers
             }
             catch (Exception ex)
             {
-                return BadRequest(new { message = ex.Message });
+                _logger.LogError(ex, "Error fetching all fines");
+                return StatusCode(500, new { message = "Terjadi kesalahan server." });
             }
         }
 
@@ -89,9 +94,14 @@ namespace LibraryManagement.API.Controllers
                 var result = await _fineRepo.MarkAsPaidAsync(fineId);
                 return Ok(new { message = "Denda berhasil ditandai lunas.", status = result.Status, paidAt = result.PaidAt });
             }
-            catch (Exception ex)
+            catch (BusinessRuleException ex)
             {
                 return BadRequest(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "MarkAsPaid failed for fineId {FineId}", fineId);
+                return StatusCode(500, new { message = "Terjadi kesalahan server." });
             }
         }
     }
