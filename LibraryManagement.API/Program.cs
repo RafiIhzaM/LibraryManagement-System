@@ -77,6 +77,7 @@ builder.Services.AddScoped<IReviewLikeRepo, ReviewLikeRepo>();
 builder.Services.AddScoped<IReviewReportRepo, ReviewReportRepo>();
 builder.Services.AddScoped<IFineRepo, FineRepo>();
 builder.Services.AddScoped<IHelpTicketRepo, HelpTicketRepo>();
+builder.Services.AddScoped<INotificationRepo, NotificationRepo>();
 builder.Services.AddHostedService<LibraryManagement.API.Services.TicketCleanupService>();
 builder.Services.AddHostedService<LibraryManagement.API.Services.PendingLoanLifecycleService>();
 
