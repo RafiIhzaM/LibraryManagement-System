@@ -129,6 +129,16 @@ namespace Library.Infrastructure.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("edition");
 
+                    b.Property<DateTime?>("EditorPickUntil")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("editor_pick_until");
+
+                    b.Property<bool>("IsEditorPick")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_editor_pick");
+
                     b.Property<bool>("IsLocked")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -177,6 +187,10 @@ namespace Library.Infrastructure.Migrations
                     b.HasIndex("CategoryId");
 
                     b.HasIndex("PublisherId");
+
+                    b.HasIndex("IsEditorPick", "EditorPickUntil")
+                        .HasDatabaseName("ix_books_editor_pick")
+                        .HasFilter("is_editor_pick = TRUE");
 
                     b.ToTable("books", (string)null);
                 });
@@ -595,6 +609,111 @@ namespace Library.Infrastructure.Migrations
                     b.HasIndex("LoanId");
 
                     b.ToTable("loan_extension_requests", (string)null);
+                });
+
+            modelBuilder.Entity("Library.Infrastructure.Models.LoanReminder", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("DueDateSnapshot")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("due_date_snapshot");
+
+                    b.Property<int>("LoanId")
+                        .HasColumnType("integer")
+                        .HasColumnName("loan_id");
+
+                    b.Property<DateTime>("SentAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("type");
+
+                    b.HasKey("Id")
+                        .HasName("loan_reminders_pkey");
+
+                    b.HasIndex("LoanId", "Type")
+                        .HasDatabaseName("ix_loan_reminders_loan_type");
+
+                    b.HasIndex("LoanId", "Type", "DueDateSnapshot")
+                        .IsUnique()
+                        .HasDatabaseName("ux_loan_reminders_loan_type_snapshot");
+
+                    b.ToTable("loan_reminders", (string)null);
+                });
+
+            modelBuilder.Entity("Library.Infrastructure.Models.Notification", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("body");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<bool>("IsRead")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_read");
+
+                    b.Property<string>("LinkUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("link_url");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("read_at");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("type");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("notifications_pkey");
+
+                    b.HasIndex("UserId", "CreatedAt")
+                        .HasDatabaseName("ix_notifications_user_created");
+
+                    b.HasIndex("UserId", "IsRead", "CreatedAt")
+                        .HasDatabaseName("ix_notifications_user_unread_created");
+
+                    b.ToTable("notifications", (string)null);
                 });
 
             modelBuilder.Entity("Library.Infrastructure.Models.Publisher", b =>
@@ -1140,6 +1259,28 @@ namespace Library.Infrastructure.Migrations
                         .HasConstraintName("fk_extension_loan");
 
                     b.Navigation("Loan");
+                });
+
+            modelBuilder.Entity("Library.Infrastructure.Models.LoanReminder", b =>
+                {
+                    b.HasOne("Library.Infrastructure.Models.Loan", "Loan")
+                        .WithMany()
+                        .HasForeignKey("LoanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Loan");
+                });
+
+            modelBuilder.Entity("Library.Infrastructure.Models.Notification", b =>
+                {
+                    b.HasOne("Library.Infrastructure.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Library.Infrastructure.Models.Review", b =>

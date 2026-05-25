@@ -47,6 +47,10 @@ public partial class LibraryDbContext : DbContext
 
     public DbSet<BookQueue> BookQueues { get; set; }
 
+    public DbSet<Notification> Notifications { get; set; }
+
+    public DbSet<LoanReminder> LoanReminders { get; set; }
+
     //protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     //    => optionsBuilder.UseNpgsql("Host=localhost;Database=LibraryDB;Username=postgres;Password=.");
 
@@ -108,6 +112,18 @@ public partial class LibraryDbContext : DbContext
             entity.Property(e => e.IsLocked)
                 .HasDefaultValue(false)
                 .HasColumnName("is_locked");
+
+            entity.Property(e => e.IsEditorPick)
+                .HasDefaultValue(false)
+                .HasColumnName("is_editor_pick");
+
+            entity.Property(e => e.EditorPickUntil)
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("editor_pick_until");
+
+            entity.HasIndex(e => new { e.IsEditorPick, e.EditorPickUntil })
+                .HasDatabaseName("ix_books_editor_pick")
+                .HasFilter("is_editor_pick = TRUE");
 
             entity.Property(e => e.AverageRating)
                 .HasDefaultValue(0m)
@@ -688,6 +704,59 @@ public partial class LibraryDbContext : DbContext
 
             entity.HasIndex(e => new { e.BookId, e.Status })
                 .HasDatabaseName("idx_book_queue_book_status");
+        });
+
+        modelBuilder.Entity<Notification>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("notifications_pkey");
+
+            entity.ToTable("notifications");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.UserId).HasColumnName("user_id");
+            entity.Property(e => e.Type).HasMaxLength(50).HasColumnName("type");
+            entity.Property(e => e.Title).HasMaxLength(200).HasColumnName("title");
+            entity.Property(e => e.Body).HasColumnName("body");
+            entity.Property(e => e.LinkUrl).HasMaxLength(500).HasColumnName("link_url");
+            entity.Property(e => e.IsRead).HasColumnName("is_read").HasDefaultValue(false);
+            entity.Property(e => e.ReadAt).HasColumnName("read_at");
+            entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("now()");
+
+            entity.HasOne(e => e.User)
+                  .WithMany()
+                  .HasForeignKey(e => e.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(e => new { e.UserId, e.IsRead, e.CreatedAt })
+                  .HasDatabaseName("ix_notifications_user_unread_created");
+
+            entity.HasIndex(e => new { e.UserId, e.CreatedAt })
+                  .HasDatabaseName("ix_notifications_user_created");
+        });
+
+        modelBuilder.Entity<LoanReminder>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("loan_reminders_pkey");
+
+            entity.ToTable("loan_reminders");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.LoanId).HasColumnName("loan_id");
+            entity.Property(e => e.Type).HasMaxLength(20).HasColumnName("type");
+            entity.Property(e => e.DueDateSnapshot).HasColumnName("due_date_snapshot");
+            entity.Property(e => e.SentAt).HasColumnName("sent_at").HasDefaultValueSql("now()");
+
+            entity.HasOne(e => e.Loan)
+                  .WithMany()
+                  .HasForeignKey(e => e.LoanId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(e => new { e.LoanId, e.Type, e.DueDateSnapshot })
+                  .IsUnique()
+                  .HasDatabaseName("ux_loan_reminders_loan_type_snapshot");
+
+            entity.HasIndex(e => new { e.LoanId, e.Type })
+                  .HasDatabaseName("ix_loan_reminders_loan_type");
         });
 
         OnModelCreatingPartial(modelBuilder);
