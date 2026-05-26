@@ -51,6 +51,18 @@ namespace LibraryManagement.API.Services
             var resumed = await loanRepo.AutoExpirePostponedLoansAsync();
             if (resumed > 0)
                 _logger.LogInformation("Auto-resume {Count} Postponed loan ke Pending.", resumed);
+
+            var h3 = await loanRepo.SendDueReminderH3Async();
+            if (h3 > 0)
+                _logger.LogInformation("Dikirim {Count} reminder H-3.", h3);
+
+            var h1 = await loanRepo.SendDueReminderH1Async();
+            if (h1 > 0)
+                _logger.LogInformation("Dikirim {Count} reminder H-1.", h1);
+
+            var od = await loanRepo.SendOverdueRemindersAsync();
+            if (od > 0)
+                _logger.LogInformation("Dikirim {Count} reminder Overdue.", od);
         }
     }
 }
