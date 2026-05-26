@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Search, Filter, BookOpen, Lock, Star } from "lucide-react";
+import { Search, Filter, BookOpen, Lock, Star, LayoutGrid, List } from "lucide-react";
 import { getBooks } from "@/services/book";
 import { getAllCategories } from "@/services/categories";
 import { getAllGenre } from "@/services/genre";
@@ -44,6 +44,18 @@ export default function KoleksiTemplate({ isCustomer = false }: KoleksiTemplateP
   const [totalItems, setTotalItems] = useState(0);
 
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const saved = localStorage.getItem("koleksi:viewMode");
+    if (saved === "grid" || saved === "list") setViewMode(saved);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    localStorage.setItem("koleksi:viewMode", viewMode);
+  }, [viewMode]);
 
   useEffect(() => {
     const fetchFilters = async () => {
@@ -362,31 +374,57 @@ export default function KoleksiTemplate({ isCustomer = false }: KoleksiTemplateP
               </em>{" "}
               judul
             </div>
-            <div className="flex gap-1">
-              <SortPill
-                label="Judul A-Z"
-                active={sortBy === "title" && sortOrder === "asc"}
-                onClick={() => {
-                  setSortBy("title");
-                  setSortOrder("asc");
-                }}
-              />
-              <SortPill
-                label="Judul Z-A"
-                active={sortBy === "title" && sortOrder === "desc"}
-                onClick={() => {
-                  setSortBy("title");
-                  setSortOrder("desc");
-                }}
-              />
-              <SortPill
-                label="Terbaru"
-                active={sortBy === "id" && sortOrder === "desc"}
-                onClick={() => {
-                  setSortBy("id");
-                  setSortOrder("desc");
-                }}
-              />
+            <div className="flex items-center gap-3 flex-wrap">
+              <div className="flex gap-1">
+                <SortPill
+                  label="Judul A-Z"
+                  active={sortBy === "title" && sortOrder === "asc"}
+                  onClick={() => {
+                    setSortBy("title");
+                    setSortOrder("asc");
+                  }}
+                />
+                <SortPill
+                  label="Judul Z-A"
+                  active={sortBy === "title" && sortOrder === "desc"}
+                  onClick={() => {
+                    setSortBy("title");
+                    setSortOrder("desc");
+                  }}
+                />
+                <SortPill
+                  label="Terbaru"
+                  active={sortBy === "id" && sortOrder === "desc"}
+                  onClick={() => {
+                    setSortBy("id");
+                    setSortOrder("desc");
+                  }}
+                />
+              </div>
+              <div className="flex border border-hairline">
+                <button
+                  onClick={() => setViewMode("grid")}
+                  aria-label="Tampilan grid"
+                  className={`p-2 transition-colors ${
+                    viewMode === "grid"
+                      ? "bg-accent-soft text-accent"
+                      : "text-ink-3 hover:text-ink"
+                  }`}
+                >
+                  <LayoutGrid size={14} />
+                </button>
+                <button
+                  onClick={() => setViewMode("list")}
+                  aria-label="Tampilan list"
+                  className={`p-2 border-l border-hairline transition-colors ${
+                    viewMode === "list"
+                      ? "bg-accent-soft text-accent"
+                      : "text-ink-3 hover:text-ink"
+                  }`}
+                >
+                  <List size={14} />
+                </button>
+              </div>
             </div>
           </div>
 
@@ -401,10 +439,16 @@ export default function KoleksiTemplate({ isCustomer = false }: KoleksiTemplateP
               <p className="font-serif italic text-2xl text-ink-3 mb-2">Buku tidak ditemukan.</p>
               <p className="text-ink-3 text-sm">Coba gunakan kata kunci atau filter lain.</p>
             </div>
-          ) : (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-8">
+          ) : viewMode === "grid" ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-5 gap-y-8">
               {books.map((book) => (
                 <KoleksiBookCard key={book.id} book={book} href={bookHref(book.id)} />
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-col divide-y divide-hairline border-y border-hairline">
+              {books.map((book) => (
+                <KoleksiBookRow key={book.id} book={book} href={bookHref(book.id)} />
               ))}
             </div>
           )}
@@ -457,6 +501,60 @@ function SortPill({
   );
 }
 
+function KoleksiBookRow({ book, href }: { book: Book; href: string }) {
+  const authorName =
+    book.authors && book.authors.length > 0 ? book.authors[0].name : "Penulis Anonim";
+  const rating = Number(book.averageRating);
+
+  return (
+    <Link href={href} className="group flex gap-5 sm:gap-6 py-5 hover:bg-accent-soft/30 transition-colors px-2 sm:px-3">
+      <div className="relative w-[72px] sm:w-[88px] aspect-[2/3] border border-hairline bg-bg-3 overflow-hidden shrink-0 transition-colors duration-300 group-hover:border-accent">
+        <Image
+          src={book.mainCoverUrl ? getFullImageUrl(book.mainCoverUrl) : "/images/booknotfound.jpg"}
+          alt={book.title || "Cover Buku"}
+          fill
+          unoptimized
+          sizes="88px"
+          className="object-cover"
+        />
+        {book.isLocked && (
+          <span
+            className="absolute top-1 left-1 px-1.5 py-0.5 backdrop-blur-sm font-mono text-[7px] tracking-[1px] text-accent uppercase inline-flex items-center gap-0.5"
+            style={{ background: "rgba(13,9,8,0.85)" }}
+          >
+            <Lock size={7} />
+          </span>
+        )}
+      </div>
+      <div className="flex-1 min-w-0 flex flex-col">
+        <div className="font-mono text-[9px] tracking-[1.5px] text-accent uppercase mb-1.5">
+          {book.categoryName || "Umum"}
+        </div>
+        <div className="font-serif text-lg sm:text-xl leading-tight text-ink font-medium mb-1 line-clamp-2 group-hover:text-accent transition-colors">
+          {book.title}
+        </div>
+        <div className="text-[12px] text-ink-2 truncate mb-2">{authorName}</div>
+        <div className="mt-auto flex items-center gap-4 flex-wrap">
+          {book.reviewCount > 0 && (
+            <span className="font-mono text-[10px] text-ink-3 tracking-[1px]">
+              <span className="text-accent">
+                {"★".repeat(Math.round(rating))}
+                {"☆".repeat(5 - Math.round(rating))}
+              </span>{" "}
+              {rating.toFixed(1)} · {book.reviewCount} ulasan
+            </span>
+          )}
+          {book.isLocked && (
+            <span className="font-mono text-[10px] tracking-[1px] text-accent uppercase">
+              Baca di Tempat
+            </span>
+          )}
+        </div>
+      </div>
+    </Link>
+  );
+}
+
 function KoleksiBookCard({ book, href }: { book: Book; href: string }) {
   const authorName =
     book.authors && book.authors.length > 0 ? book.authors[0].name : "Penulis Anonim";
@@ -469,7 +567,7 @@ function KoleksiBookCard({ book, href }: { book: Book; href: string }) {
           alt={book.title || "Cover Buku"}
           fill
           unoptimized
-          sizes="(min-width: 768px) 25vw, 50vw"
+          sizes="(min-width: 1024px) 20vw, (min-width: 768px) 25vw, (min-width: 640px) 33vw, 50vw"
           className="object-cover"
         />
         {book.isLocked && (
