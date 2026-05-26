@@ -141,6 +141,23 @@ namespace Library.Infrastructure.Repo
                 query = query.Where(b => b.Genres.Any(g => lowerGenres.Contains(g.Name.ToLower())));
             }
 
+            // --- FILTER RATING (>= MinRating) ---
+            if (Params.MinRating.HasValue && Params.MinRating.Value > 0)
+            {
+                var minRating = Params.MinRating.Value;
+                query = query.Where(b => b.AverageRating >= minRating);
+            }
+
+            // --- FILTER AVAILABILITY ---
+            if (!string.IsNullOrWhiteSpace(Params.Availability))
+            {
+                var availability = Params.Availability.Trim().ToLower();
+                if (availability == "available")
+                    query = query.Where(b => b.AvailableStock > 0);
+                else if (availability == "borrowed")
+                    query = query.Where(b => b.AvailableStock <= 0);
+            }
+
             // 3. SORTING
             // PENTING: Handle null atau string kosong pada SortBy
             var sortBy = Params.SortBy?.ToLower() ?? "title"; // Default ke title

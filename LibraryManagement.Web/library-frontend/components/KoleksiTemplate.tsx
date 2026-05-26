@@ -4,72 +4,46 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Search, Filter, ChevronDown, BookOpen, Check, LayoutGrid, Square, List, Lock } from "lucide-react";
+import { Search, Filter, BookOpen, Lock, Star } from "lucide-react";
 import { getBooks } from "@/services/book";
 import { getAllCategories } from "@/services/categories";
 import { getAllGenre } from "@/services/genre";
 import { Book, PagedResult, OptionItem } from "@/types";
 import { getFullImageUrl } from "@/services/base";
 
-type ViewMode = "grid-2" | "grid-1" | "list";
-
 interface KoleksiTemplateProps {
   isCustomer?: boolean;
 }
 
-const VIEW_GRID_CLASS: Record<ViewMode, string> = {
-  "grid-2": "grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4",
-  "grid-1": "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6",
-  "list":   "flex flex-col gap-2.5",
-};
-
-const VIEW_TOGGLE_BUTTONS: { mode: ViewMode; icon: React.ReactNode; label: string }[] = [
-  { mode: "grid-2", icon: <LayoutGrid size={16} />, label: "Grid 2" },
-  { mode: "grid-1", icon: <Square     size={16} />, label: "Grid 1" },
-  { mode: "list",   icon: <List       size={16} />, label: "List"   },
-];
-
 export default function KoleksiTemplate({ isCustomer = false }: KoleksiTemplateProps) {
-  const searchParams    = useSearchParams();
-  const initialGenre    = searchParams.get("genre");
+  const searchParams = useSearchParams();
+  const initialGenre = searchParams.get("genre");
   const initialCategory = searchParams.get("category");
 
-  const [books,           setBooks]           = useState<Book[]>([]);
-  const [isLoading,       setIsLoading]       = useState(true);
-  const [isFetchingMore,  setIsFetchingMore]  = useState(false);
-
-  // Hydration-safe: default "grid-2" matches server render; localStorage loaded after mount
-  const [isMounted,  setIsMounted]  = useState(false);
-  const [viewMode,   setViewMode]   = useState<ViewMode>("grid-2");
+  const [books, setBooks] = useState<Book[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isFetchingMore, setIsFetchingMore] = useState(false);
 
   const [listKategori, setListKategori] = useState<OptionItem[]>([]);
-  const [listGenre,    setListGenre]    = useState<OptionItem[]>([]);
+  const [listGenre, setListGenre] = useState<OptionItem[]>([]);
 
-  const [selectedKategori, setSelectedKategori] = useState<string[]>(initialCategory ? [initialCategory] : []);
-  const [selectedGenre,    setSelectedGenre]    = useState<string[]>(initialGenre ? [initialGenre] : []);
+  const [selectedKategori, setSelectedKategori] = useState<string[]>(
+    initialCategory ? [initialCategory] : []
+  );
+  const [selectedGenre, setSelectedGenre] = useState<string[]>(initialGenre ? [initialGenre] : []);
+
+  const [minRating, setMinRating] = useState<number>(0);
+  const [availability, setAvailability] = useState<"" | "available" | "borrowed">("");
 
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [sortBy,      setSortBy]      = useState("title");
-  const [sortOrder,   setSortOrder]   = useState<"asc" | "desc">("asc");
-  const [pageNumber,  setPageNumber]  = useState(1);
-  const [totalPages,  setTotalPages]  = useState(1);
-  const [totalItems,  setTotalItems]  = useState(0);
+  const [sortBy, setSortBy] = useState("title");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  const [pageNumber, setPageNumber] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
 
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
-
-  // Mount: load saved view mode from localStorage (runs only on client)
-  useEffect(() => {
-    setIsMounted(true);
-    const saved = localStorage.getItem("koleksiViewMode") as ViewMode | null;
-    const valid: ViewMode[] = ["grid-2", "grid-1", "list"];
-    if (saved && valid.includes(saved)) setViewMode(saved);
-  }, []);
-
-  const handleViewModeChange = (mode: ViewMode) => {
-    setViewMode(mode);
-    localStorage.setItem("koleksiViewMode", mode);
-  };
 
   useEffect(() => {
     const fetchFilters = async () => {
@@ -85,22 +59,24 @@ export default function KoleksiTemplate({ isCustomer = false }: KoleksiTemplateP
   }, []);
 
   const handleKategoriToggle = (catName: string) => {
-    setSelectedKategori(prev =>
-      prev.includes(catName) ? prev.filter(item => item !== catName) : [...prev, catName]
+    setSelectedKategori((prev) =>
+      prev.includes(catName) ? prev.filter((item) => item !== catName) : [...prev, catName]
     );
   };
 
   const handleGenreToggle = (genreName: string) => {
-    setSelectedGenre(prev =>
-      prev.includes(genreName) ? prev.filter(item => item !== genreName) : [...prev, genreName]
+    setSelectedGenre((prev) =>
+      prev.includes(genreName) ? prev.filter((item) => item !== genreName) : [...prev, genreName]
     );
   };
 
   const fetchBooks = async (
     targetPage: number,
     kategori = selectedKategori,
-    genre    = selectedGenre,
-    search   = searchQuery
+    genre = selectedGenre,
+    search = searchQuery,
+    rating = minRating,
+    avail: "" | "available" | "borrowed" = availability
   ) => {
     if (targetPage === 1) setIsLoading(true);
     else setIsFetchingMore(true);
@@ -111,13 +87,15 @@ export default function KoleksiTemplate({ isCustomer = false }: KoleksiTemplateP
         sortBy,
         sortOrder,
         pageNumber: targetPage,
-        pageSize:   12,
+        pageSize: 12,
         categories: kategori,
-        genres:     genre,
+        genres: genre,
+        minRating: rating > 0 ? rating : undefined,
+        availability: avail || undefined,
       });
 
       if (targetPage === 1) setBooks(result.items);
-      else setBooks(prev => [...prev, ...result.items]);
+      else setBooks((prev) => [...prev, ...result.items]);
 
       setTotalPages(Math.ceil(result.totalCount / result.pageSize));
       setTotalItems(result.totalCount);
@@ -138,9 +116,9 @@ export default function KoleksiTemplate({ isCustomer = false }: KoleksiTemplateP
 
   useEffect(() => {
     setPageNumber(1);
-    fetchBooks(1, selectedKategori, selectedGenre, debouncedSearch);
+    fetchBooks(1, selectedKategori, selectedGenre, debouncedSearch, minRating, availability);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sortBy, sortOrder, selectedKategori, selectedGenre, debouncedSearch]);
+  }, [sortBy, sortOrder, selectedKategori, selectedGenre, debouncedSearch, minRating, availability]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -150,283 +128,378 @@ export default function KoleksiTemplate({ isCustomer = false }: KoleksiTemplateP
   const handleLoadMore = () => {
     const nextPage = pageNumber + 1;
     setPageNumber(nextPage);
-    fetchBooks(nextPage, selectedKategori, selectedGenre, debouncedSearch);
+    fetchBooks(nextPage, selectedKategori, selectedGenre, debouncedSearch, minRating, availability);
   };
 
-  const bookHref = (id: number) =>
-    isCustomer ? `/customer/koleksi/${id}` : `/koleksi/${id}`;
+  const bookHref = (id: number) => (isCustomer ? `/customer/koleksi/${id}` : `/koleksi/${id}`);
 
-  const accentColor   = "text-[#C89B7B]";
-  const bgAccentColor = "bg-[#C89B7B]";
+  const showingTo = Math.min(books.length, totalItems);
+
+  const homeHref = isCustomer ? "/customer/dashboard" : "/";
+  const koleksiHref = isCustomer ? "/customer/koleksi" : "/koleksi";
 
   return (
-    <div className={`min-h-screen bg-[#0a0a0a] text-gray-200 font-sans pb-12 ${isCustomer ? "pt-0" : "pt-24"}`}>
+    <div className="max-w-[1240px] mx-auto px-8 py-16">
+      <div className="font-mono text-[11px] tracking-[2px] uppercase mb-6 flex items-center gap-2">
+        <Link href={homeHref} className="text-ink-3 hover:text-accent transition-colors">
+          Beranda
+        </Link>
+        <span className="text-ink-3/50">/</span>
+        <Link href={koleksiHref} className="text-accent hover:text-ink transition-colors">
+          Koleksi
+        </Link>
+      </div>
 
-      <div className="container mx-auto px-4 md:px-6 mt-6">
-        <div className="flex flex-col lg:flex-row gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-[1.5fr_1fr] gap-12 md:gap-16 items-end mb-14 pb-8 border-b border-hairline">
+        <div>
+          <h1 className="font-serif text-5xl md:text-6xl leading-[0.98] font-medium tracking-tightest mb-4">
+            Seluruh <em className="italic text-accent font-normal">rak,</em>
+            <br />
+            dalam satu pandangan.
+          </h1>
+          <p className="text-[15px] text-ink-2 leading-relaxed max-w-[520px]">
+            Telusuri {totalItems.toLocaleString("id-ID")} judul yang kami kurasi dari berbagai genre.
+            Pinjam buku fisiknya dengan reservasi online — kami akan menyiapkan di rak khusus saat
+            kamu datang.
+          </p>
+        </div>
+        <div className="font-mono text-[11px] tracking-[1.5px] text-ink-2">
+          <span className="block font-serif text-4xl md:text-5xl text-ink font-medium tracking-tight leading-none mb-2">
+            {totalItems.toLocaleString("id-ID")}
+            <em className="italic text-accent font-normal">+</em>
+          </span>
+          Judul tersedia
+        </div>
+      </div>
 
-          {/* ── SIDEBAR FILTER ─────────────────────────────────────── */}
-          <aside className={`lg:w-1/4 ${isMobileFilterOpen ? "block" : "hidden lg:block"}`}>
-            <div className="bg-[#111111] border border-zinc-800 rounded-2xl p-6 sticky top-28 shadow-xl">
-              <div className="flex items-center gap-2 mb-6 border-b border-zinc-800 pb-4">
-                <Filter size={20} className={accentColor} />
-                <h2 className="text-lg font-bold text-white">Filter Buku</h2>
-              </div>
+      <button
+        onClick={() => setIsMobileFilterOpen(!isMobileFilterOpen)}
+        className="md:hidden w-full mb-6 px-5 py-3 border border-hairline font-mono text-[11px] tracking-[2px] uppercase text-ink-2 flex items-center justify-center gap-2"
+      >
+        <Filter size={14} /> {isMobileFilterOpen ? "Tutup Filter" : "Filter & Pencarian"}
+      </button>
 
-              <div className="space-y-8">
-                {/* Kategori */}
-                <div className="space-y-4">
-                  <h3 className="text-sm font-semibold text-zinc-400 uppercase tracking-wider bg-zinc-900/50 p-2 rounded border border-zinc-800/50">
-                    Kategori
-                  </h3>
-                  <div className="space-y-3 px-1">
-                    {listKategori.length === 0 ? (
-                      <p className="text-xs text-zinc-500">Memuat kategori...</p>
-                    ) : (
-                      listKategori.map((cat) => {
-                        const isChecked = selectedKategori.includes(cat.name);
-                        return (
-                          <label key={`cat-${cat.id}`} className="flex items-center gap-3 cursor-pointer group">
-                            <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors duration-200 ${isChecked ? "bg-[#C89B7B] border-[#C89B7B]" : "border-zinc-700 group-hover:border-[#C89B7B]"}`}>
-                              {isChecked && <Check size={14} className="text-black font-bold" />}
-                              <input type="checkbox" className="hidden" checked={isChecked} onChange={() => handleKategoriToggle(cat.name)} />
-                            </div>
-                            <span className={`text-sm transition ${isChecked ? "text-white font-medium" : "text-zinc-300 group-hover:text-white"}`}>{cat.name}</span>
-                          </label>
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
-
-                {/* Genre */}
-                <div className="space-y-4">
-                  <h3 className="text-sm font-semibold text-zinc-400 uppercase tracking-wider bg-zinc-900/50 p-2 rounded border border-zinc-800/50">
-                    Genre
-                  </h3>
-                  <div className="space-y-3 px-1 max-h-60 overflow-y-auto pr-2 custom-scrollbar">
-                    {listGenre.length === 0 ? (
-                      <p className="text-xs text-zinc-500">Memuat genre...</p>
-                    ) : (
-                      listGenre.map((genre) => {
-                        const isChecked = selectedGenre.includes(genre.name);
-                        return (
-                          <label key={`genre-${genre.id}`} className="flex items-center gap-3 cursor-pointer group">
-                            <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors duration-200 shrink-0 ${isChecked ? "bg-[#C89B7B] border-[#C89B7B]" : "border-zinc-700 group-hover:border-[#C89B7B]"}`}>
-                              {isChecked && <Check size={14} className="text-black font-bold" />}
-                              <input type="checkbox" className="hidden" checked={isChecked} onChange={() => handleGenreToggle(genre.name)} />
-                            </div>
-                            <span className={`text-sm transition truncate ${isChecked ? "text-white font-medium" : "text-zinc-300 group-hover:text-white"}`}>{genre.name}</span>
-                          </label>
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <button
-                onClick={() => { setPageNumber(1); fetchBooks(1); setIsMobileFilterOpen(false); }}
-                className={`w-full ${bgAccentColor} text-black font-bold py-3 rounded-xl mt-8 hover:bg-white transition lg:hidden`}
-              >
-                Terapkan Filter
-              </button>
+      <div className="grid grid-cols-1 md:grid-cols-[240px_1fr] gap-10 md:gap-14">
+        {/* ── SIDEBAR FILTER ─────────────────────────────────────── */}
+        <aside
+          className={`${isMobileFilterOpen ? "block" : "hidden md:block"} md:sticky md:top-24 md:self-start`}
+        >
+          {/* Search */}
+          <form onSubmit={handleSearchSubmit} className="mb-8">
+            <div
+              className="flex items-center gap-2.5 px-4 py-3 border border-hairline"
+              style={{ background: "rgba(200,155,123,0.03)" }}
+            >
+              <Search size={14} className="text-accent" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Cari judul, penulis..."
+                className="bg-transparent border-none text-ink text-[13px] outline-none w-full placeholder:text-ink-3"
+              />
             </div>
-          </aside>
+          </form>
 
-          {/* ── MAIN CONTENT ───────────────────────────────────────── */}
-          <main className="lg:w-3/4">
-
-            {/* Page title + View Mode Toggle */}
-            <div className="flex items-center justify-between mb-6 gap-3 flex-wrap">
-              <div>
-                <h1 className="text-xl md:text-2xl font-bold text-white">Koleksi Buku</h1>
-                {!isLoading && (
-                  <p className="text-sm text-zinc-500 mt-0.5">{totalItems} buku tersedia</p>
-                )}
-              </div>
-
-              {/* Only render after mount to avoid hydration mismatch with localStorage */}
-              {isMounted && (
-                <div className="flex items-center gap-1 bg-zinc-900 border border-zinc-800 rounded-xl p-1">
-                  {VIEW_TOGGLE_BUTTONS.map(({ mode, icon, label }) => (
+          {/* Kategori */}
+          <div className="mb-9">
+            <h5 className="font-mono text-[10px] tracking-[2px] text-accent uppercase mb-4 pb-2 border-b border-hairline">
+              Kategori
+            </h5>
+            <div className="space-y-1">
+              {listKategori.length === 0 ? (
+                <p className="text-xs text-ink-3">Memuat...</p>
+              ) : (
+                listKategori.map((cat) => {
+                  const isChecked = selectedKategori.includes(cat.name);
+                  return (
                     <button
-                      key={mode}
-                      onClick={() => handleViewModeChange(mode)}
-                      aria-label={label}
-                      title={label}
-                      className={`p-2 rounded-lg transition-all duration-200 ${
-                        viewMode === mode
-                          ? "bg-zinc-800 text-[#C89B7B] shadow-sm"
-                          : "text-zinc-500 hover:text-zinc-300"
+                      key={`cat-${cat.id}`}
+                      onClick={() => handleKategoriToggle(cat.name)}
+                      className={`flex justify-between items-center w-full py-2 text-[13px] transition-colors ${
+                        isChecked ? "text-accent" : "text-ink-2 hover:text-ink"
                       }`}
                     >
-                      {icon}
+                      <span>{cat.name}</span>
+                      {isChecked && <span className="text-accent">●</span>}
                     </button>
-                  ))}
-                </div>
+                  );
+                })
               )}
             </div>
+          </div>
 
-            {/* TOP BAR: Search & Sort */}
-            <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-8">
-              <button
-                onClick={() => setIsMobileFilterOpen(!isMobileFilterOpen)}
-                className="md:hidden w-full bg-zinc-900 border border-zinc-700 py-3 rounded-xl flex justify-center items-center gap-2 text-sm font-semibold"
-              >
-                <Filter size={18} /> Filter Buku
-              </button>
-
-              <form onSubmit={handleSearchSubmit} className="relative w-full md:w-1/2">
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                  <Search size={18} className="text-zinc-500" />
-                </div>
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Cari judul, penulis, atau penerbit..."
-                  className="w-full bg-[#111111] border border-zinc-800 text-white rounded-xl py-3 pl-11 pr-4 focus:outline-none focus:border-[#C89B7B] transition"
-                />
-              </form>
-
-              <div className="flex items-center gap-3 w-full md:w-auto">
-                <span className="text-sm text-zinc-500 hidden md:block">Urutkan:</span>
-                <div className="relative w-full md:w-auto">
-                  <select
-                    value={`${sortBy}-${sortOrder}`}
-                    onChange={(e) => {
-                      const [newSortBy, newSortOrder] = e.target.value.split("-");
-                      setSortBy(newSortBy);
-                      setSortOrder(newSortOrder as "asc" | "desc");
-                    }}
-                    className="w-full md:w-48 appearance-none bg-[#111111] border border-zinc-800 text-white rounded-xl py-3 pl-4 pr-10 focus:outline-none focus:border-[#C89B7B] transition cursor-pointer text-sm"
-                  >
-                    <option value="title-asc">Judul (A - Z)</option>
-                    <option value="title-desc">Judul (Z - A)</option>
-                    <option value="id-desc">Terbaru</option>
-                  </select>
-                  <ChevronDown size={16} className="absolute right-4 top-1/2 transform -translate-y-1/2 text-zinc-500 pointer-events-none" />
-                </div>
-              </div>
+          {/* Genre */}
+          <div className="mb-9">
+            <h5 className="font-mono text-[10px] tracking-[2px] text-accent uppercase mb-4 pb-2 border-b border-hairline">
+              Genre
+            </h5>
+            <div className="space-y-1 max-h-60 overflow-y-auto custom-scrollbar pr-2">
+              {listGenre.length === 0 ? (
+                <p className="text-xs text-ink-3">Memuat...</p>
+              ) : (
+                listGenre.map((genre) => {
+                  const isChecked = selectedGenre.includes(genre.name);
+                  return (
+                    <button
+                      key={`genre-${genre.id}`}
+                      onClick={() => handleGenreToggle(genre.name)}
+                      className={`flex justify-between items-center w-full py-2 text-[13px] transition-colors ${
+                        isChecked ? "text-accent" : "text-ink-2 hover:text-ink"
+                      }`}
+                    >
+                      <span className="truncate">{genre.name}</span>
+                      {isChecked && <span className="text-accent shrink-0 ml-2">●</span>}
+                    </button>
+                  );
+                })
+              )}
             </div>
+          </div>
 
-            {/* ── BOOK LIST ─────────────────────────────────────────── */}
-            {isLoading ? (
-              <div className="flex flex-col items-center justify-center h-64 text-zinc-500">
-                <BookOpen size={48} className="animate-pulse mb-4 text-[#C89B7B]" />
-                <p>Memuat rak buku...</p>
-              </div>
-            ) : books.length === 0 ? (
-              <div className="bg-[#111111] border border-zinc-800 rounded-2xl p-12 text-center">
-                <p className="text-zinc-400 text-lg mb-2">Buku tidak ditemukan.</p>
-                <p className="text-zinc-600 text-sm">Coba gunakan kata kunci atau filter lain.</p>
-              </div>
-            ) : (
-              /* key=viewMode forces remount → triggers animate-fade-in-up on every switch */
-              <div key={viewMode} className={`${VIEW_GRID_CLASS[viewMode]} animate-fade-in-up`}>
-                {books.map((book) => (
-                  viewMode === "list"
-                    ? <ListCard key={book.id} book={book} href={bookHref(book.id)} />
-                    : <GridCard key={book.id} book={book} href={bookHref(book.id)} />
-                ))}
-              </div>
-            )}
+          {/* Rating */}
+          <div className="mb-9">
+            <h5 className="font-mono text-[10px] tracking-[2px] text-accent uppercase mb-4 pb-2 border-b border-hairline">
+              Rating Minimum
+            </h5>
+            <div className="space-y-1">
+              {[4, 3, 2, 1].map((r) => {
+                const isChecked = minRating === r;
+                return (
+                  <button
+                    key={`rating-${r}`}
+                    onClick={() => setMinRating(isChecked ? 0 : r)}
+                    className={`flex justify-between items-center w-full py-2 text-[13px] transition-colors ${
+                      isChecked ? "text-accent" : "text-ink-2 hover:text-ink"
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <span className="flex items-center gap-0.5">
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <Star
+                            key={s}
+                            size={11}
+                            className={
+                              s <= r
+                                ? isChecked
+                                  ? "fill-accent text-accent"
+                                  : "fill-ink-2 text-ink-2"
+                                : "fill-hairline text-hairline"
+                            }
+                          />
+                        ))}
+                      </span>
+                      <span className="font-mono text-[10px] tracking-[1px]">& ke atas</span>
+                    </span>
+                    {isChecked && <span className="text-accent">●</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-            {/* Load More */}
-            {!isLoading && pageNumber < totalPages && (
-              <div className="mt-12 flex justify-center">
-                <button
-                  onClick={handleLoadMore}
-                  disabled={isFetchingMore}
-                  className={`px-8 py-3 rounded-xl font-bold transition flex items-center gap-2 ${bgAccentColor} text-black hover:bg-white disabled:opacity-70 disabled:cursor-not-allowed`}
-                >
-                  {isFetchingMore ? (
-                    <>
-                      <div className="w-5 h-5 border-2 border-black border-t-transparent rounded-full animate-spin" />
-                      Memuat...
-                    </>
-                  ) : "Muat Lebih Banyak"}
-                </button>
-              </div>
-            )}
+          {/* Ketersediaan */}
+          <div className="mb-9">
+            <h5 className="font-mono text-[10px] tracking-[2px] text-accent uppercase mb-4 pb-2 border-b border-hairline">
+              Ketersediaan
+            </h5>
+            <div className="space-y-1">
+              {[
+                { value: "available" as const, label: "Tersedia" },
+                { value: "borrowed" as const, label: "Sedang Dipinjam" },
+              ].map((opt) => {
+                const isChecked = availability === opt.value;
+                return (
+                  <button
+                    key={`avail-${opt.value}`}
+                    onClick={() => setAvailability(isChecked ? "" : opt.value)}
+                    className={`flex justify-between items-center w-full py-2 text-[13px] transition-colors ${
+                      isChecked ? "text-accent" : "text-ink-2 hover:text-ink"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2">
+                      <span
+                        className={`inline-block w-1.5 h-1.5 rounded-full ${
+                          opt.value === "available" ? "bg-emerald-500" : "bg-amber-500"
+                        }`}
+                      />
+                      {opt.label}
+                    </span>
+                    {isChecked && <span className="text-accent">●</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-          </main>
-        </div>
+          {(selectedKategori.length > 0 || selectedGenre.length > 0 || minRating > 0 || availability) && (
+            <button
+              onClick={() => {
+                setSelectedKategori([]);
+                setSelectedGenre([]);
+                setMinRating(0);
+                setAvailability("");
+              }}
+              className="w-full py-2.5 border border-hairline font-mono text-[10px] tracking-[2px] text-ink-3 uppercase hover:text-accent hover:border-accent transition-colors"
+            >
+              Hapus Filter
+            </button>
+          )}
+        </aside>
+
+        {/* ── MAIN GRID ───────────────────────────────────────── */}
+        <main>
+          {/* Toolbar */}
+          <div className="flex flex-col md:flex-row justify-between md:items-center gap-4 mb-8 pb-4 border-b border-hairline">
+            <div className="font-mono text-[11px] tracking-[1.5px] text-ink-3">
+              Menampilkan{" "}
+              <em className="italic text-accent font-serif not-italic" style={{ fontStyle: "italic" }}>
+                {showingTo}
+              </em>{" "}
+              dari{" "}
+              <em className="italic text-accent font-serif not-italic" style={{ fontStyle: "italic" }}>
+                {totalItems.toLocaleString("id-ID")}
+              </em>{" "}
+              judul
+            </div>
+            <div className="flex gap-1">
+              <SortPill
+                label="Judul A-Z"
+                active={sortBy === "title" && sortOrder === "asc"}
+                onClick={() => {
+                  setSortBy("title");
+                  setSortOrder("asc");
+                }}
+              />
+              <SortPill
+                label="Judul Z-A"
+                active={sortBy === "title" && sortOrder === "desc"}
+                onClick={() => {
+                  setSortBy("title");
+                  setSortOrder("desc");
+                }}
+              />
+              <SortPill
+                label="Terbaru"
+                active={sortBy === "id" && sortOrder === "desc"}
+                onClick={() => {
+                  setSortBy("id");
+                  setSortOrder("desc");
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Book list */}
+          {isLoading ? (
+            <div className="flex flex-col items-center justify-center py-24 text-ink-3">
+              <BookOpen size={32} className="animate-pulse mb-4 text-accent" />
+              <p className="font-mono text-[11px] tracking-[2px] uppercase">Memuat rak buku...</p>
+            </div>
+          ) : books.length === 0 ? (
+            <div className="text-center py-24 border border-hairline">
+              <p className="font-serif italic text-2xl text-ink-3 mb-2">Buku tidak ditemukan.</p>
+              <p className="text-ink-3 text-sm">Coba gunakan kata kunci atau filter lain.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-8">
+              {books.map((book) => (
+                <KoleksiBookCard key={book.id} book={book} href={bookHref(book.id)} />
+              ))}
+            </div>
+          )}
+
+          {/* Load More */}
+          {!isLoading && pageNumber < totalPages && (
+            <div className="mt-14 flex justify-center">
+              <button
+                onClick={handleLoadMore}
+                disabled={isFetchingMore}
+                className="px-8 py-4 bg-accent text-bg font-mono text-[11px] tracking-[2.5px] uppercase font-medium hover:bg-ink transition-colors disabled:opacity-60 disabled:cursor-not-allowed inline-flex items-center gap-2"
+              >
+                {isFetchingMore ? (
+                  <>
+                    <div className="w-3 h-3 border-2 border-bg border-t-transparent rounded-full animate-spin" />
+                    Memuat...
+                  </>
+                ) : (
+                  "Muat Lebih Banyak"
+                )}
+              </button>
+            </div>
+          )}
+        </main>
       </div>
     </div>
   );
 }
 
-/* ── CARD COMPONENTS ─────────────────────────────────────────────────── */
-
-interface CardProps { book: Book; href: string; }
-
-function GridCard({ book, href }: CardProps) {
-  const authorName = book.authors && book.authors.length > 0 ? book.authors[0].name : "Penulis Anonim";
+function SortPill({
+  label,
+  active,
+  onClick,
+}: {
+  label: string;
+  active: boolean;
+  onClick: () => void;
+}) {
   return (
-    <Link href={href} className="group">
-      <div className="bg-[#111111] rounded-2xl p-4 border border-zinc-800 hover:border-[#C89B7B] hover:-translate-y-1 transition duration-300 h-full flex flex-col">
-        <div className="relative w-full aspect-[2/3] rounded-lg overflow-hidden mb-4 bg-zinc-900 border border-zinc-800">
-          <Image
-            src={book.mainCoverUrl ? getFullImageUrl(book.mainCoverUrl) : "/images/booknotfound.jpg"}
-            alt={book.title || "Cover Buku"}
-            fill
-            unoptimized
-            className="object-cover transition duration-500 group-hover:scale-105"
-          />
-          {book.isLocked && (
-            <span className="absolute top-2 right-2 inline-flex items-center gap-1 bg-sky-500/90 text-white text-[9px] font-bold uppercase tracking-wider px-2 py-1 rounded-full shadow-md">
-              <Lock size={9} /> Baca di Tempat
-            </span>
-          )}
-        </div>
-        <div className="flex-grow flex flex-col justify-between">
-          <div>
-            <p className="text-xs text-zinc-500 mb-1 truncate">{authorName}</p>
-            <h3 className="text-sm md:text-base font-bold text-white group-hover:text-[#C89B7B] transition line-clamp-2 leading-snug">
-              {book.title}
-            </h3>
-          </div>
-          <div className="mt-3">
-            <span className="inline-block px-2 py-1 bg-zinc-900 text-zinc-400 text-[10px] rounded uppercase tracking-wider border border-zinc-800">
-              {book.categoryName || "Umum"}
-            </span>
-          </div>
-        </div>
-      </div>
-    </Link>
+    <button
+      onClick={onClick}
+      className={`px-3.5 py-2 font-mono text-[10px] tracking-[1.5px] uppercase border transition-colors ${
+        active
+          ? "text-accent border-hairline bg-accent-soft"
+          : "text-ink-2 border-transparent hover:text-ink"
+      }`}
+    >
+      {label}
+    </button>
   );
 }
 
-function ListCard({ book, href }: CardProps) {
-  const authorName = book.authors && book.authors.length > 0 ? book.authors[0].name : "Penulis Anonim";
+function KoleksiBookCard({ book, href }: { book: Book; href: string }) {
+  const authorName =
+    book.authors && book.authors.length > 0 ? book.authors[0].name : "Penulis Anonim";
+
   return (
-    <Link href={href} className="group">
-      <div className="bg-[#111111] rounded-xl border border-transparent hover:border-zinc-700 hover:bg-zinc-800/80 transition duration-300 flex gap-3 p-3">
-        <div className="relative w-16 md:w-20 shrink-0 aspect-[2/3] rounded-md overflow-hidden bg-zinc-900 border border-zinc-800">
-          <Image
-            src={book.mainCoverUrl ? getFullImageUrl(book.mainCoverUrl) : "/images/booknotfound.jpg"}
-            alt={book.title || "Cover Buku"}
-            fill
-            unoptimized
-            className="object-cover"
-          />
-          {book.isLocked && (
-            <span className="absolute top-1 right-1 inline-flex items-center bg-sky-500/90 text-white p-1 rounded-full shadow">
-              <Lock size={9} />
-            </span>
-          )}
-        </div>
-        <div className="flex flex-col justify-center min-w-0 flex-1">
-          <p className="text-xs text-zinc-500 mb-0.5 truncate">{authorName}</p>
-          <h3 className="text-sm font-bold text-white group-hover:text-[#C89B7B] transition line-clamp-1 leading-snug">
-            {book.title}
-          </h3>
-          <span className="mt-2 inline-block px-2 py-0.5 bg-zinc-900 text-zinc-400 text-[10px] rounded uppercase tracking-wider border border-zinc-800 w-fit">
-            {book.categoryName || "Umum"}
+    <Link href={href} className="group block">
+      <div className="relative aspect-[2/3] border border-hairline bg-bg-3 overflow-hidden transition-colors duration-300 group-hover:border-accent">
+        <Image
+          src={book.mainCoverUrl ? getFullImageUrl(book.mainCoverUrl) : "/images/booknotfound.jpg"}
+          alt={book.title || "Cover Buku"}
+          fill
+          unoptimized
+          sizes="(min-width: 768px) 25vw, 50vw"
+          className="object-cover"
+        />
+        {book.isLocked && (
+          <span
+            className="absolute top-2.5 left-2.5 px-2 py-1 backdrop-blur-sm font-mono text-[8px] tracking-[1.5px] text-accent uppercase inline-flex items-center gap-1"
+            style={{ background: "rgba(13,9,8,0.85)" }}
+          >
+            <Lock size={9} /> Baca di Tempat
           </span>
+        )}
+      </div>
+      <div className="mt-3.5">
+        <div className="font-mono text-[9px] tracking-[1.5px] text-accent uppercase mb-1.5">
+          {book.categoryName || "Umum"}
         </div>
+        <div className="font-serif text-base leading-tight text-ink font-medium mb-1 line-clamp-2 group-hover:text-accent transition-colors">
+          {book.title}
+        </div>
+        <div className="text-[11.5px] text-ink-3 truncate">{authorName}</div>
+        {book.reviewCount > 0 && (
+          <div className="mt-2.5 flex justify-between items-center">
+            <span className="text-[10px] text-accent tracking-[1px]">
+              {"★".repeat(Math.round(Number(book.averageRating)))}
+              {"☆".repeat(5 - Math.round(Number(book.averageRating)))}
+            </span>
+            <span className="font-mono text-[10px] text-ink-3">
+              {Number(book.averageRating).toFixed(1)} · {book.reviewCount}
+            </span>
+          </div>
+        )}
       </div>
     </Link>
   );

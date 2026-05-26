@@ -19,7 +19,7 @@ interface CustomerSidebarProps {
 export default function CustomerSidebar({ isMobileOpen = false, onMobileClose }: CustomerSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const accentColor = "text-[#C89B7B]";
+  const accentColor = "text-accent";
 
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -59,8 +59,8 @@ export default function CustomerSidebar({ isMobileOpen = false, onMobileClose }:
   const linkClass = (active: boolean) =>
     `flex items-center gap-3 py-3 rounded-xl transition-all duration-200 ${itemPadding} ${
       active
-        ? "bg-[#C89B7B] text-black font-semibold shadow-md"
-        : "hover:bg-zinc-800 text-zinc-300 hover:text-white"
+        ? "bg-accent text-black font-semibold shadow-md"
+        : "hover:bg-bg-3 text-ink-2 hover:text-ink"
     }`;
 
   return (
@@ -75,7 +75,7 @@ export default function CustomerSidebar({ isMobileOpen = false, onMobileClose }:
 
       {/* 3. The Real Sidebar: Selalu FIXED agar aman dari bug Flexbox */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 h-screen flex flex-col bg-[#111111] border-r border-zinc-800 transition-all duration-300 ease-in-out
+        className={`fixed inset-y-0 left-0 z-50 h-screen flex flex-col bg-bg-2 border-r border-hairline transition-all duration-300 ease-in-out
           ${isMobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
           ${isCollapsed ? "w-64 md:w-20" : "w-64"}
         `}
@@ -83,13 +83,13 @@ export default function CustomerSidebar({ isMobileOpen = false, onMobileClose }:
         {/* Toggle Button */}
         <button
           onClick={() => setIsCollapsed(!isCollapsed)}
-          className="hidden md:flex absolute -right-3 top-6 w-6 h-6 bg-[#C89B7B] border border-[#111111] text-black rounded-full items-center justify-center z-50 hover:scale-110 shadow-lg transition-transform"
+          className="hidden md:flex absolute -right-3 top-6 w-6 h-6 bg-accent border border-bg-2 text-black rounded-full items-center justify-center z-50 hover:scale-110 shadow-lg transition-transform"
         >
           {isCollapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
         </button>
 
         {/* Header */}
-        <div className={`h-16 flex items-center border-b border-zinc-800 shrink-0 ${isCollapsed ? 'justify-center px-0' : 'justify-between px-6'}`}>
+        <div className={`h-16 flex items-center border-b border-hairline shrink-0 ${isCollapsed ? 'justify-center px-0' : 'justify-between px-6'}`}>
           <h2 className={`text-xl font-bold font-serif ${accentColor} truncate ${isCollapsed ? 'hidden' : 'block'}`}>
             Ruang Anggota
           </h2>
@@ -120,7 +120,7 @@ export default function CustomerSidebar({ isMobileOpen = false, onMobileClose }:
         </nav>
 
         {/* Footer */}
-        <div className="p-3 border-t border-zinc-800 shrink-0">
+        <div className="p-3 border-t border-hairline shrink-0">
           <button onClick={handleLogout} className={`flex items-center gap-3 py-3 w-full rounded-xl text-red-400 hover:bg-red-950/30 hover:text-red-300 transition ${itemPadding}`}>
             <LogOut size={20} className="shrink-0" />
             <span className={`whitespace-nowrap ${labelClass}`}>Keluar</span>

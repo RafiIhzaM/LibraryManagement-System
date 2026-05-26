@@ -107,7 +107,7 @@ export default function MyBooksPage() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] text-[#C89B7B]">
+      <div className="flex flex-col items-center justify-center min-h-[60vh] text-accent">
         <Loader2 size={40} className="animate-spin mb-3" />
         <p className="font-serif tracking-widest uppercase text-sm text-zinc-500">Memuat Rak Anda...</p>
       </div>
@@ -122,8 +122,8 @@ export default function MyBooksPage() {
       </div>
 
       {/* TABS */}
-      <div className="flex gap-2 border-b border-zinc-800 mb-8 overflow-x-auto whitespace-nowrap pb-px custom-scrollbar">
-        <button onClick={() => setActiveTab("Active")} className={`flex items-center gap-2 px-6 py-4 text-sm font-semibold transition-all border-b-2 ${activeTab === "Active" ? "border-[#C89B7B] text-[#C89B7B]" : "border-transparent text-zinc-500 hover:text-zinc-300"}`}>
+      <div className="flex gap-2 border-b border-hairline mb-8 overflow-x-auto whitespace-nowrap pb-px custom-scrollbar">
+        <button onClick={() => setActiveTab("Active")} className={`flex items-center gap-2 px-6 py-4 text-sm font-semibold transition-all border-b-2 ${activeTab === "Active" ? "border-[#C89B7B] text-accent" : "border-transparent text-zinc-500 hover:text-zinc-300"}`}>
           <BookOpen size={16} /> Sedang Dipinjam
         </button>
         <button onClick={() => setActiveTab("Pending")} className={`flex items-center gap-2 px-6 py-4 text-sm font-semibold transition-all border-b-2 ${activeTab === "Pending" ? "border-yellow-500 text-yellow-500" : "border-transparent text-zinc-500 hover:text-zinc-300"}`}>
@@ -149,14 +149,14 @@ export default function MyBooksPage() {
       {/* QUEUE TAB */}
       {activeTab === "Queue" ? (
         queueItems.length === 0 && postponedLoans.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center bg-[#111111] rounded-2xl border border-zinc-800">
+          <div className="flex flex-col items-center justify-center py-20 text-center bg-bg-2 rounded-2xl border border-hairline">
             <List size={48} className="text-zinc-600 mb-4" />
             <h3 className="text-white font-bold text-lg mb-1">Tidak ada antrian</h3>
             <p className="text-zinc-500 text-sm">Anda belum masuk antrian untuk buku manapun.</p>
           </div>
         ) : (
           <div className="flex flex-col gap-4">
-            <div className="bg-[#161616] border border-amber-500/30 rounded-2xl p-5 flex gap-4 items-start">
+            <div className="bg-bg-3 border border-amber-500/30 rounded-2xl p-5 flex gap-4 items-start">
               <div className="shrink-0 w-10 h-10 rounded-full bg-amber-500/10 border border-amber-500/30 flex items-center justify-center">
                 <Info size={18} className="text-amber-400" />
               </div>
@@ -181,7 +181,7 @@ export default function MyBooksPage() {
       /* FINES TAB */
       ) : activeTab === "Fines" ? (
         fines.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center bg-[#111111] rounded-2xl border border-zinc-800">
+          <div className="flex flex-col items-center justify-center py-20 text-center bg-bg-2 rounded-2xl border border-hairline">
             <CheckCircle size={48} className="text-green-500/50 mb-4" />
             <h3 className="text-white font-bold text-lg mb-1">Tidak ada tagihan denda</h3>
             <p className="text-zinc-500 text-sm">Selamat! Anda tidak memiliki denda keterlambatan.</p>
@@ -189,7 +189,7 @@ export default function MyBooksPage() {
         ) : (
           <div className="flex flex-col gap-4">
             {fines.map((fine) => (
-              <div key={fine.id} className="bg-[#111111] border border-zinc-800 rounded-2xl p-5 flex items-center justify-between hover:border-zinc-600 transition">
+              <div key={fine.id} className="bg-bg-2 border border-hairline rounded-2xl p-5 flex items-center justify-between hover:border-zinc-600 transition">
                 <div className="flex flex-col gap-1">
                   <h3 className="text-white font-bold text-base">{fine.bookTitle}</h3>
                   <p className="text-zinc-400 text-xs">Dibuat: {new Date(fine.createdAt).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</p>
@@ -210,7 +210,7 @@ export default function MyBooksPage() {
       ) : (
         /* LOAN TABS */
         filteredLoans.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center bg-[#111111] rounded-2xl border border-zinc-800">
+          <div className="flex flex-col items-center justify-center py-20 text-center bg-bg-2 rounded-2xl border border-hairline">
             <AlertCircle size={48} className="text-zinc-600 mb-4" />
             <h3 className="text-white font-bold text-lg mb-1">Tidak ada buku di sini</h3>
             <p className="text-zinc-500 text-sm">Anda belum memiliki buku dengan status ini.</p>
@@ -218,21 +218,21 @@ export default function MyBooksPage() {
         ) : (
           <>
             {activeTab === "Active" && (
-              <div className="mb-6 bg-[#161616] border border-[#C89B7B]/30 rounded-2xl p-5 flex gap-4 items-start">
-                <div className="shrink-0 w-10 h-10 rounded-full bg-[#C89B7B]/10 border border-[#C89B7B]/30 flex items-center justify-center">
-                  <Info size={18} className="text-[#C89B7B]" />
+              <div className="mb-6 bg-bg-3 border border-[#C89B7B]/30 rounded-2xl p-5 flex gap-4 items-start">
+                <div className="shrink-0 w-10 h-10 rounded-full bg-accent/10 border border-[#C89B7B]/30 flex items-center justify-center">
+                  <Info size={18} className="text-accent" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <h3 className="text-white font-semibold text-sm mb-1">Cara Mengembalikan & Perpanjangan</h3>
                   <p className="text-zinc-400 text-xs leading-relaxed">
-                    Durasi peminjaman <span className="text-[#C89B7B] font-medium">3 minggu</span>. Anda dapat memperpanjang maksimal <span className="text-[#C89B7B] font-medium">2x masing-masing 1 minggu</span> dengan mengunggah foto bukti fisik buku untuk diverifikasi admin. Pengembalian dilakukan langsung di <span className="text-[#C89B7B] font-medium">Titik Pandang</span>. Keterlambatan dikenakan denda Rp 1.000/hari.
+                    Durasi peminjaman <span className="text-accent font-medium">3 minggu</span>. Anda dapat memperpanjang maksimal <span className="text-accent font-medium">2x masing-masing 1 minggu</span> dengan mengunggah foto bukti fisik buku untuk diverifikasi admin. Pengembalian dilakukan langsung di <span className="text-accent font-medium">Titik Pandang</span>. Keterlambatan dikenakan denda Rp 1.000/hari.
                   </p>
                 </div>
               </div>
             )}
 
             {activeTab === "Pending" && (
-              <div className="mb-6 bg-[#161616] border border-yellow-500/30 rounded-2xl p-5 flex gap-4 items-start">
+              <div className="mb-6 bg-bg-3 border border-yellow-500/30 rounded-2xl p-5 flex gap-4 items-start">
                 <div className="shrink-0 w-10 h-10 rounded-full bg-yellow-500/10 border border-yellow-500/30 flex items-center justify-center">
                   <Info size={18} className="text-yellow-400" />
                 </div>
@@ -296,8 +296,8 @@ function QueueCard({ item, onCancel }: { item: QueueItem; onCancel: () => void }
   const estimatedDate = new Date(Date.now() + item.estimatedWaitDays * 24 * 60 * 60 * 1000);
 
   return (
-    <div className="bg-[#111111] border border-amber-500/20 rounded-2xl p-5 flex gap-4 hover:border-amber-500/40 transition group">
-      <div className="w-20 h-28 shrink-0 relative rounded-lg overflow-hidden bg-zinc-900 border border-zinc-800">
+    <div className="bg-bg-2 border border-amber-500/20 rounded-2xl p-5 flex gap-4 hover:border-amber-500/40 transition group">
+      <div className="w-20 h-28 shrink-0 relative rounded-lg overflow-hidden bg-zinc-900 border border-hairline">
         <Image
           src={getFullImageUrl(item.bookCoverUrl) || "/images/booknotfound.jpg"}
           alt={item.bookTitle}
@@ -355,8 +355,8 @@ function PostponedCard({ loan, onCancel }: { loan: LoanItem; onCancel: () => voi
   const daysLeft = postponedUntil ? Math.max(0, Math.ceil((postponedUntil.getTime() - Date.now()) / (1000 * 60 * 60 * 24))) : 0;
 
   return (
-    <div className="bg-[#111111] border border-orange-500/30 rounded-2xl p-5 flex gap-4 hover:border-orange-500/50 transition group">
-      <div className="w-20 h-28 shrink-0 relative rounded-lg overflow-hidden bg-zinc-900 border border-zinc-800">
+    <div className="bg-bg-2 border border-orange-500/30 rounded-2xl p-5 flex gap-4 hover:border-orange-500/50 transition group">
+      <div className="w-20 h-28 shrink-0 relative rounded-lg overflow-hidden bg-zinc-900 border border-hairline">
         <Image
           src={getFullImageUrl(loan.bookCoverUrl) || "/images/booknotfound.jpg"}
           alt={loan.bookTitle}
@@ -377,7 +377,7 @@ function PostponedCard({ loan, onCancel }: { loan: LoanItem; onCancel: () => voi
         </div>
 
         {loan.postponedReason && (
-          <div className="bg-zinc-900/60 border border-zinc-800 rounded-lg p-2.5">
+          <div className="bg-zinc-900/60 border border-hairline rounded-lg p-2.5">
             <p className="text-[10px] text-zinc-500 uppercase tracking-wider font-semibold mb-0.5">Alasan dari Admin</p>
             <p className="text-xs text-zinc-300 italic leading-snug">&quot;{loan.postponedReason}&quot;</p>
           </div>
@@ -437,9 +437,9 @@ function LoanCard({
   const pickupDaysLeft = Math.max(0, Math.ceil((pickupDeadline.getTime() - Date.now()) / (1000 * 60 * 60 * 24)));
 
   return (
-    <div className="bg-[#111111] border border-zinc-800 rounded-2xl p-5 flex flex-col gap-4 hover:border-zinc-600 transition group">
+    <div className="bg-bg-2 border border-hairline rounded-2xl p-5 flex flex-col gap-4 hover:border-zinc-600 transition group">
       <div className="flex gap-5">
-        <div className="w-24 h-36 shrink-0 relative rounded-lg overflow-hidden bg-zinc-900 border border-zinc-800">
+        <div className="w-24 h-36 shrink-0 relative rounded-lg overflow-hidden bg-zinc-900 border border-hairline">
           <Image
             src={getFullImageUrl(loan.bookCoverUrl) || "/images/booknotfound.jpg"}
             alt={loan.bookTitle}
@@ -535,7 +535,7 @@ function LoanCard({
           {activeTab === "Returned" && (
             <button
               onClick={onOpenReview}
-              className="mt-3 w-full flex items-center justify-center gap-1.5 py-2 rounded-lg border border-[#C89B7B]/40 text-[#C89B7B] text-xs font-semibold hover:bg-[#C89B7B]/10 transition-colors"
+              className="mt-3 w-full flex items-center justify-center gap-1.5 py-2 rounded-lg border border-[#C89B7B]/40 text-accent text-xs font-semibold hover:bg-accent/10 transition-colors"
             >
               <Star size={12} />
               {reviewedBookIds.has(loan.bookId) ? "Edit Ulasan" : "Berikan Ulasan"}
@@ -555,7 +555,7 @@ function LoanCard({
 
       {/* Extension Request History (inline) */}
       {activeTab === "Active" && requests.length > 0 && (
-        <div className="border-t border-zinc-800 pt-3 mt-1">
+        <div className="border-t border-hairline pt-3 mt-1">
           <p className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold mb-2">Riwayat Perpanjangan</p>
           <div className="space-y-2">
             {requests.slice(0, 3).map((req, idx) => (
@@ -677,14 +677,14 @@ function ExtensionUploadModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <div className="bg-[#111111] border border-zinc-800 rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto custom-scrollbar">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800">
+      <div className="bg-bg-2 border border-hairline rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto custom-scrollbar">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-hairline">
           <h2 className="text-white font-bold text-base">Ajukan Perpanjangan #{attemptNumber}</h2>
           <button onClick={onClose} className="text-zinc-500 hover:text-white p-1"><X size={18} /></button>
         </div>
 
         <div className="p-5 space-y-4">
-          <div className="bg-zinc-900/40 border border-zinc-800 rounded-lg p-3">
+          <div className="bg-zinc-900/40 border border-hairline rounded-lg p-3">
             <p className="text-[10px] text-zinc-500 uppercase tracking-wider font-semibold">Buku</p>
             <p className="text-sm text-zinc-200 font-medium mt-0.5">{bookTitle}</p>
           </div>
@@ -718,7 +718,7 @@ function ExtensionUploadModal({
             ) : (
               <button
                 onClick={() => inputRef.current?.click()}
-                className="w-full border-2 border-dashed border-zinc-700 hover:border-[#C89B7B] rounded-xl p-8 flex flex-col items-center justify-center gap-2 text-zinc-500 hover:text-[#C89B7B] transition"
+                className="w-full border-2 border-dashed border-zinc-700 hover:border-[#C89B7B] rounded-xl p-8 flex flex-col items-center justify-center gap-2 text-zinc-500 hover:text-accent transition"
               >
                 <Camera size={28} />
                 <p className="text-sm font-medium">Klik untuk pilih foto</p>
@@ -738,7 +738,7 @@ function ExtensionUploadModal({
             <button
               onClick={handleSubmit}
               disabled={!file || isSubmitting}
-              className="flex-1 py-2.5 text-sm font-semibold bg-[#C89B7B] text-black rounded-xl hover:bg-white transition disabled:opacity-50 flex items-center justify-center gap-2"
+              className="flex-1 py-2.5 text-sm font-semibold bg-accent text-black rounded-xl hover:bg-white transition disabled:opacity-50 flex items-center justify-center gap-2"
             >
               {isSubmitting ? <><Loader2 size={14} className="animate-spin" /> Mengirim...</> : <><Upload size={14} /> Kirim</>}
             </button>

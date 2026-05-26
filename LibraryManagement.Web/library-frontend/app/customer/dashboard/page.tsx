@@ -23,9 +23,9 @@ export default function CustomerDashboardPage() {
   return (
     <div className="flex flex-col gap-10 pb-12">
       {/* Greeting */}
-      <div className="bg-[#111111] border border-zinc-800 rounded-2xl p-6">
+      <div className="bg-bg-2 border border-hairline rounded-2xl p-6">
         <p className="text-xs text-zinc-500 uppercase tracking-widest mb-1">Selamat datang kembali</p>
-        <h1 className="text-2xl font-serif font-bold text-[#C89B7B]">
+        <h1 className="text-2xl font-serif font-bold text-accent">
           {userName ? `Halo, ${userName}!` : "Halo, Anggota!"}
         </h1>
         <p className="text-zinc-400 text-sm mt-2 leading-relaxed">
@@ -34,7 +34,7 @@ export default function CustomerDashboardPage() {
       </div>
 
       {/* Personal Recommendations */}
-      <div className="bg-[#111111] border border-zinc-800 rounded-2xl p-6">
+      <div className="bg-bg-2 border border-hairline rounded-2xl p-6">
         <BookCarousel
           title="Pilihan Khusus Untukmu"
           icon={<Sparkles size={15} />}
@@ -60,11 +60,11 @@ export default function CustomerDashboardPage() {
           <a
             key={item.label}
             href={item.href}
-            className="bg-[#111111] border border-zinc-800 hover:border-zinc-600 rounded-2xl p-5 flex items-center gap-4 transition-colors group"
+            className="bg-bg-2 border border-hairline hover:border-zinc-600 rounded-2xl p-5 flex items-center gap-4 transition-colors group"
           >
             <span className="text-2xl">{item.icon}</span>
             <div>
-              <p className="text-white font-semibold text-sm group-hover:text-[#C89B7B] transition-colors">{item.label}</p>
+              <p className="text-white font-semibold text-sm group-hover:text-accent transition-colors">{item.label}</p>
               <p className="text-zinc-500 text-xs mt-0.5">{item.desc}</p>
             </div>
           </a>

@@ -35,6 +35,8 @@ export interface Book {
   averageRating: number;
   reviewCount: number;
   isLocked?: boolean;
+  isEditorPick?: boolean;
+  editorPickUntil?: string | null;
 }
 
 export interface Review {
@@ -140,6 +142,8 @@ export interface BookParams {
   pageSize?: number;
   categories?: string[];
   genres?: string[];
+  minRating?: number;
+  availability?: 'available' | 'borrowed';
 }
 
 export interface AuthorParams {

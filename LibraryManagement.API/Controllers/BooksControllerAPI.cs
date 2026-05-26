@@ -161,6 +161,8 @@ namespace LibraryManagement.API.Controllers
                     ReviewCount = book.ReviewCount,
                     CanReview = canReview,
                     IsLocked = book.IsLocked,
+                    IsEditorPick = book.IsEditorPick,
+                    EditorPickUntil = book.EditorPickUntil,
                 };
 
                 return Ok(response);
@@ -290,6 +292,7 @@ namespace LibraryManagement.API.Controllers
                     }).ToList(),
                 };
 
+                PublicLandingControllerAPI.InvalidateCache(_cache);
                 return CreatedAtAction(nameof(GetBooks), new { id = createdBook.Id }, response);
             }
             catch (Exception ex)
@@ -341,6 +344,27 @@ namespace LibraryManagement.API.Controllers
 
                 if (request.PublisherId != null && request.PublisherId > 0)
                     book.PublisherId = request.PublisherId;
+
+                if (request.IsEditorPick.HasValue)
+                {
+                    book.IsEditorPick = request.IsEditorPick.Value;
+                    if (!request.IsEditorPick.Value)
+                    {
+                        // Cabut editor pick → bersihkan tanggal kedaluwarsa
+                        book.EditorPickUntil = null;
+                    }
+                    else if (request.EditorPickUntil.HasValue)
+                    {
+                        // PostgreSQL "timestamp without time zone" tidak menerima DateTime dengan Kind=Utc/Local.
+                        // Normalisasi ke Unspecified.
+                        book.EditorPickUntil = DateTime.SpecifyKind(request.EditorPickUntil.Value, DateTimeKind.Unspecified);
+                    }
+                    else
+                    {
+                        // Editor pick aktif tanpa batas waktu
+                        book.EditorPickUntil = null;
+                    }
+                }
 
                 // A. HAPUS GAMBAR (Delete Logic)
                 // Cek apakah ada request untuk menghapus gambar tertentu
@@ -428,6 +452,7 @@ namespace LibraryManagement.API.Controllers
                 // 3. Simpan Perubahan
                 await _repo.UpdateBookAsync(book, request.AuthorIds, request.GenreIds);
 
+                PublicLandingControllerAPI.InvalidateCache(_cache);
                 return Ok(new { message = "Book updated successfully" });
             }
             catch (Exception ex)
@@ -487,6 +512,7 @@ namespace LibraryManagement.API.Controllers
 
                 await _repo.UpdateBookAsync(book, request.AuthorIds, request.GenreIds);
 
+                PublicLandingControllerAPI.InvalidateCache(_cache);
                 return Ok(new
                 {
                     Message = "Book updated partially successfully",
@@ -510,6 +536,7 @@ namespace LibraryManagement.API.Controllers
                 var msg = dto.IsLocked
                     ? $"Buku dikunci. {result.RejectedPendingCount} peminjaman pending dibatalkan, {result.ClearedQueueCount} antrian dihapus."
                     : "Buku dibuka kembali untuk peminjaman.";
+                PublicLandingControllerAPI.InvalidateCache(_cache);
                 return Ok(new
                 {
                     message = msg,
@@ -555,6 +582,7 @@ namespace LibraryManagement.API.Controllers
                     catch (Exception ex) { _logger.LogWarning("Failed to delete file {Path}: {Message}", path, ex.Message); }
                 }
 
+                PublicLandingControllerAPI.InvalidateCache(_cache);
                 return Ok($"Book with ID {id} has been deleted.");
             }
             catch (Exception ex)

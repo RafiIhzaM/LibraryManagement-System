@@ -1,12 +1,12 @@
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import PublicNav from "@/components/layout/PublicNav";
+import PublicFooter from "@/components/layout/PublicFooter";
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#0a0a0a]">
-      <Navbar />
-      <main>{children}</main>
-      <Footer />
+    <div className="min-h-screen">
+      <PublicNav variant="public" />
+      <main className="min-h-[80vh]">{children}</main>
+      <PublicFooter />
     </div>
   );
 }

@@ -26,6 +26,9 @@
         public bool CanReview { get; set; }
 
         public bool IsLocked { get; set; }
+
+        public bool IsEditorPick { get; set; }
+        public DateTime? EditorPickUntil { get; set; }
     }
 
     public class CreateBookRequest
@@ -58,6 +61,9 @@
         public List<int>? GenreIds { get; set; }
         public List<int>? DeletedImageIds { get; set; }
         public int? PrimaryImageId { get; set; }
+
+        public bool? IsEditorPick { get; set; }
+        public DateTime? EditorPickUntil { get; set; }
     }
 
     public class ToggleLockRequest

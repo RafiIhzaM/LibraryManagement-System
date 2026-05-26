@@ -12,14 +12,12 @@ import { API_BASE_URL } from "@/services/base";
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen bg-[#0a0a0a] flex items-start justify-center pt-32 pb-4 px-6 relative overflow-y-auto">
-      
-      <div className="absolute inset-0 z-0 opacity-20 pointer-events-none fixed">
-        <Image src="/images/hero-bg.jpg" fill className="object-cover grayscale" alt="Background" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-[#0a0a0a]/80 to-transparent"></div>
-      </div>
-
-      <Suspense fallback={<Loader2 className="animate-spin text-[#C89B7B] w-12 h-12 relative z-20 mt-32" />}>
+    <div className="min-h-[calc(100vh-200px)] flex items-start justify-center py-12 px-6 relative">
+      <Suspense
+        fallback={
+          <Loader2 className="animate-spin text-accent w-10 h-10 relative z-20 mt-16" />
+        }
+      >
         <LoginContent />
       </Suspense>
     </div>

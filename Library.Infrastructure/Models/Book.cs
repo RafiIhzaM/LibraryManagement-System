@@ -27,6 +27,9 @@ public partial class Book
     public int AvailableStock { get; set; } = 0;
     public bool IsLocked { get; set; } = false;
 
+    public bool IsEditorPick { get; set; } = false;
+    public DateTime? EditorPickUntil { get; set; }
+
     public virtual ICollection<BookImage> BookImages { get; set; } = new List<BookImage>();
 
     public virtual Category Category { get; set; } = null!;

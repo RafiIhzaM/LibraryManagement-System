@@ -17,7 +17,7 @@ import { ReportTargetType } from "@/services/report";
 interface ReviewCardProps {
   review: ReviewResponse;
   currentUserId: number | null;
-  canReply: boolean; // user has Returned this book
+  canReply: boolean;
   onEditOwnReview?: () => void;
   isLoggedIn: boolean;
 }
@@ -147,13 +147,12 @@ export default function ReviewCard({ review: initial, currentUserId, canReply, o
   const isOwnReview = currentUserId === review.userId;
   const visibleReplies = review.replies.slice(0, visibleReplyCount);
   const remainingReplies = review.replies.length - visibleReplyCount;
+  const initialLetter = (review.userName || "?").charAt(0).toUpperCase();
 
-  // ============= RENDER =============
-
-  // If hidden by reports: show placeholder
+  // Hidden by reports
   if (review.isHidden) {
     return (
-      <div className="bg-zinc-900/40 border border-zinc-800 border-dashed rounded-xl p-4 italic text-zinc-600 text-sm">
+      <div className="border border-dashed border-hairline bg-bg-2 px-5 py-4 font-serif italic text-ink-3 text-sm">
         [Komentar disembunyikan menunggu peninjauan admin]
       </div>
     );
@@ -161,94 +160,113 @@ export default function ReviewCard({ review: initial, currentUserId, canReply, o
 
   return (
     <>
-      <div className="bg-zinc-900/60 border border-zinc-800 rounded-xl p-4">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-white font-semibold text-sm">{review.userName}</span>
-          <div className="flex items-center gap-2">
-            <span className="text-zinc-600 text-xs">
-              {formatDate(review.createdAt)}
-              {review.isEdited && !review.isDeleted && <span className="ml-1 italic">(diedit)</span>}
-            </span>
-            {!review.isDeleted && isLoggedIn && (
-              <div className="relative">
-                <button
-                  onClick={() => setMenuOpenFor(menuOpenFor === "review" ? null : "review")}
-                  className="text-zinc-500 hover:text-white transition p-1"
-                >
-                  <MoreVertical size={14} />
-                </button>
-                {menuOpenFor === "review" && (
-                  <div className="absolute right-0 top-full mt-1 w-40 bg-[#161616] border border-zinc-800 rounded-lg shadow-2xl z-10 py-1">
-                    {isOwnReview && onEditOwnReview && (
-                      <button
-                        onClick={() => {
-                          setMenuOpenFor(null);
-                          onEditOwnReview();
-                        }}
-                        className="flex items-center gap-2 w-full px-3 py-2 text-xs text-zinc-300 hover:bg-zinc-800 hover:text-white"
-                      >
-                        <Edit2 size={12} /> Edit Ulasan
-                      </button>
-                    )}
-                    {!isOwnReview && (
-                      <button
-                        onClick={() => {
-                          setMenuOpenFor(null);
-                          setReportTarget({ type: "Review", id: review.id });
-                        }}
-                        className="flex items-center gap-2 w-full px-3 py-2 text-xs text-red-400 hover:bg-zinc-800 hover:text-red-300"
-                      >
-                        <Flag size={12} /> Laporkan
-                      </button>
-                    )}
-                  </div>
+      <article className="border border-hairline bg-bg-2 hover:border-accent/40 transition-colors">
+        {/* HEADER */}
+        <header className="flex items-start justify-between gap-4 px-5 pt-5 pb-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="shrink-0 w-9 h-9 bg-accent-soft border border-accent/30 flex items-center justify-center font-serif text-accent text-sm">
+              {initialLetter}
+            </div>
+            <div className="min-w-0">
+              <div className="font-serif text-ink text-[15px] leading-tight truncate">
+                {review.userName}
+              </div>
+              <div className="font-mono text-[10px] tracking-[1.5px] uppercase text-ink-3 mt-0.5">
+                {formatDate(review.createdAt)}
+                {review.isEdited && !review.isDeleted && (
+                  <span className="ml-2 italic normal-case tracking-normal">(diedit)</span>
                 )}
               </div>
-            )}
+            </div>
           </div>
+
+          {!review.isDeleted && isLoggedIn && (
+            <div className="relative shrink-0">
+              <button
+                onClick={() => setMenuOpenFor(menuOpenFor === "review" ? null : "review")}
+                className="text-ink-3 hover:text-accent transition-colors p-1"
+              >
+                <MoreVertical size={14} />
+              </button>
+              {menuOpenFor === "review" && (
+                <div className="absolute right-0 top-full mt-1 w-44 bg-bg-3 border border-hairline shadow-2xl z-10">
+                  {isOwnReview && onEditOwnReview && (
+                    <button
+                      onClick={() => {
+                        setMenuOpenFor(null);
+                        onEditOwnReview();
+                      }}
+                      className="flex items-center gap-2 w-full px-4 py-2.5 font-mono text-[10px] tracking-[1.5px] uppercase text-ink-2 hover:bg-accent-soft hover:text-accent"
+                    >
+                      <Edit2 size={11} /> Edit Ulasan
+                    </button>
+                  )}
+                  {!isOwnReview && (
+                    <button
+                      onClick={() => {
+                        setMenuOpenFor(null);
+                        setReportTarget({ type: "Review", id: review.id });
+                      }}
+                      className="flex items-center gap-2 w-full px-4 py-2.5 font-mono text-[10px] tracking-[1.5px] uppercase text-red-400 hover:bg-red-500/10"
+                    >
+                      <Flag size={11} /> Laporkan
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </header>
+
+        {/* RATING */}
+        {!review.isDeleted && (
+          <div className="px-5 flex items-center gap-2">
+            <div className="flex items-center gap-0.5">
+              {[1, 2, 3, 4, 5].map((s) => (
+                <Star
+                  key={s}
+                  size={13}
+                  className={s <= review.rating ? "fill-accent text-accent" : "fill-hairline text-hairline"}
+                />
+              ))}
+            </div>
+            <span className="font-mono text-[10px] tracking-[1.5px] uppercase text-ink-3">
+              {review.rating}/5
+            </span>
+          </div>
+        )}
+
+        {/* CONTENT */}
+        <div className="px-5 py-4">
+          {review.isDeleted ? (
+            <p className="font-serif italic text-ink-3 text-sm">[Komentar dihapus oleh admin]</p>
+          ) : (
+            review.comment && (
+              <p className="font-serif text-ink-2 text-[15px] leading-[1.7]">{review.comment}</p>
+            )
+          )}
         </div>
 
-        {/* Rating Stars — sembunyikan jika review dihapus agar rating tidak dipakai untuk spam visual */}
+        {/* ACTION BAR */}
         {!review.isDeleted && (
-          <div className="flex items-center gap-0.5 mb-2">
-            {[1, 2, 3, 4, 5].map((s) => (
-              <Star
-                key={s}
-                size={13}
-                className={s <= review.rating ? "fill-[#C89B7B] text-[#C89B7B]" : "fill-zinc-700 text-zinc-700"}
-              />
-            ))}
-          </div>
-        )}
-
-        {/* Content */}
-        {review.isDeleted ? (
-          <p className="text-zinc-600 text-sm italic">[Komentar dihapus oleh admin]</p>
-        ) : (
-          review.comment && <p className="text-zinc-400 text-sm leading-relaxed">{review.comment}</p>
-        )}
-
-        {/* Like + Reply Action Bar */}
-        {!review.isDeleted && (
-          <div className="flex items-center gap-4 mt-3 pt-2 border-t border-zinc-800/60">
+          <div className="flex items-center gap-5 px-5 py-3 border-t border-hairline">
             <button
               onClick={handleToggleReviewLike}
               disabled={isLiking}
-              className={`flex items-center gap-1.5 text-xs transition ${
-                review.hasLiked ? "text-red-400" : "text-zinc-500 hover:text-red-400"
+              className={`flex items-center gap-1.5 font-mono text-[10px] tracking-[1.5px] uppercase transition-colors ${
+                review.hasLiked ? "text-red-400" : "text-ink-3 hover:text-red-400"
               }`}
             >
-              <Heart size={14} className={review.hasLiked ? "fill-red-400" : ""} />
+              <Heart size={13} className={review.hasLiked ? "fill-red-400" : ""} />
               <span>{review.likeCount}</span>
             </button>
 
             {review.replies.length > 0 && (
               <button
                 onClick={() => setShowReplies(!showReplies)}
-                className="flex items-center gap-1.5 text-xs text-zinc-500 hover:text-white transition"
+                className="flex items-center gap-1.5 font-mono text-[10px] tracking-[1.5px] uppercase text-ink-3 hover:text-accent transition-colors"
               >
-                <MessageSquare size={14} />
+                <MessageSquare size={13} />
                 <span>{review.replies.length} balasan</span>
               </button>
             )}
@@ -259,7 +277,7 @@ export default function ReviewCard({ review: initial, currentUserId, canReply, o
                   setShowReplyInput(!showReplyInput);
                   setShowReplies(true);
                 }}
-                className="text-xs text-[#C89B7B] hover:text-white transition ml-auto"
+                className="ml-auto font-mono text-[10px] tracking-[1.5px] uppercase text-accent hover:text-ink transition-colors"
               >
                 {showReplyInput ? "Batal" : "Balas"}
               </button>
@@ -267,92 +285,100 @@ export default function ReviewCard({ review: initial, currentUserId, canReply, o
           </div>
         )}
 
-        {/* Reply Input */}
+        {/* REPLY INPUT */}
         {showReplyInput && (
-          <div className="mt-3 pl-4 border-l-2 border-zinc-800">
+          <div className="px-5 py-4 border-t border-hairline bg-bg-3/40">
             <textarea
               value={replyText}
               onChange={(e) => setReplyText(e.target.value)}
               maxLength={500}
               rows={2}
-              placeholder="Tulis balasan..."
-              className="w-full bg-zinc-900 border border-zinc-700 text-white rounded-lg py-2 px-3 text-sm focus:outline-none focus:border-[#C89B7B] transition resize-none"
+              placeholder="Tulis balasan…"
+              className="w-full bg-bg border border-hairline text-ink px-3 py-2 text-sm focus:outline-none focus:border-accent transition-colors resize-none font-serif"
             />
             <div className="flex items-center justify-between mt-2">
-              <span className="text-xs text-zinc-600">{replyText.length}/500</span>
+              <span className="font-mono text-[10px] tracking-[1.5px] uppercase text-ink-3">
+                {replyText.length}/500
+              </span>
               <button
                 onClick={handleSubmitReply}
                 disabled={isSubmittingReply || !replyText.trim()}
-                className="flex items-center gap-1.5 bg-[#C89B7B] text-black text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-white transition disabled:opacity-50"
+                className="flex items-center gap-1.5 bg-accent text-bg font-mono text-[10px] tracking-[2px] uppercase px-4 py-2 hover:bg-ink transition-colors disabled:opacity-50"
               >
-                {isSubmittingReply ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />}
+                {isSubmittingReply ? <Loader2 size={11} className="animate-spin" /> : <Send size={11} />}
                 Kirim
               </button>
             </div>
           </div>
         )}
 
-        {/* Replies List */}
+        {/* REPLIES LIST */}
         {showReplies && review.replies.length > 0 && (
-          <div className="mt-3 space-y-2 pl-4 border-l-2 border-zinc-800">
+          <div className="px-5 pb-5 pt-1 space-y-3 border-t border-hairline">
             {visibleReplies.map((reply) => {
               if (reply.isHidden) {
                 return (
-                  <div key={reply.id} className="text-xs text-zinc-600 italic py-2">
+                  <div key={reply.id} className="font-serif italic text-ink-3 text-xs pl-4 border-l border-hairline py-2">
                     [Balasan disembunyikan menunggu peninjauan]
                   </div>
                 );
               }
               const isOwnReply = currentUserId === reply.userId;
               const isEditing = editingReplyId === reply.id;
+              const replyInitial = (reply.userName || "?").charAt(0).toUpperCase();
 
               return (
-                <div key={reply.id} className="bg-zinc-900/40 rounded-lg p-3">
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-white text-xs font-semibold">{reply.userName}</span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-zinc-600 text-[10px]">
+                <div key={reply.id} className="pl-4 border-l border-accent/30 mt-3">
+                  <div className="flex items-center justify-between mb-1.5 gap-3">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div className="shrink-0 w-6 h-6 bg-accent-soft border border-accent/30 flex items-center justify-center font-serif text-accent text-[11px]">
+                        {replyInitial}
+                      </div>
+                      <span className="font-serif text-ink text-[13px] truncate">{reply.userName}</span>
+                      <span className="font-mono text-[9px] tracking-[1.5px] uppercase text-ink-3">
                         {formatDate(reply.createdAt)}
-                        {reply.isEdited && !reply.isDeleted && <span className="ml-1 italic">(diedit)</span>}
+                        {reply.isEdited && !reply.isDeleted && (
+                          <span className="ml-1.5 italic normal-case tracking-normal">(diedit)</span>
+                        )}
                       </span>
-                      {!reply.isDeleted && !isEditing && isLoggedIn && (
-                        <div className="relative">
-                          <button
-                            onClick={() => setMenuOpenFor(menuOpenFor === reply.id ? null : reply.id)}
-                            className="text-zinc-500 hover:text-white transition p-1"
-                          >
-                            <MoreVertical size={12} />
-                          </button>
-                          {menuOpenFor === reply.id && (
-                            <div className="absolute right-0 top-full mt-1 w-36 bg-[#161616] border border-zinc-800 rounded-lg shadow-2xl z-10 py-1">
-                              {isOwnReply && (
-                                <button
-                                  onClick={() => startEditReply(reply)}
-                                  className="flex items-center gap-2 w-full px-3 py-2 text-xs text-zinc-300 hover:bg-zinc-800 hover:text-white"
-                                >
-                                  <Edit2 size={12} /> Edit
-                                </button>
-                              )}
-                              {!isOwnReply && (
-                                <button
-                                  onClick={() => {
-                                    setMenuOpenFor(null);
-                                    setReportTarget({ type: "Reply", id: reply.id });
-                                  }}
-                                  className="flex items-center gap-2 w-full px-3 py-2 text-xs text-red-400 hover:bg-zinc-800 hover:text-red-300"
-                                >
-                                  <Flag size={12} /> Laporkan
-                                </button>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      )}
                     </div>
+                    {!reply.isDeleted && !isEditing && isLoggedIn && (
+                      <div className="relative shrink-0">
+                        <button
+                          onClick={() => setMenuOpenFor(menuOpenFor === reply.id ? null : reply.id)}
+                          className="text-ink-3 hover:text-accent transition-colors p-1"
+                        >
+                          <MoreVertical size={12} />
+                        </button>
+                        {menuOpenFor === reply.id && (
+                          <div className="absolute right-0 top-full mt-1 w-36 bg-bg-3 border border-hairline shadow-2xl z-10">
+                            {isOwnReply && (
+                              <button
+                                onClick={() => startEditReply(reply)}
+                                className="flex items-center gap-2 w-full px-3 py-2 font-mono text-[10px] tracking-[1.5px] uppercase text-ink-2 hover:bg-accent-soft hover:text-accent"
+                              >
+                                <Edit2 size={11} /> Edit
+                              </button>
+                            )}
+                            {!isOwnReply && (
+                              <button
+                                onClick={() => {
+                                  setMenuOpenFor(null);
+                                  setReportTarget({ type: "Reply", id: reply.id });
+                                }}
+                                className="flex items-center gap-2 w-full px-3 py-2 font-mono text-[10px] tracking-[1.5px] uppercase text-red-400 hover:bg-red-500/10"
+                              >
+                                <Flag size={11} /> Laporkan
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {reply.isDeleted ? (
-                    <p className="text-zinc-600 text-xs italic">[Balasan dihapus oleh admin]</p>
+                    <p className="font-serif italic text-ink-3 text-xs">[Balasan dihapus oleh admin]</p>
                   ) : isEditing ? (
                     <div>
                       <textarea
@@ -360,33 +386,33 @@ export default function ReviewCard({ review: initial, currentUserId, canReply, o
                         onChange={(e) => setEditingReplyText(e.target.value)}
                         maxLength={500}
                         rows={2}
-                        className="w-full bg-zinc-900 border border-zinc-700 text-white rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#C89B7B] resize-none"
+                        className="w-full bg-bg border border-hairline text-ink px-3 py-2 text-xs focus:outline-none focus:border-accent resize-none font-serif"
                       />
-                      <div className="flex items-center gap-2 mt-1 justify-end">
+                      <div className="flex items-center gap-2 mt-1.5 justify-end">
                         <button
                           onClick={() => setEditingReplyId(null)}
-                          className="text-zinc-400 hover:text-white text-xs px-2 py-1"
+                          className="text-ink-3 hover:text-ink p-1.5 transition-colors"
                         >
                           <X size={12} />
                         </button>
                         <button
                           onClick={handleSaveEditReply}
                           disabled={isSavingEdit || !editingReplyText.trim()}
-                          className="bg-[#C89B7B] text-black text-xs font-semibold px-3 py-1 rounded-lg hover:bg-white transition disabled:opacity-50 flex items-center gap-1"
+                          className="bg-accent text-bg font-mono text-[10px] tracking-[2px] uppercase px-3 py-1.5 hover:bg-ink transition-colors disabled:opacity-50 flex items-center gap-1"
                         >
                           {isSavingEdit ? <Loader2 size={10} className="animate-spin" /> : "Simpan"}
                         </button>
                       </div>
                     </div>
                   ) : (
-                    <p className="text-zinc-400 text-xs leading-relaxed">{reply.content}</p>
+                    <p className="font-serif text-ink-2 text-[13px] leading-relaxed">{reply.content}</p>
                   )}
 
                   {!reply.isDeleted && !isEditing && (
                     <button
                       onClick={() => handleToggleReplyLike(reply.id)}
-                      className={`flex items-center gap-1 mt-2 text-[11px] transition ${
-                        reply.hasLiked ? "text-red-400" : "text-zinc-500 hover:text-red-400"
+                      className={`flex items-center gap-1 mt-2 font-mono text-[9px] tracking-[1.5px] uppercase transition-colors ${
+                        reply.hasLiked ? "text-red-400" : "text-ink-3 hover:text-red-400"
                       }`}
                     >
                       <Heart size={11} className={reply.hasLiked ? "fill-red-400" : ""} />
@@ -400,14 +426,14 @@ export default function ReviewCard({ review: initial, currentUserId, canReply, o
             {remainingReplies > 0 && (
               <button
                 onClick={() => setVisibleReplyCount((c) => c + REPLIES_INCREMENT)}
-                className="text-xs text-[#C89B7B] hover:text-white transition mt-2"
+                className="font-mono text-[10px] tracking-[1.5px] uppercase text-accent hover:text-ink transition-colors mt-2 pl-4"
               >
-                Lihat {Math.min(remainingReplies, REPLIES_INCREMENT)} balasan lainnya...
+                Lihat {Math.min(remainingReplies, REPLIES_INCREMENT)} balasan lainnya →
               </button>
             )}
           </div>
         )}
-      </div>
+      </article>
 
       <ReportModal
         isOpen={reportTarget !== null}

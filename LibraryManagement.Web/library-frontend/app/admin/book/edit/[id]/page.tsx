@@ -211,6 +211,9 @@ export default function EditBookPage({ params }: { params: Promise<{ id: string 
   const [isLocked, setIsLocked] = useState(false);
   const [isTogglingLock, setIsTogglingLock] = useState(false);
 
+  const [isEditorPick, setIsEditorPick] = useState(false);
+  const [editorPickUntil, setEditorPickUntil] = useState<string>("");
+
   useEffect(() => {
     const fetchAllData = async () => {
       try {
@@ -240,6 +243,8 @@ export default function EditBookPage({ params }: { params: Promise<{ id: string 
         });
 
         setIsLocked(bookData.isLocked === true);
+        setIsEditorPick(bookData.isEditorPick === true);
+        setEditorPickUntil(bookData.editorPickUntil ? String(bookData.editorPickUntil).slice(0, 10) : "");
 
         if (bookData.bookImages) {
           setExistingImages(bookData.bookImages.map((img: BookImage) => ({
@@ -444,6 +449,11 @@ export default function EditBookPage({ params }: { params: Promise<{ id: string 
           data.append("PrimaryImageId", primaryImage.id.toString());
       }
 
+      data.append("IsEditorPick", isEditorPick.toString());
+      if (isEditorPick && editorPickUntil) {
+        data.append("EditorPickUntil", new Date(editorPickUntil).toISOString());
+      }
+
       await updateBook(bookId, data);
       toast.success("Buku berhasil diupdate!", { id: toastId });
 
@@ -603,6 +613,43 @@ export default function EditBookPage({ params }: { params: Promise<{ id: string 
                         <><Lock size={14} /> Lock Buku</>
                       )}
                     </button>
+                  </div>
+                </div>
+
+                {/* Editor Pick Section */}
+                <div className={`rounded-2xl p-4 border ${isEditorPick ? "bg-[#C89B7B]/10 border-[#C89B7B]/40" : "bg-zinc-900/60 border-zinc-700"}`}>
+                  <div className="flex items-start gap-3">
+                    <div className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center ${isEditorPick ? "bg-[#C89B7B]/20 text-[#C89B7B]" : "bg-zinc-800 text-zinc-400"}`}>
+                      ★
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={isEditorPick}
+                          onChange={(e) => setIsEditorPick(e.target.checked)}
+                          className="w-4 h-4 accent-[#C89B7B]"
+                        />
+                        <span className={`text-sm font-bold ${isEditorPick ? "text-[#C89B7B]" : "text-white"}`}>
+                          Tandai sebagai Editor Pick
+                        </span>
+                      </label>
+                      <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
+                        Buku ini akan ditampilkan di slot &quot;Edisi Pekan Ini&quot; pada halaman utama.
+                      </p>
+                      {isEditorPick && (
+                        <div className="mt-3">
+                          <label className="block text-xs text-zinc-400 mb-1">Berlaku hingga (opsional)</label>
+                          <input
+                            type="date"
+                            value={editorPickUntil}
+                            onChange={(e) => setEditorPickUntil(e.target.value)}
+                            className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:ring-2 focus:ring-[#C89B7B] outline-none"
+                          />
+                          <p className="text-[10px] text-zinc-500 mt-1">Kosongkan untuk berlaku tanpa batas waktu.</p>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
 

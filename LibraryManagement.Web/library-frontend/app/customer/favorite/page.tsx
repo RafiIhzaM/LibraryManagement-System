@@ -39,13 +39,13 @@ export default function FavoritesPage() {
   };
 
   if (isLoading) {
-    return <div className="p-10 flex justify-center min-h-[60vh] items-center"><Loader2 className="animate-spin text-[#C89B7B] w-10 h-10" /></div>;
+    return <div className="p-10 flex justify-center min-h-[60vh] items-center"><Loader2 className="animate-spin text-accent w-10 h-10" /></div>;
   }
 
   return (
     <div className="p-6 md:p-10 max-w-6xl mx-auto min-h-screen">
       <div className="mb-10 flex items-center gap-3">
-        <Heart className="text-[#C89B7B] fill-[#C89B7B]" size={32} />
+        <Heart className="text-accent fill-[#C89B7B]" size={32} />
         <div>
           <h1 className="text-3xl font-serif font-bold text-white">Buku Favorit</h1>
           <p className="text-zinc-400 text-sm">Daftar buku incaran yang Anda simpan.</p>
@@ -53,18 +53,18 @@ export default function FavoritesPage() {
       </div>
 
       {favorites.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 text-center bg-[#111111] rounded-2xl border border-zinc-800">
+        <div className="flex flex-col items-center justify-center py-20 text-center bg-bg-2 rounded-2xl border border-hairline">
           <AlertCircle size={48} className="text-zinc-600 mb-4" />
           <h3 className="text-white font-bold text-lg mb-1">Favorit Anda Kosong</h3>
           <p className="text-zinc-500 text-sm mb-6">Anda belum menambahkan buku ke daftar ini.</p>
-          <Link href="/customer/koleksi" className="bg-[#C89B7B] text-black px-6 py-2.5 font-bold rounded-xl hover:bg-white transition">
+          <Link href="/customer/koleksi" className="bg-accent text-black px-6 py-2.5 font-bold rounded-xl hover:bg-white transition">
             Jelajahi Koleksi
           </Link>
         </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {favorites.map((book) => (
-            <div key={book.id} className="bg-[#111111] border border-zinc-800 rounded-2xl overflow-hidden group flex flex-col">
+            <div key={book.id} className="bg-bg-2 border border-hairline rounded-2xl overflow-hidden group flex flex-col">
               {/* Gambar Buku */}
               <Link href={`/customer/koleksi/${book.id}`} className="relative aspect-[3/4] overflow-hidden bg-zinc-900 block">
                 <Image 
@@ -77,14 +77,14 @@ export default function FavoritesPage() {
 
               {/* Info Buku & Aksi */}
               <div className="p-4 flex flex-col flex-1">
-                <span className="text-[10px] text-[#C89B7B] font-semibold uppercase tracking-wider mb-1">{book.category}</span>
-                <Link href={`/customer/koleksi/${book.id}`} className="text-white font-bold text-sm line-clamp-2 hover:text-[#C89B7B] transition mb-1">
+                <span className="text-[10px] text-accent font-semibold uppercase tracking-wider mb-1">{book.category}</span>
+                <Link href={`/customer/koleksi/${book.id}`} className="text-white font-bold text-sm line-clamp-2 hover:text-accent transition mb-1">
                   {book.title}
                 </Link>
                 <p className="text-xs text-zinc-500 mb-4">{book.author}</p>
                 
-                <div className="mt-auto pt-4 border-t border-zinc-800 flex gap-2">
-                  <Link href={`/customer/koleksi/${book.id}`} className="flex-1 text-center bg-zinc-800 text-white text-xs font-semibold py-2 rounded-lg hover:bg-[#C89B7B] hover:text-black transition">
+                <div className="mt-auto pt-4 border-t border-hairline flex gap-2">
+                  <Link href={`/customer/koleksi/${book.id}`} className="flex-1 text-center bg-zinc-800 text-white text-xs font-semibold py-2 rounded-lg hover:bg-accent hover:text-black transition">
                     Lihat Detail
                   </Link>
                   <button 

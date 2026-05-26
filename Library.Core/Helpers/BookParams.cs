@@ -19,5 +19,10 @@ namespace Library.Core.Helpers
 
         [FromQuery(Name = "Genres")]
         public List<string> Genres { get; set; } = new List<string>();
+
+        public decimal? MinRating { get; set; }
+
+        // "available" → ada stok; "borrowed" → stok habis. null = semua
+        public string? Availability { get; set; }
     }
 }

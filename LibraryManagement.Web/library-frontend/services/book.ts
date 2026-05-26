@@ -32,6 +32,12 @@ export const getBooks = async (params?: BookParams): Promise<PagedResult<Book>> 
     if (params.genres && params.genres.length > 0) {
       params.genres.forEach(genre => query.append("Genres", genre));
     }
+    if (params.minRating && params.minRating > 0) {
+      query.append("MinRating", params.minRating.toString());
+    }
+    if (params.availability) {
+      query.append("Availability", params.availability);
+    }
   }
 
   const finalUrl = `${URL}?${query.toString()}`;

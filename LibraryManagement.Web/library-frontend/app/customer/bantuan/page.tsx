@@ -170,7 +170,7 @@ export default function BantuanPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
-        <Loader2 size={32} className="animate-spin text-[#C89B7B]" />
+        <Loader2 size={32} className="animate-spin text-accent" />
       </div>
     );
   }
@@ -187,7 +187,7 @@ export default function BantuanPage() {
         {!hasActive && !isCreating && (
           <button
             onClick={() => setIsCreating(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-[#C89B7B] text-black rounded-xl text-sm font-semibold hover:bg-white transition"
+            className="flex items-center gap-2 px-4 py-2 bg-accent text-black rounded-xl text-sm font-semibold hover:bg-white transition"
           >
             <Plus size={15} /> Buat Tiket
           </button>
@@ -196,7 +196,7 @@ export default function BantuanPage() {
 
       {/* Form Buat Tiket */}
       {isCreating && (
-        <div className="bg-[#111111] border border-zinc-800 rounded-2xl p-5 space-y-4">
+        <div className="bg-bg-2 border border-hairline rounded-2xl p-5 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-white font-semibold text-sm">Tiket Baru</h2>
             <button onClick={() => setIsCreating(false)} className="text-zinc-500 hover:text-white transition p-1">
@@ -236,7 +236,7 @@ export default function BantuanPage() {
             <button
               onClick={handleCreateTicket}
               disabled={isSubmitting}
-              className="px-4 py-2 text-sm font-semibold bg-[#C89B7B] text-black rounded-xl hover:bg-white transition disabled:opacity-60 flex items-center gap-2"
+              className="px-4 py-2 text-sm font-semibold bg-accent text-black rounded-xl hover:bg-white transition disabled:opacity-60 flex items-center gap-2"
             >
               {isSubmitting
                 ? <><Loader2 size={13} className="animate-spin" /> Mengirim...</>
@@ -248,9 +248,9 @@ export default function BantuanPage() {
 
       {/* Chat Tiket Aktif */}
       {activeTicket && (
-        <div className="bg-[#111111] border border-zinc-800 rounded-2xl overflow-hidden flex flex-col h-[520px]">
+        <div className="bg-bg-2 border border-hairline rounded-2xl overflow-hidden flex flex-col h-[520px]">
           {/* Header */}
-          <div className="px-5 py-3.5 border-b border-zinc-800 flex items-center justify-between gap-3 shrink-0">
+          <div className="px-5 py-3.5 border-b border-hairline flex items-center justify-between gap-3 shrink-0">
             <div className="min-w-0">
               <p className="text-white font-semibold text-sm truncate">{activeTicket.subject}</p>
               {activeTicket.assignedAdminName ? (
@@ -275,7 +275,7 @@ export default function BantuanPage() {
                 <div key={msg.id} className={`flex flex-col ${isMe ? "items-end" : "items-start"}`}>
                   <div className={`max-w-[80%] px-4 py-2.5 text-sm leading-relaxed ${
                     isMe
-                      ? "bg-[#C89B7B] text-black rounded-2xl rounded-tr-sm"
+                      ? "bg-accent text-black rounded-2xl rounded-tr-sm"
                       : "bg-zinc-800 text-zinc-100 rounded-2xl rounded-tl-sm"
                   }`}>
                     {msg.message}
@@ -291,13 +291,13 @@ export default function BantuanPage() {
 
           {/* Input */}
           {activeTicket.status === "Closed" ? (
-            <div className="px-4 py-3 border-t border-zinc-800 bg-zinc-900/40 shrink-0">
+            <div className="px-4 py-3 border-t border-hairline bg-zinc-900/40 shrink-0">
               <p className="text-center text-zinc-500 text-xs">
                 Tiket ini telah ditutup. Buat tiket baru jika ada pertanyaan lain.
               </p>
             </div>
           ) : (
-            <div className="px-3 py-3 border-t border-zinc-800 flex gap-2 shrink-0">
+            <div className="px-3 py-3 border-t border-hairline flex gap-2 shrink-0">
               <input
                 ref={inputRef}
                 type="text"
@@ -310,7 +310,7 @@ export default function BantuanPage() {
               <button
                 onClick={handleSend}
                 disabled={isSending || !input.trim()}
-                className="w-10 h-10 shrink-0 bg-[#C89B7B] text-black rounded-xl hover:bg-white transition disabled:opacity-40 flex items-center justify-center"
+                className="w-10 h-10 shrink-0 bg-accent text-black rounded-xl hover:bg-white transition disabled:opacity-40 flex items-center justify-center"
               >
                 {isSending ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
               </button>
@@ -341,7 +341,7 @@ export default function BantuanPage() {
               const expanded = closedExpanded[t.id];
               const isOpen   = expanded !== undefined;
               return (
-                <div key={t.id} className="bg-[#111111] border border-zinc-800 rounded-xl overflow-hidden">
+                <div key={t.id} className="bg-bg-2 border border-hairline rounded-xl overflow-hidden">
                   <button
                     onClick={() => handleToggleClosed(t.id)}
                     className="w-full px-4 py-3 flex items-center justify-between gap-3 hover:bg-zinc-900 transition"
@@ -357,7 +357,7 @@ export default function BantuanPage() {
                   </button>
 
                   {isOpen && expanded && (
-                    <div className="border-t border-zinc-800 p-3 space-y-2 max-h-60 overflow-y-auto custom-scrollbar">
+                    <div className="border-t border-hairline p-3 space-y-2 max-h-60 overflow-y-auto custom-scrollbar">
                       {expanded.messages.map(msg => {
                         const isMe = msg.senderRole === "Customer";
                         return (

@@ -1,13 +1,21 @@
 // app/(public)/koleksi/page.tsx
 import { Suspense } from "react";
 import KoleksiTemplate from "@/components/KoleksiTemplate";
+import PageBanner from "@/components/ui/PageBanner";
 
 export default function PublicKoleksiPage() {
   return (
-    <div className="pt-24 min-h-screen bg-[#0a0a0a]">
-       <Suspense fallback={<div className="text-center text-[#C89B7B] py-20">Memuat koleksi...</div>}>
-         <KoleksiTemplate isCustomer={false} />
-       </Suspense>
-    </div>
+    <>
+      <PageBanner label="/koleksi · Halaman Penjelajahan" />
+      <Suspense
+        fallback={
+          <div className="text-center font-mono text-[11px] tracking-[2px] text-accent py-20 uppercase">
+            Memuat koleksi...
+          </div>
+        }
+      >
+        <KoleksiTemplate isCustomer={false} />
+      </Suspense>
+    </>
   );
 }
