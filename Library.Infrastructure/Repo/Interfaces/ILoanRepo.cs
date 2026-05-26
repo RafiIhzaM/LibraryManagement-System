@@ -37,6 +37,9 @@ namespace Library.Infrastructure.Repositories
         Task<int> AutoCancelExpiredPendingLoansAsync();
         Task<int> SendPendingReminderEmailsAsync();
         Task<int> AutoExpirePostponedLoansAsync();
+        Task<int> SendDueReminderH3Async();
+        Task<int> SendDueReminderH1Async();
+        Task<int> SendOverdueRemindersAsync();
     }
 
     public class LoanSummaryResult

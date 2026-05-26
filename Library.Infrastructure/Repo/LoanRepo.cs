@@ -11,6 +11,7 @@ namespace Library.Infrastructure.Repositories
     {
         private readonly LibraryDbContext _context;
         private readonly IEmailService _emailService;
+        private readonly INotificationRepo _notificationRepo;
         private readonly ILogger<LoanRepo>? _logger;
 
         private const int LoanDurationDays = 21;
@@ -21,15 +22,21 @@ namespace Library.Infrastructure.Repositories
         private const int PendingPickupDays = 7;
         private const int PenaltyDays = 3;
         private const int ReminderBeforeDays = 2;
+        private const int OverdueReminderCapDays = 14;
         // Worst case loan cycle: 21 normal + 14 (2x extension)
         private const int WorstCaseLoanDays = 35;
         private const int MinPostponeDays = 1;
         private const int MaxPostponeDays = 3;
 
-        public LoanRepo(LibraryDbContext context, IEmailService emailService, ILogger<LoanRepo>? logger = null)
+        public LoanRepo(
+            LibraryDbContext context,
+            IEmailService emailService,
+            INotificationRepo notificationRepo,
+            ILogger<LoanRepo>? logger = null)
         {
             _context = context;
             _emailService = emailService;
+            _notificationRepo = notificationRepo;
             _logger = logger;
         }
 
@@ -99,6 +106,54 @@ namespace Library.Infrastructure.Repositories
                   </div>
                   <p>Jika tidak diambil sebelum batas waktu, permintaan akan dibatalkan otomatis dan akun Anda akan terkena penalti <b>{PenaltyDays} hari</b>.</p>
                   <p style='color:#666;font-size:13px;margin-top:24px;'>Email ini dikirim otomatis oleh sistem.</p>
+                </div>";
+        }
+
+        private static string BuildDueReminderH3Body(string userName, string bookTitle, DateTime dueDate)
+        {
+            var dueStr = dueDate.ToLocalTime().ToString("dddd, dd MMMM yyyy");
+            return $@"
+                <div style='font-family: Arial, sans-serif; max-width: 560px; margin: auto; padding: 16px; color: #222;'>
+                    <h2 style='color:#C89B7B;margin-top:0;'>Titik Pandang</h2>
+                    <p>Halo <b>{userName}</b>,</p>
+                    <p>Buku <b>{bookTitle}</b> yang sedang Anda pinjam akan jatuh tempo dalam <b>3 hari</b>.</p>
+                    <div style='background:#fef3c7;border-left:4px solid #f59e0b;padding:12px 16px;margin:12px 0;font-size:15px;'>
+                        Tenggat: <b>{dueStr}</b>
+                    </div>
+                    <p>Mohon siapkan buku untuk dikembalikan, atau ajukan perpanjangan via dashboard sebelum tenggat.</p>
+                    <p style='color:#666;font-size:13px;margin-top:24px;'>Email ini dikirim otomatis. Mohon tidak membalas.</p>
+                </div>";
+        }
+
+        private static string BuildDueReminderH1Body(string userName, string bookTitle, DateTime dueDate)
+        {
+            var dueStr = dueDate.ToLocalTime().ToString("dddd, dd MMMM yyyy");
+            return $@"
+                <div style='font-family: Arial, sans-serif; max-width: 560px; margin: auto; padding: 16px; color: #222;'>
+                    <h2 style='color:#C89B7B;margin-top:0;'>Titik Pandang</h2>
+                    <p>Halo <b>{userName}</b>,</p>
+                    <p><b>Besok</b> adalah tenggat pengembalian buku <b>{bookTitle}</b>.</p>
+                    <div style='background:#fee2e2;border-left:4px solid #ef4444;padding:12px 16px;margin:12px 0;font-size:15px;'>
+                        Tenggat: <b>{dueStr}</b>
+                    </div>
+                    <p>Mohon segera kembalikan ke perpustakaan atau ajukan perpanjangan via dashboard.</p>
+                    <p style='color:#666;font-size:13px;margin-top:24px;'>Email ini dikirim otomatis. Mohon tidak membalas.</p>
+                </div>";
+        }
+
+        private static string BuildOverdueReminderBody(string userName, string bookTitle, DateTime dueDate, int daysOverdue)
+        {
+            var dueStr = dueDate.ToLocalTime().ToString("dddd, dd MMMM yyyy");
+            return $@"
+                <div style='font-family: Arial, sans-serif; max-width: 560px; margin: auto; padding: 16px; color: #222;'>
+                    <h2 style='color:#C89B7B;margin-top:0;'>Titik Pandang</h2>
+                    <p>Halo <b>{userName}</b>,</p>
+                    <p>Buku <b>{bookTitle}</b> sudah <b>terlambat {daysOverdue} hari</b> dari tenggat pengembalian.</p>
+                    <div style='background:#fee2e2;border-left:4px solid #ef4444;padding:12px 16px;margin:12px 0;font-size:15px;'>
+                        Tenggat: <b>{dueStr}</b>
+                    </div>
+                    <p>Mohon segera kembalikan ke perpustakaan untuk menghindari sanksi lebih lanjut.</p>
+                    <p style='color:#666;font-size:13px;margin-top:24px;'>Email ini dikirim otomatis. Mohon tidak membalas.</p>
                 </div>";
         }
 
@@ -892,6 +947,189 @@ namespace Library.Infrastructure.Repositories
             }
 
             await _context.SaveChangesAsync();
+            return sent;
+        }
+
+        public async Task<int> SendDueReminderH3Async()
+        {
+            var now = DateTime.UtcNow;
+            var windowEnd = now.AddDays(3);
+
+            var candidates = await _context.Loans
+                .Include(l => l.Book)
+                .Include(l => l.User)
+                .Where(l => l.Status == "Active"
+                    && l.DueDate != null
+                    && l.DueDate >= now
+                    && l.DueDate <= windowEnd
+                    && l.User != null && !l.User.IsPrivileged
+                    && !_context.LoanReminders.Any(r =>
+                        r.LoanId == l.Id && r.Type == "H3" && r.DueDateSnapshot == l.DueDate))
+                .ToListAsync();
+
+            if (candidates.Count == 0) return 0;
+
+            int sent = 0;
+            foreach (var loan in candidates)
+            {
+                await using var tx = await _context.Database.BeginTransactionAsync();
+                try
+                {
+                    var dueDate = loan.DueDate!.Value;
+                    _context.LoanReminders.Add(new LoanReminder
+                    {
+                        LoanId = loan.Id,
+                        Type = "H3",
+                        DueDateSnapshot = dueDate,
+                        SentAt = now,
+                    });
+
+                    await _notificationRepo.CreateAsync(
+                        loan.UserId,
+                        "LoanReminderH3",
+                        $"Buku '{loan.Book!.Title}' jatuh tempo dalam 3 hari",
+                        $"Tenggat pengembalian: {dueDate.ToLocalTime():dddd, dd MMMM yyyy}. Siapkan untuk dikembalikan atau ajukan perpanjangan.",
+                        $"/customer/buku-saya?loanId={loan.Id}");
+
+                    await _context.SaveChangesAsync();
+                    await tx.CommitAsync();
+                    sent++;
+
+                    await SafeSendEmailAsync(
+                        loan.User!.Email,
+                        $"Pengingat: Buku '{loan.Book.Title}' jatuh tempo dalam 3 hari",
+                        BuildDueReminderH3Body(loan.User.FullName, loan.Book.Title, dueDate));
+                }
+                catch (Exception ex)
+                {
+                    await tx.RollbackAsync();
+                    _logger?.LogError(ex, "Gagal kirim H3 reminder untuk loan {LoanId}", loan.Id);
+                }
+            }
+
+            return sent;
+        }
+
+        public async Task<int> SendDueReminderH1Async()
+        {
+            var now = DateTime.UtcNow;
+            var windowEnd = now.AddDays(1);
+
+            var candidates = await _context.Loans
+                .Include(l => l.Book)
+                .Include(l => l.User)
+                .Where(l => l.Status == "Active"
+                    && l.DueDate != null
+                    && l.DueDate >= now
+                    && l.DueDate <= windowEnd
+                    && l.User != null && !l.User.IsPrivileged
+                    && !_context.LoanReminders.Any(r =>
+                        r.LoanId == l.Id && r.Type == "H1" && r.DueDateSnapshot == l.DueDate))
+                .ToListAsync();
+
+            if (candidates.Count == 0) return 0;
+
+            int sent = 0;
+            foreach (var loan in candidates)
+            {
+                await using var tx = await _context.Database.BeginTransactionAsync();
+                try
+                {
+                    var dueDate = loan.DueDate!.Value;
+                    _context.LoanReminders.Add(new LoanReminder
+                    {
+                        LoanId = loan.Id,
+                        Type = "H1",
+                        DueDateSnapshot = dueDate,
+                        SentAt = now,
+                    });
+
+                    await _notificationRepo.CreateAsync(
+                        loan.UserId,
+                        "LoanReminderH1",
+                        $"Besok jatuh tempo: '{loan.Book!.Title}'",
+                        $"Tenggat besok ({dueDate.ToLocalTime():dddd, dd MMMM yyyy}). Segera kembalikan atau perpanjang.",
+                        $"/customer/buku-saya?loanId={loan.Id}");
+
+                    await _context.SaveChangesAsync();
+                    await tx.CommitAsync();
+                    sent++;
+
+                    await SafeSendEmailAsync(
+                        loan.User!.Email,
+                        $"Besok jatuh tempo: '{loan.Book.Title}'",
+                        BuildDueReminderH1Body(loan.User.FullName, loan.Book.Title, dueDate));
+                }
+                catch (Exception ex)
+                {
+                    await tx.RollbackAsync();
+                    _logger?.LogError(ex, "Gagal kirim H1 reminder untuk loan {LoanId}", loan.Id);
+                }
+            }
+
+            return sent;
+        }
+
+        public async Task<int> SendOverdueRemindersAsync()
+        {
+            var now = DateTime.UtcNow;
+            var capStart = now.AddDays(-OverdueReminderCapDays);
+            var todayStart = new DateTime(now.Year, now.Month, now.Day, 0, 0, 0, DateTimeKind.Utc);
+
+            var candidates = await _context.Loans
+                .Include(l => l.Book)
+                .Include(l => l.User)
+                .Where(l => l.Status == "Active"
+                    && l.DueDate != null
+                    && l.DueDate < now
+                    && l.DueDate >= capStart
+                    && l.User != null && !l.User.IsPrivileged
+                    && !_context.LoanReminders.Any(r =>
+                        r.LoanId == l.Id && r.Type == "Overdue" && r.DueDateSnapshot >= todayStart))
+                .ToListAsync();
+
+            if (candidates.Count == 0) return 0;
+
+            int sent = 0;
+            foreach (var loan in candidates)
+            {
+                await using var tx = await _context.Database.BeginTransactionAsync();
+                try
+                {
+                    var dueDate = loan.DueDate!.Value;
+                    var daysOverdue = (int)Math.Max(1, Math.Ceiling((now - dueDate).TotalDays));
+
+                    _context.LoanReminders.Add(new LoanReminder
+                    {
+                        LoanId = loan.Id,
+                        Type = "Overdue",
+                        DueDateSnapshot = todayStart,
+                        SentAt = now,
+                    });
+
+                    await _notificationRepo.CreateAsync(
+                        loan.UserId,
+                        "LoanOverdue",
+                        $"Terlambat {daysOverdue} hari — kembalikan '{loan.Book!.Title}'",
+                        $"Buku sudah terlambat {daysOverdue} hari dari tenggat ({dueDate.ToLocalTime():dd MMMM yyyy}). Segera kembalikan untuk menghindari sanksi.",
+                        $"/customer/buku-saya?loanId={loan.Id}");
+
+                    await _context.SaveChangesAsync();
+                    await tx.CommitAsync();
+                    sent++;
+
+                    await SafeSendEmailAsync(
+                        loan.User!.Email,
+                        $"Terlambat {daysOverdue} hari — segera kembalikan '{loan.Book.Title}'",
+                        BuildOverdueReminderBody(loan.User.FullName, loan.Book.Title, dueDate, daysOverdue));
+                }
+                catch (Exception ex)
+                {
+                    await tx.RollbackAsync();
+                    _logger?.LogError(ex, "Gagal kirim Overdue reminder untuk loan {LoanId}", loan.Id);
+                }
+            }
+
             return sent;
         }
 
